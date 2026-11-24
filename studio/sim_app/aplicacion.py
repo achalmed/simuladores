@@ -12,7 +12,6 @@ QML por `Interfaz.pedir`. Python no construye interfaz; la ventana no edita ning
 from __future__ import annotations
 
 import os
-import subprocess
 import sys
 from pathlib import Path
 
@@ -27,6 +26,7 @@ from sim_app.controladores.ajustes import Ajustes
 from sim_app.controladores.espacio import Espacio
 from sim_app.controladores.modelos import Modelos
 from sim_app.controladores.operaciones import Operaciones
+from sim_app.controladores.recorrido import Recorrido
 from sim_app.servicios import laboratorio as lab
 from sim_app.servicios import operaciones as ops
 from sim_app.servicios import rutas
@@ -44,7 +44,8 @@ DESCRIPCION = ("Un laboratorio de simulación: los modelos de cada disciplina (m
 ACENTO = "lima"
 VISTAS = (("simulacion", "&Simulación", "office-chart-line"), ("comparacion", "&Comparación", "view-split-left-right"),
           ("sensibilidad", "Se&nsibilidad", "office-chart-line-stacked"), ("ficha", "&Ficha", "text-x-generic"),
-          ("verificaciones", "&Verificaciones", "checkmark"), ("laboratorio", "&Laboratorio", "utilities-terminal"))
+          ("verificaciones", "&Verificaciones", "checkmark"), ("laboratorio", "&Laboratorio", "utilities-terminal"),
+          ("recorrido", "&Recorrido", "media-playlist-play"))
 
 
 def datos_lanzador() -> dict:
@@ -69,6 +70,7 @@ def construir(app: Aplicacion, cache: Path | None = None, datos: Path | None = N
     ajustes = Ajustes()
     espacio = Espacio(consola, ajustes)
     modelos = Modelos(espacio, consola, cache=cache, datos=datos, raiz=raiz)
+    recorrido_guiado = Recorrido(modelos)
     app.app.aboutToQuit.connect(modelos.apagar)        # el hilo aparte del recálculo en vivo (L4)
     operaciones = Operaciones(espacio, modelos, ajustes, consola, tareas, cache=cache)
     acciones = Acciones()
@@ -130,8 +132,8 @@ def construir(app: Aplicacion, cache: Path | None = None, datos: Path | None = N
     acciones.registrar("modelo.vivo", "Recalcular en &vivo", "media-playlist-repeat", None, "Modelo", marcable=True, marcada=modelos.vivo,
                        al_disparar=lambda *_: setattr(modelos, "vivo", acciones.accion("modelo.vivo").marcada),
                        descripcion="Mover un parámetro recalcula el escenario (se apaga solo para un modelo que tarda más de 400 ms)")
-    acciones.registrar("modelo.recorrido", "Recorrido &guiado…", "media-playlist-play", None, "Modelo", al_disparar=lambda *_: recorrido(),
-                       descripcion="La app pedagógica paso a paso de la disciplina (main.py app), en su propia ventana")
+    acciones.registrar("modelo.recorrido", "Recorrido &guiado…", "media-playlist-play", None, "Modelo", al_disparar=pedir("vista", indice=6),
+                       descripcion="El modelo paso a paso: pregunta, construcción, predicción, observación y explicación")
     # --- Herramientas
     acciones.registrar("herr.lanzador", "Instalar el acceso &directo", "application-x-executable", None, "Herramientas", al_disparar=lambda *_: instalar_lanzador(),
                        operacion="instalacion", consecuencias="Escribe el lanzador .desktop y el icono de Simuladores Studio en el menú de aplicaciones de tu usuario (install.sh).")
@@ -165,14 +167,6 @@ def construir(app: Aplicacion, cache: Path | None = None, datos: Path | None = N
     def instalar_lanzador() -> None:
         if not tareas.activa:
             tareas.proceso("Instalando el acceso directo", ["bash", str(REPO / "install.sh")], cwd=str(REPO))
-
-    def recorrido() -> None:
-        carpeta = modelos.carpetaDisciplina
-        if not (Path(carpeta) / "main.py").is_file():
-            interfaz.pedir.emit("aviso", {"texto": "Elige un modelo o una disciplina: el recorrido es de la disciplina (main.py app).", "tipo": "pista"})
-            return
-        subprocess.Popen([rutas.interprete(), "main.py", "app"], cwd=carpeta)
-        consola.registrar("info", f"Recorrido guiado de {Path(carpeta).name}: se abre en su propia ventana; elige el modelo en su menú.")
 
     def abrir_diseno() -> None:
         d = modelos.disciplina or espacio.disciplina
@@ -239,7 +233,8 @@ def construir(app: Aplicacion, cache: Path | None = None, datos: Path | None = N
     filtro_cambiado()
     barra_estado()
 
-    piezas = dict(consola=consola, tareas=tareas, interfaz=interfaz, ajustes=ajustes, espacio=espacio, modelos=modelos, operaciones=operaciones, acciones=acciones)
+    piezas = dict(consola=consola, tareas=tareas, interfaz=interfaz, ajustes=ajustes, espacio=espacio, modelos=modelos, operaciones=operaciones, acciones=acciones,
+                  recorrido=recorrido_guiado)
     for nombre, objeto in piezas.items():
         app.exponer(nombre, objeto)
     app.exponer("descripcionStudio", DESCRIPCION)

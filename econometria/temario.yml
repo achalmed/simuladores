@@ -1,0 +1,95 @@
+# econometria/temario.yml — la matriz de econometría: cada tema propuesto por el autor (2026-11-23) con su destino (el modelo que lo simula,
+# como modelo propio o como escenario de él) o el motivo por el que no se simula; su prioridad, las obras de Calibre que lo
+# sustentan y los temas de curso.yml que ilustra. La numeración del encargo está en docs/temas.yml. El estado (hecho o pendiente) no se
+# escribe aquí: lo dice el disco (`main.py matriz`). Un id declarado no se renumera.
+tipo: temario_laboratorio
+disciplina: econometria
+secciones:
+  - nivel: 1
+    nombre: "I · Regresión lineal y geometría de MCO"
+    temas:
+      - {id: r01, titulo: "MCO: ecuaciones normales, proyección y R²", prioridad: 1, obra: [1674, 1208], cursos: [{curso: econometria-i, tema: '1.2'}, {curso: econometria-i, tema: '1.3'}, {curso: econometria-i, tema: '1.4'}, {curso: econometria-i, tema: '3.1'}, {curso: econometria-ii, tema: '1.2'}, {curso: estadistica-para-economistas, tema: '6.2'}, {curso: estadistica, tema: '7.3'}]}
+      - {id: r02, titulo: "Frisch-Waugh-Lovell y coeficiente parcial", prioridad: 1, obra: [1674, 455], cursos: [{curso: econometria-i, tema: '1.4'}, {curso: estadistica-para-economistas, tema: '6.4'}]}
+  - nivel: 2
+    nombre: "II · Propiedades e inferencia"
+    temas:
+      - {id: r03, titulo: "Gauss-Markov: MCO frente a otros estimadores lineales", prioridad: 1, obra: [1208, 1674], cursos: [{curso: econometria-i, tema: '2.1'}, {curso: econometria-i, tema: '2.3'}]}
+      - {id: r04, titulo: "Consistencia y normalidad asintótica", prioridad: 1, obra: [1208, 513], cursos: [{curso: econometria-i, tema: '2.2'}]}
+      - {id: r05, titulo: "Inferencia: cobertura, tamaño y potencia de t y F", prioridad: 1, obra: [1208, 955], cursos: [{curso: econometria-i, tema: '3.3'}]}
+  - nivel: 3
+    nombre: "III · Especificación"
+    temas:
+      - {id: r06, titulo: "Variable omitida", prioridad: 1, obra: [1208], cursos: [{curso: econometria-i, tema: '4.4'}]}
+      - {id: r07, titulo: "Error de medición y atenuación", prioridad: 1, obra: [1208, 726]}
+      - {id: r08, titulo: "Forma funcional y RESET", prioridad: 1, obra: [1208], cursos: [{curso: econometria-i, tema: '4.4'}]}
+      - {id: r09, titulo: "Selección de modelos: AIC y BIC", prioridad: 1, obra: [955, 1674], cursos: [{curso: econometria-i, tema: '2.3'}]}
+      - {id: r10, titulo: "Multicolinealidad y VIF", prioridad: 1, obra: [1208, 955], cursos: [{curso: econometria-i, tema: '3.2'}]}
+      - {id: r11, titulo: "Variables binarias, interacciones y cambio estructural", prioridad: 1, obra: [1208], cursos: [{curso: econometria-i, tema: '3.4'}]}
+  - nivel: 4
+    nombre: "IV · Perturbaciones no esféricas"
+    temas:
+      - {id: r12, titulo: "Heterocedasticidad: errores robustos, Breusch-Pagan y White", prioridad: 1, obra: [1208, 955], cursos: [{curso: econometria-i, tema: '4.1'}]}
+      - {id: r13, titulo: "MCG, mínimos cuadrados ponderados y factibles", prioridad: 1, obra: [1208, 955], cursos: [{curso: econometria-i, tema: '4.3'}, {curso: econometria-ii, tema: '1.3'}]}
+      - {id: r14, titulo: "Autocorrelación: Durbin-Watson, HAC y Cochrane-Orcutt", prioridad: 1, obra: [1208, 955], cursos: [{curso: econometria-i, tema: '4.3'}]}
+  - nivel: 5
+    nombre: "V · Endogeneidad e instrumentos"
+    temas:
+      - {id: r15, titulo: "Simultaneidad: identificar oferta y demanda", prioridad: 1, obra: [1208, 319], cursos: [{curso: econometria-i, tema: '1.1'}, {curso: econometria-i, tema: '4.2'}, {curso: microeconometria-aplicada, tema: '2.1'}]}
+      - {id: r16, titulo: "Variables instrumentales, 2SLS y LATE", prioridad: 1, obra: [1208, 726], cursos: [{curso: econometria-ii, tema: '1.6'}]}
+      - {id: r17, titulo: "Instrumentos débiles y Anderson-Rubin", prioridad: 1, obra: [726, 319], cursos: [{curso: econometria-ii, tema: '1.6'}]}
+  - nivel: 6
+    nombre: "VI · Verosimilitud y momentos"
+    temas:
+      - {id: r18, titulo: "Método generalizado de momentos, Sargan y Hansen", prioridad: 1, obra: [513, 726], cursos: [{curso: econometria-ii, tema: '1.5'}]}
+      - {id: r19, titulo: "Máxima verosimilitud y la trinidad Wald, RV y LM", prioridad: 1, obra: [955, 455], cursos: [{curso: econometria-ii, tema: '1.4'}]}
+  - nivel: 7
+    nombre: "VII · Variable dependiente limitada"
+    temas:
+      - {id: r20, titulo: "Logit y probit: efectos marginales", prioridad: 1, obra: [1203, 726], cursos: [{curso: microeconometria-aplicada, tema: '1.1'}]}
+      - {id: r21, titulo: "Tobit: censura y truncamiento", prioridad: 1, obra: [1203, 726], cursos: [{curso: microeconometria-aplicada, tema: '1.4'}]}
+      - {id: r22, titulo: "Selección muestral: Heckman", prioridad: 1, obra: [1203, 726], cursos: [{curso: microeconometria-aplicada, tema: '1.5'}]}
+      - {id: r54, titulo: "Supervivencia y duración", prioridad: 2, obra: [726, 1203], cursos: [{curso: microeconometria-aplicada, tema: '4.1'}, {curso: microeconometria-aplicada, tema: '4.2'}]}
+      - {id: r55, titulo: "Elección multinomial y ordenada", prioridad: 2, obra: [1203, 726], cursos: [{curso: microeconometria-aplicada, tema: '1.3'}]}
+  - nivel: 8
+    nombre: "VIII · Datos de panel"
+    temas:
+      - {id: r23, titulo: "Panel: agrupado, entre, efectos fijos y aleatorios; Hausman", prioridad: 1, obra: [1203, 425], cursos: [{curso: microeconometria-aplicada, tema: '2.2'}]}
+      - {id: r24, titulo: "Errores agrupados (clúster)", prioridad: 1, obra: [1203, 726]}
+      - {id: r25, titulo: "Panel dinámico: sesgo de Nickell y Arellano-Bond", prioridad: 2, obra: [1203, 425], cursos: [{curso: microeconometria-aplicada, tema: '2.3'}]}
+  - nivel: 9
+    nombre: "IX · Series de tiempo"
+    temas:
+      - {id: r26, titulo: "Raíz unitaria: Dickey-Fuller, PP y KPSS", prioridad: 1, obra: [9609, 955], cursos: [{curso: econometria-ii, tema: '2.1'}]}
+      - {id: r27, titulo: "Regresión espuria, cointegración y corrección de errores", prioridad: 1, obra: [9609], cursos: [{curso: econometria-ii, tema: '2.2'}]}
+      - {id: r28, titulo: "VAR, SVAR, impulso-respuesta y causalidad de Granger", prioridad: 1, obra: [9609, 282], cursos: [{curso: econometria-ii, tema: '2.2'}]}
+      - {id: r29, titulo: "Cambio estructural: Chow, Zivot-Andrews y Bai-Perron", prioridad: 2, obra: [9609, 955]}
+  - nivel: 10
+    nombre: "X · Volatilidad y pronóstico"
+    temas:
+      - {id: r30, titulo: "ARCH, GARCH y asimetría (EGARCH, TGARCH)", prioridad: 1, obra: [9609, 282], cursos: [{curso: econometria-ii, tema: '2.5'}, {curso: finanzas-iii, tema: '2.5'}]}
+      - {id: r31, titulo: "Evaluación de pronósticos", prioridad: 2, obra: [9609]}
+  - nivel: 11
+    nombre: "XI · Econometría espacial"
+    temas:
+      - {id: r32, titulo: "Modelos SAR, SEM y SDM: efectos directos e indirectos", prioridad: 2, obra: [476]}
+  - nivel: 12
+    nombre: "XII · Inferencia causal"
+    temas:
+      - {id: r33, titulo: "Resultados potenciales: ATE, ATT y aleatorización", prioridad: 1, obra: [726], cursos: [{curso: microeconometria-aplicada, tema: '3.1'}, {curso: microeconometria-aplicada, tema: '3.2'}, {curso: economia-del-desarrollo, tema: '6.2'}]}
+      - {id: r34, titulo: "Emparejamiento, puntaje de propensión, IPW y doble robustez", prioridad: 1, obra: [726, 1203], cursos: [{curso: microeconometria-aplicada, tema: '3.3'}]}
+      - {id: r35, titulo: "Diferencias en diferencias, tendencias paralelas, estudio de eventos y triple diferencia", prioridad: 1, obra: [726, 319], cursos: [{curso: microeconometria-aplicada, tema: '3.4'}, {curso: microeconometria-aplicada, tema: '3.9'}]}
+      - {id: r36, titulo: "Regresión discontinua nítida y difusa", prioridad: 1, obra: [319, 726], cursos: [{curso: microeconometria-aplicada, tema: '3.5'}, {curso: microeconometria-aplicada, tema: '3.6'}]}
+      - {id: r37, titulo: "Control sintético", prioridad: 2, cursos: [{curso: microeconometria-aplicada, tema: '3.8'}]}
+  - nivel: 13
+    nombre: "XIII · Aprendizaje automático causal"
+    temas:
+      - {id: r38, titulo: "Doble aprendizaje automático y ajuste cruzado; heterogeneidad", prioridad: 2, obra: [9795], cursos: [{curso: economia-computacional, tema: '6.3'}]}
+  - nivel: 14
+    nombre: "XIV · Econometría bayesiana"
+    temas:
+      - {id: r39, titulo: "Regresión bayesiana: previa, posterior y contracción", prioridad: 1, obra: [535, 776], cursos: [{curso: econometria-ii, tema: '3.1'}, {curso: econometria-ii, tema: '3.2'}, {curso: econometria-ii, tema: '3.3'}]}
+      - {id: r40, titulo: "VAR bayesiano con previa de Minnesota", prioridad: 2, obra: [535], cursos: [{curso: econometria-ii, tema: '3.5'}]}
+  - nivel: 15
+    nombre: "XV · Aplicaciones al Perú"
+    temas:
+      - {id: r41, titulo: "La ley de Okun en Lima Metropolitana (datos de la obra; enlaza macro m15)", prioridad: 2}

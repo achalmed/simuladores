@@ -39,7 +39,7 @@ corrio = o.simular()
 o.fijar("verificar"); verifico = o.simular()
 valido = dict(m.validez)
 vistas = []
-for i in range(6):
+for i in range(7):
     piezas["interfaz"].pedir.emit("vista", {"indice": i}); app.app.processEvents(); vistas.append(raiz.property("vista"))
 o.fijar("reporte"); reporte = (a.accion("op.aplicar").visible, o.verbo, o.puedeAplicar)
 m.irA("demo/d02"); m.verificar(); invalido = dict(m.validez)
@@ -87,7 +87,7 @@ def test_abre_y_cierra_su_ventana(tmp_path, muestra):
     assert not _graves(datos["errores"]), "\n".join(_graves(datos["errores"]))
     assert datos["refs"] == ["demo/d01", "demo/d02", "demo/d03"]
     for n in ("archivo.abrir", "archivo.carpeta", "archivo.terminal", "archivo.copiar", "archivo.catalogo", "editar.buscar", "ver.catalogo",
-              "ver.vista.simulacion", "ver.vista.comparacion", "ver.vista.sensibilidad", "ver.vista.ficha", "ver.vista.verificaciones", "ver.vista.laboratorio",
+              "ver.vista.simulacion", "ver.vista.comparacion", "ver.vista.sensibilidad", "ver.vista.ficha", "ver.vista.verificaciones", "ver.vista.laboratorio", "ver.vista.recorrido",
               "ver.disciplina", "ver.disciplina.demo", "ver.estado", "ver.estado.verificado", "ver.releer", "ver.figura", "ver.salida",
               "op.simular", "op.aplicar", "op.cancelar", "op.correr", "op.verificar", "op.reporte", "op.datos", "op.guardar_escenario", "op.verificar_disciplina",
               "op.fuentes", "op.catalogo", "op.web", "modelo.correr", "modelo.verificar", "modelo.restablecer", "modelo.vivo", "modelo.recorrido",
@@ -101,7 +101,7 @@ def test_abre_y_cierra_su_ventana(tmp_path, muestra):
     assert datos["sin_verificar"]["titulo"] == "SIN VERIFICAR" and not datos["sin_verificar"]["valido"]
     assert datos["corrio"] and datos["verifico"] and datos["valido"]["valido"] is True
     assert datos["invalido"]["titulo"] == "NO VÁLIDO" and "Fallan 1 verificación" in datos["invalido"]["texto"]
-    assert datos["vistas"] == [0, 1, 2, 3, 4, 5]
+    assert datos["vistas"] == [0, 1, 2, 3, 4, 5, 6]
     assert datos["fuentes"] is False                                         # L10: la muestra no tiene «main.py fuentes»
     assert datos["reporte"] == [True, "Simular", True]                       # exportar: F5 simula, Ctrl+Intro escribe
     assert datos["titulo"].startswith("d01 · Mercado lineal")

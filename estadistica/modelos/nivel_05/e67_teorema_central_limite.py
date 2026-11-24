@@ -12,7 +12,7 @@ import math
 
 import numpy as np
 
-from base import Ecuacion, Escenario, Ficha, Modelo, Parametro, Verificacion
+from base import Ecuacion, Escenario, Ficha, Fuente, FuenteGrafica, Modelo, Parametro, Verificacion
 import config
 
 _SEMILLA = 42                     # aleatoriedad reproducible (regla del laboratorio)
@@ -105,6 +105,7 @@ def _ecuaciones_calibradas(p):
     n, k = int(p["n"]), float(p["k"])
     se = _sigma(k) / math.sqrt(n)
     return [f"\\bar X = \\frac{{1}}{{{n}}}\\sum_{{i=1}}^{{{n}}} X_i,\\quad X_i \\sim \\text{{Gamma}}(k{{=}}{k:g},\\ \\text{{media }} 1)",
+            f"Z_{{{n}}} = \\frac{{\\sqrt{{{n}}}\\,(\\bar X - 1)}}{{{_sigma(k):.3f}}} \\to N(0, 1)",
             f"\\bar X \\;\\dot\\sim\\; N\\!\\left(1,\\ \\frac{{{_sigma(k) ** 2:.3f}}}{{{n}}}\\right),\\quad \\sigma_{{\\bar X}} = {se:.3f}"]
 
 
@@ -182,44 +183,40 @@ MODELO = Modelo(
                     "\\operatorname{Var}(\\bar X) = \\frac{1}{n^2}\\sum \\operatorname{Var}(X_i) = \\frac{\\sigma^2}{n}",
                     "Z_n = \\frac{\\bar X - \\mu}{\\sigma/\\sqrt{n}}",
                     "Z_n \\xrightarrow{d} N(0,1) \\quad (n \\to \\infty)",
-                    "\\text{asimetría}(\\bar X) = \\frac{\\text{asimetría}(X)}{\\sqrt{n}}"],
-        contexto=("Abraham de Moivre descubrió en 1733 que el número de caras en muchos lanzamientos de una moneda se "
-                  "distribuye según una curva en forma de campana; Pierre-Simon Laplace lo generalizó en 1810 a sumas de "
-                  "variables cualesquiera, y la prueba rigurosa llegó con Lyapunov (1901) y Lindeberg (1922). El "
-                  "resultado explica por qué la normal aparece en todas partes: muchas magnitudes son sumas o promedios "
-                  "de muchos efectos pequeños e independientes. En la práctica es el teorema que sostiene casi toda la "
+                    "E[(\\bar X-\\mu)^3] = \\frac{1}{n^3}\\sum E[(X_i-\\mu)^3] = \\frac{E[(X-\\mu)^3]}{n^2}",
+                    "\\text{asimetría}(\\bar X) = \\frac{E[(X-\\mu)^3]/n^2}{(\\sigma/\\sqrt{n})^3} = \\frac{\\text{asimetría}(X)}{\\sqrt{n}}"],
+        contexto=("De Moivre (1738) probó el primer caso, el del número de éxitos en muchos ensayos, y Laplace (1810) lo "
+                  "extendió a sumas de variables independientes y acotadas. A comienzos del siglo XX, Markov y Lyapunov "
+                  "quitaron casi todas las condiciones sobre los momentos, y Lindeberg (1922) lo probó con solo varianza "
+                  "finita; el nombre es de Polya (1920). En la práctica es el teorema que sostiene casi toda la "
                   "inferencia clásica: los intervalos de confianza y las pruebas sobre una media usan la normal aunque "
                   "nadie sepa la forma de la población, porque lo que se distribuye como normal es la media, no los "
-                  "datos. El modelo lo pone a prueba con una población deliberadamente asimétrica (una gamma, como el "
-                  "ingreso o el tiempo de espera) y deja ver cuánto tarda la media en «olvidar» esa forma."),
-        autores=("De Moivre (1733), Laplace (1810), Lyapunov (1901), Lindeberg (1922) — menciones. Conocimiento "
-                 "estadístico general."),
+                  "datos. El modelo lo pone a prueba con una población deliberadamente asimétrica (una gamma, como los "
+                  "tiempos de espera de e55) y deja ver cuánto tarda la media en «olvidar» esa forma."),
+        autores=("De Moivre (1738), Laplace (1810), Markov, Lyapunov y Lindeberg (1922), según Knight (Calibre 733, sección 3.5); "
+                 "Polya (1920), según Larsen y Marx (p. 246)."),
         supuestos=[
             "Observaciones independientes e idénticamente distribuidas (muestreo aleatorio con reposición o población grande).",
-            "La población tiene varianza finita: sin ella (Cauchy, colas muy pesadas) el teorema no se cumple.",
+            "La población tiene varianza finita: sin ella (la Cauchy de e64) el teorema no se cumple.",
             "El resultado es asintótico: dice a dónde va la distribución de X̄ cuando n crece, no cuán cerca está con un n dado.",
             "La población del modelo es una gamma de media 1 y varianza 1/k: la forma k controla su asimetría (2/√k).",
         ],
         ecuaciones=[
-            Ecuacion("E[\\bar X] = \\mu, \\quad \\operatorname{Var}(\\bar X) = \\frac{\\sigma^2}{n}", "momentos de la media",
-                     "valen para cualquier población con varianza finita y cualquier n: la media muestral está centrada "
-                     "en μ y su dispersión cae con la raíz de n (el error estándar σ/√n)."),
-            Ecuacion("\\frac{\\bar X - \\mu}{\\sigma/\\sqrt{n}} \\xrightarrow{d} N(0, 1)", "teorema central del límite",
-                     "la media tipificada converge en distribución a la normal estándar, sea cual sea la forma de la "
-                     "población: la campana es un destino, no un supuesto."),
-            Ecuacion("\\text{asimetría}(\\bar X) = \\frac{2}{\\sqrt{k\\,n}}", "velocidad de convergencia",
-                     "en la población gamma la asimetría de X̄ es la de la población dividida por √n: cuanto más sesgada "
-                     "la población, más grande tiene que ser n para que la normal sea una buena aproximación."),
-        ],
-        intuicion=("Al promediar, los valores extremos de un lado se compensan con los del otro: la media de muchas "
-                   "observaciones casi nunca es extrema aunque cada observación pueda serlo. Esa compensación borra "
+            Ecuacion("E(\\bar X_n) = \\mu, \\quad \\mathrm{Var}(\\bar X_n) = \\frac{\\sigma^2}{n}", "momentos de la media",
+                     "valen para cualquier población con varianza finita",
+                     Fuente(9802, "467", 484, "The sample mean is itself an r.v., with mean µ and variance σ2/n", "momentos"), "s. n.", relacion="literal"),
+            Ecuacion("Z_n = \\frac{\\sqrt n\\,(\\bar X_n - \\mu)}{\\sigma} \\to N(0,1)", "teorema central del límite",
+                     "la media tipificada converge en distribución a la normal estándar",
+                     Fuente(250, "77", 93, "This is remarkable since nothing is assumed about the distribution of", "el teorema"), "5.8 Theorem", relacion="literal")],
+        intuicion=("Al promediar, los valores extremos de un lado se cancelan en parte con los del otro: la media de muchas "
+                   "observaciones casi nunca es extrema aunque cada observación pueda serlo. Esa cancelación borra "
                    "poco a poco la forma de la población —su asimetría se divide por √n— y lo que queda es la campana. "
                    "Por eso una encuestadora puede dar un margen de error con la normal sin conocer la distribución del "
                    "ingreso: lo que se comporta como normal es el promedio de la muestra. Pero el teorema no regala "
                    "nada: con una población muy sesgada la media tarda en normalizarse, y la famosa «regla de n ≥ 30» "
                    "puede quedarse corta."),
         equilibrio=("La distribución de X̄ tiene media μ y desviación σ/√n para todo n; su forma converge a la normal "
-                    "cuando n → ∞, y la distancia a la normal cae con la asimetría de la población dividida por √n."),
+                    "cuando n → ∞, y la distancia a la normal es mayor cuanto más asimétrica sea la población."),
         limitaciones=[
             "Es asintótico: no dice qué n basta; con poblaciones muy asimétricas o con colas pesadas hacen falta muestras grandes, y la «regla de 30» es solo una costumbre.",
             "Exige independencia y varianza finita: con datos dependientes (series de tiempo, conglomerados) o colas muy pesadas, la normal de X̄ falla o necesita otra versión del teorema.",
@@ -227,8 +224,18 @@ MODELO = Modelo(
             "La simulación usa un número finito de muestras: el histograma tiene ruido propio, que baja con más muestras simuladas.",
         ],
         evolucion=("Parte de la ley de los grandes números (e64: X̄ → μ) y le añade la forma de la fluctuación alrededor "
-                   "de μ. Funda el error estándar (e89), los intervalos de confianza (e92) y las pruebas sobre medias "
-                   "(sección VIII); el bootstrap (e174) es la salida cuando la aproximación normal no es fiable."),
+                   "de μ. Funda el margen de error (e80), los intervalos de confianza (e91) y las pruebas sobre medias "
+                   "(e99). El remuestreo (tema e174) está previsto en el temario."),
+        fuentes=[Fuente(250, "77", 93, "This is remarkable since nothing is assumed about the distribution of",
+                        "enunciado del TCL: basta que existan media y varianza"),
+                 Fuente(9802, "299", 316, "Show that the skewness of the sample mean", "la asimetría de la media es γ/√n"),
+                 Fuente(542, "246", 257, "Russian probabilists", "el nombre y la historia del teorema"),
+                 Fuente(715, "258", 282, "disminuye a medida que aumenta el tamaño de la muestra",
+                        "el error típico de la media y su caída con n")],
+        graficos=[FuenteGrafica("reproduce", Fuente(9802, "474", 491, "Histograms of the distribution of X̄n for different starting distributions",
+                                           "el histograma de las medias según la población y n"),
+                                "FIGURE 10.5", ejes="valor de la media (x) y densidad (y)",
+                                como="la población (la columna n = 1) y el histograma de las medias de n datos; la normal N(µ, σ²/n) sale del Theorem 5.8 de Wasserman (250, p. 77)")],
     ),
     escenarios=[
         Escenario("poblacion", "n = 1: la media de una sola observación es la población",
@@ -236,25 +243,29 @@ MODELO = Modelo(
                   "con n = 1 no hay nada que promediar: el histograma de X̄ reproduce la población exponencial, "
                   "asimétrica y lejos de la normal teórica. Es el punto de partida del teorema.",
                   cadena=["n = 1", "X̄ = X", "la distribución de X̄ es la de la población",
-                          "asimetría 2: muy lejos de la normal"]),
+                          "asimetría 2: muy lejos de la normal"],
+                  fuente=Fuente(9802, "474", 491, "Histograms of the distribution of X̄n for different starting distributions", "la columna n = 1")),
         Escenario("n_30", "n = 30: la «regla de 30» con una población exponencial",
                   {"n": 30},
                   "con 30 observaciones la media ya casi no conserva la asimetría de la población (2/√30 ≈ 0,37): "
-                  "el histograma se pega a la normal teórica y la distancia de Kolmogórov es pequeña.",
-                  cadena=["↑n a 30", "los extremos se compensan al promediar", "asimetría de X̄ = 2/√30 ≈ 0,37",
-                          "X̄ casi normal, centrada en μ con σ/√n"]),
+                  "el histograma se pega a la normal teórica y la distancia de Kolmogórov baja de 0,072 (n = 5) a 0,027.",
+                  cadena=["↑n a 30", "los extremos se cancelan en parte al promediar", "asimetría de X̄ = 2/√30 ≈ 0,37",
+                          "X̄ casi normal, centrada en μ con σ/√n"],
+                  fuente=Fuente(9802, "473", 490, "and for n = 1, 5, 30, 100", "n = 30")),
         Escenario("muy_sesgada", "población muy sesgada (k = 0,2) con n = 30",
                   {"n": 30, "k": 0.2},
                   "la misma n = 30 no basta cuando la población es muy asimétrica (asimetría 4,5): la media conserva "
                   "una cola larga a la derecha (2/√6 ≈ 0,82). La regla de 30 es una costumbre, no un teorema.",
                   cadena=["↓k a 0,2", "población con asimetría 2/√0,2 ≈ 4,5", "con n = 30, X̄ conserva 0,82",
-                          "la normal aún no es buena aproximación"]),
+                          "la normal aún no es buena aproximación"],
+                  fuente=Fuente(9802, "473", 490, "highly skewed or multimodal distribution, we may need n to be very large", "población muy asimétrica")),
         Escenario("casi_simetrica", "población casi simétrica (k = 10) con n = 5",
                   {"n": 5, "k": 10.0},
                   "si la población ya es casi simétrica, cinco observaciones bastan: la asimetría de X̄ es 2/√50 ≈ 0,28 "
-                  "y el histograma coincide con la normal. El TCL trabaja rápido cuando tiene poco que corregir.",
+                  "y la distancia de Kolmogórov, 0,016: menos que con 30 datos de la exponencial (0,027).",
                   cadena=["↑k a 10", "población casi simétrica (0,63)", "con n = 5, X̄ queda en 0,28",
-                          "X̄ casi normal con muestras pequeñas"]),
+                          "X̄ casi normal con muestras pequeñas"],
+                  fuente=Fuente(9802, "473", 490, "at the other extreme, if the Xj are already", "población casi normal")),
     ],
     verificaciones=[
         Verificacion("E[X̄] = μ (la media muestral es insesgada)", _v_insesgada),

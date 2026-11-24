@@ -12,7 +12,7 @@ la intuición que la sección V (ley de los grandes números, e64) formalizará.
 
 import numpy as np
 
-from base import Ecuacion, Escenario, Ficha, Modelo, Parametro, Verificacion
+from base import Ecuacion, Escenario, Ficha, Fuente, FuenteGrafica, Modelo, Parametro, Verificacion
 import config
 
 _N = 2000                                            # número de lanzamientos
@@ -53,8 +53,8 @@ def _resultados(p):
 def _ecuaciones_calibradas(p):
     prob = p["p"]
     frec = _trayectoria(prob)
-    return [f"\\text{{frecuencia relativa}} = \\frac{{\\#\\,\\text{{caras}}}}{{n}} \\longrightarrow P(\\text{{cara}}) = {prob:.2f}\\ (n\\to\\infty)",
-            f"n=10:\\ {frec[9]:.2f}\\ \\text{{(errático)}};\\quad n={_N}:\\ {frec[-1]:.3f}\\ \\text{{(estable)}}"]
+    return [f"P(\\text{{cara}}) = \\lim_{{n \\to \\infty}} \\frac{{n(\\text{{cara}})}}{{n}} = {prob:.2f}",
+            f"\\bar X_{{10}} = \\frac{{{10 * frec[9]:.0f}}}{{10}} = {frec[9]:.2f},\\quad \\bar X_{{{_N}}} = \\frac{{{_N * frec[-1]:.0f}}}{{{_N}}} = {frec[-1]:.4f}"]
 
 
 _P0 = {"p": 0.5}
@@ -63,33 +63,38 @@ _P0 = {"p": 0.5}
 def _v_estabiliza_en_p():
     prob = 0.5
     frec = _trayectoria(prob)
-    return abs(frec[-1] - prob) < 0.03, \
+    return abs(frec[-1] - prob) < 4 * np.sqrt(prob * (1 - prob) / _N), \
         (f"la frecuencia relativa se ESTABILIZA en la probabilidad verdadera: tras {_N} lanzamientos de una "
          f"moneda justa da {frec[-1]:.3f} ≈ 0.50 — del azar de cada tirada emerge un patrón colectivo estable")
 
 
 def _v_corto_plazo_erratico():
-    prob = 0.5
-    frec = _trayectoria(prob)
-    return abs(frec[9] - prob) > abs(frec[-1] - prob), \
-        (f"a corto plazo es ERRÁTICO: con 10 lanzamientos la frecuencia ({frec[9]:.2f}) puede estar lejos de 0.50; "
-         "con muchos se acerca. Por eso 'la ley de los promedios' del corto plazo (creer que tras varias caras 'toca' sello) es una FALACIA (e68)")
+    # sin memoria: P(cara | cinco caras seguidas) = P(cara); el exceso de caras no se compensa, se diluye
+    x = np.random.default_rng(21).random(400000) < 0.5
+    c = np.cumsum(np.insert(x.astype(int), 0, 0))
+    racha = (c[5:-1] - c[:-6]) == 5                    # los cinco anteriores fueron cara
+    tras = x[5:][racha]
+    return abs(tras.mean() - 0.5) < 4 * 0.5 / np.sqrt(len(tras)), \
+        (f"tras cinco caras seguidas ({len(tras)} veces en 400000 lanzamientos) la siguiente es cara el "
+         f"{100 * tras.mean():.1f}%: creer que 'toca' sello es una FALACIA (e68)")
 
 
 def _v_error_decrece():
-    prob = 0.5
-    frec = _trayectoria(prob)
-    err10 = abs(frec[9] - prob)
-    err2000 = abs(frec[-1] - prob)
-    return err2000 < err10, \
-        (f"el error decrece con n: |frec−p| baja de {err10:.2f} (n=10) a {err2000:.3f} (n={_N}) — más repeticiones, "
-         "más cerca de la probabilidad verdadera; es la esencia de la definición frecuentista (e38) y de la LGN (e64)")
+    # la tasa es sobre el error cuadrático medio, no sobre UNA corrida: RMS = √(p(1−p)/n)
+    prob, n = 0.5, np.array([10, 100, 1000])
+    caras = np.random.default_rng(22).binomial(n, prob, size=(20000, 3)) / n
+    rms = np.sqrt(np.mean((caras - prob) ** 2, axis=0))
+    teo = np.sqrt(prob * (1 - prob) / n)
+    tol = 4 / np.sqrt(2 * 20000)
+    return bool(np.all(np.abs(rms / teo - 1) < tol)), \
+        (f"el error típico cae como 1/√n: en 20000 repeticiones es {rms[0]:.3f} (n=10), {rms[1]:.3f} (n=100) y "
+         f"{rms[2]:.4f} (n=1000), igual a √(p(1−p)/n); una corrida suelta puede alejarse antes de acercarse (e64)")
 
 
 def _v_sesgada_converge_a_su_p():
     prob = 0.8
     frec = _trayectoria(prob)
-    return abs(frec[-1] - prob) < 0.03, \
+    return abs(frec[-1] - prob) < 4 * np.sqrt(prob * (1 - prob) / _N), \
         (f"con una moneda SESGADA (P(cara)=0.8), la frecuencia converge a 0.8 ({frec[-1]:.3f}), no a 0.5: la "
          "estabilización es hacia la probabilidad VERDADERA, sea cual sea — el experimento revela su propia ley")
 
@@ -111,13 +116,13 @@ MODELO = Modelo(
                    ("frecuencia relativa", "# de éxitos / # de intentos"),
                    ("P(A)", "probabilidad: el valor al que la frecuencia se estabiliza")],
         derivacion=["\\text{un ensayo: resultado impredecible (cara o sello)}",
-                    "n \\text{ ensayos: frecuencia relativa} = \\tfrac{\\#\\,\\text{éxitos}}{n}",
-                    "n \\to \\infty : \\text{frecuencia} \\to P(A) \\;(\\text{estable})",
-                    "\\text{orden colectivo a partir del azar individual}"],
+                    "n \\text{ ensayos: } X_i = 1 \\text{ si sale cara, } 0 \\text{ si no} \\;\\Rightarrow\\; \\frac{n(A)}{n} = \\bar X_n",
+                    "\\bar X_n \\to p \\quad (n \\to \\infty)",
+                    "\\mathrm{Var}(\\bar X_n) = \\frac{p(1-p)}{n} \\;\\Rightarrow\\; \\text{error típico } \\sqrt{p(1-p)/n}"],
         contexto=("La probabilidad nace de una observación que parece "
                   "contradictoria: hay fenómenos cuyo resultado individual es "
                   "completamente impredecible pero cuyo comportamiento agregado es "
-                  "asombrosamente regular. No puedes saber si la próxima moneda "
+                  "regular. No puedes saber si la próxima moneda "
                   "caerá cara o sello —si pudieras, no sería aleatorio—, y sin "
                   "embargo puedes afirmar con enorme confianza que en un millón de "
                   "lanzamientos habrá cerca de medio millón de caras. Un experimento "
@@ -133,61 +138,46 @@ MODELO = Modelo(
                   "frecuencia relativa de caras a medida que se acumulan los "
                   "lanzamientos, se ve el fenómeno central —al principio la "
                   "frecuencia salta de forma errática (con 10 lanzamientos puede dar "
-                  "0.3 o 0.7 sin problema), pero conforme n crece, se va calmando y "
+                  "0.3 o 0.7), pero conforme n crece, se va calmando y "
                   "converge hacia la probabilidad verdadera—. Esta convergencia de "
                   "la frecuencia hacia la probabilidad es la intuición que funda "
-                  "TODA la probabilidad y la estadística: es lo que permite estimar "
+                  "la estadística: es lo que permite estimar "
                   "probabilidades desconocidas repitiendo experimentos (la "
                   "definición frecuentista, e38), lo que la ley de los grandes "
                   "números formaliza (e64), y lo que hace que las muestras "
                   "'representen' a las poblaciones (e02). Y trae una advertencia "
                   "crucial: la estabilidad es de LARGO plazo. A corto plazo el azar "
-                  "es caprichoso, y creer que 'tras cuatro caras seguidas toca "
-                  "sello' —la falacia del jugador— es malentender por completo cómo "
+                  "es errático, y creer que 'tras cinco caras seguidas toca "
+                  "sello' —la falacia del jugador, e68— es malentender cómo "
                   "funciona: la moneda no tiene memoria, cada lanzamiento es "
                   "independiente (e41), y la ley de los grandes números no 'corrige' "
-                  "los desvíos, simplemente los diluye con muchísimos ensayos más."),
+                  "los desvíos: los diluye con muchos ensayos más."),
         autores=("La probabilidad como estudio del azar regular: de los juegos de "
-                 "dados (Cardano, s. XVI; Pascal y Fermat, 1654) a su formalización "
-                 "(Kolmogórov, 1933) — menciones. Conocimiento estadístico general."),
+                 "azar (Cardano, siglo XVI; Pascal y Fermat, 1654) a los axiomas de "
+                 "Kolmogórov (1933): la historia, en Rincón."),
         supuestos=[
             "El experimento es REPETIBLE en condiciones esencialmente iguales y sus ensayos son INDEPENDIENTES (e41): la moneda no tiene memoria.",
             "El resultado individual es impredecible pero el conjunto de resultados posibles (el espacio muestral, e35) se conoce.",
             "La regularidad es de LARGO plazo: a corto plazo la frecuencia es errática; la estabilización requiere muchas repeticiones.",
         ],
         ecuaciones=[
-            Ecuacion("\\text{frecuencia relativa} = \\frac{\\#\\,\\text{éxitos}}{n}", "frecuencia relativa",
-                     "la proporción de veces que ocurre el evento en n ensayos: caótica con n pequeño, "
-                     "estable con n grande."),
-            Ecuacion("\\frac{\\#\\,\\text{éxitos}}{n} \\longrightarrow P(A) \\;(n\\to\\infty)", "convergencia a la probabilidad",
-                     "la frecuencia relativa se estabiliza en la probabilidad verdadera: la regularidad "
-                     "oculta en el azar, base de toda la estadística."),
-            Ecuacion("\\text{cada ensayo independiente (sin memoria)}", "no hay 'ley de promedios' de corto plazo",
-                     "la moneda no recuerda las tiradas previas; la estabilización diluye los desvíos con más "
-                     "ensayos, no los compensa — la falacia del jugador (e68)."),
-        ],
-        intuicion=("El experimento aleatorio encierra la idea más profunda y más "
-                   "contraintuitiva de toda la estadística: que el azar tiene leyes. "
-                   "Parece un oxímoron —si es azar, ¿cómo va a ser predecible?—, pero "
-                   "la resolución es que la predictibilidad no está en el evento "
-                   "individual sino en el AGREGADO. Es como un río: no puedes "
-                   "predecir el camino de una gota, pero el caudal del río es "
-                   "estable y medible. Esa dualidad —caos individual, orden "
-                   "colectivo— es lo que permite que existan las casas de apuestas y "
-                   "las aseguradoras (no saben si TÚ tendrás un accidente, pero saben "
-                   "con precisión cuántos de sus millones de asegurados lo tendrán), "
-                   "las encuestas (no saben cómo votarás tú, pero estiman el "
-                   "resultado con una muestra), y la física estadística entera. La "
-                   "trampa mental que hay que desarmar es la falacia del jugador: "
-                   "creer que el azar 'se acuerda' y 'compensa'. No lo hace. Si "
-                   "salieron diez caras seguidas, la probabilidad de cara en la "
-                   "próxima sigue siendo 0.5 —la moneda no tiene memoria ni sentido "
-                   "de justicia—. La frecuencia converge a 0.5 no porque los sellos "
-                   "'apuren' para emparejar, sino porque diez caras extra se vuelven "
-                   "insignificantes cuando el denominador llega a millones. Entender "
-                   "esto —que la estabilidad es asintótica y sin memoria— es el "
-                   "primer paso para pensar con probabilidad en vez de con "
-                   "supersticiones."),
+            Ecuacion("P(A) = \\lim_{n \\to \\infty} \\frac{n(A)}{n}", "probabilidad frecuentista",
+                     "el valor al que se estabiliza la frecuencia relativa",
+                     Fuente(383, "28", 34, "el número de ocurrencias de un evento A en n", "definición 1.4"), "Definición 1.4", relacion="literal"),
+            Ecuacion("\\bar X_n \\to p", "ley de los grandes números para la moneda",
+                     "la fracción de caras converge en probabilidad a p",
+                     Fuente(250, "76", 92, "According to the law of large numbers, X n converges to p in probability", "el ejemplo 5.7"), "s. n.", relacion="literal",
+                     notacion="la obra lo dice con palabras: «X̄ₙ converges to p in probability»")],
+        intuicion=("El azar tiene leyes, y no hay contradicción: la predictibilidad no está en el evento individual "
+                   "sino en el AGREGADO. Es lo que permite que existan las casas de apuestas, las aseguradoras (no "
+                   "saben si TÚ tendrás un accidente, pero estiman cuántos de sus asegurados lo tendrán) y las "
+                   "encuestas (no saben cómo votarás tú, pero estiman el resultado con una muestra). La trampa mental "
+                   "que hay que desarmar es la falacia del jugador (e68): creer que el azar «se acuerda» y «compensa». "
+                   "No lo hace. Si salieron diez caras seguidas, la probabilidad de cara en la próxima sigue siendo "
+                   "0.5: la moneda no tiene memoria. La frecuencia converge a 0.5 no porque los sellos se apuren para "
+                   "emparejar, sino porque diez caras de más se vuelven insignificantes cuando el denominador llega a "
+                   "millones. Que la estabilidad es asintótica y sin memoria es el primer paso para pensar con "
+                   "probabilidad."),
         equilibrio=("No hay equilibrio que resolver: hay convergencia. La frecuencia "
                     "relativa de un experimento aleatorio se estabiliza en su "
                     "probabilidad verdadera conforme crece el número de ensayos "
@@ -195,7 +185,7 @@ MODELO = Modelo(
                     "moneda justa, otra para una sesgada). La estabilidad es de largo "
                     "plazo; el corto plazo es errático."),
         limitaciones=[
-            "La regularidad exige repetibilidad e independencia: experimentos que cambian las condiciones o cuyos ensayos se influyen (rachas reales, contagio) no convergen tan limpiamente.",
+            "La regularidad exige repetibilidad e independencia: experimentos que cambian las condiciones o cuyos ensayos se influyen (contagio, por ejemplo) no convergen tan limpiamente.",
             "Es una intuición, no una demostración: que la frecuencia converge se prueba en la ley de los grandes números (e64), bajo supuestos precisos.",
             "No dice NADA del corto plazo: la frecuencia con pocos ensayos es engañosa, y confundir el largo con el corto plazo es la raíz de la falacia del jugador y de sobreinterpretar muestras pequeñas.",
         ],
@@ -208,28 +198,40 @@ MODELO = Modelo(
                    "se refina en el teorema central del límite (e67). La "
                    "independencia (e41) y la advertencia contra la falacia del "
                    "jugador quedan planteadas."),
+        fuentes=[Fuente(383, "3", 9, "el resultado que se observa no siempre es el mismo y tampoco es predecible",
+                        "definición de experimento aleatorio"),
+                 Fuente(383, "29", 35, "eventualmente el cociente parece estabilizarse en un cierto valor",
+                        "la frecuencia relativa se estabiliza"),
+                 Fuente(9802, "469", 486, "past tosses are swamped by the infinitely many tosses that are yet to come",
+                        "la moneda no tiene memoria: los desvíos se diluyen")],
+        graficos=[FuenteGrafica("reproduce", Fuente(383, "29", 35, "eventualmente el cociente parece estabilizarse en un cierto valor",
+                                           "la frecuencia relativa al crecer n"),
+                                "Figura 1.10", ejes="número de ensayos n (x) y cociente n(A)/n (y)",
+                                como="la frecuencia relativa acumulada de una senda y la horizontal de la probabilidad")],
     ),
     escenarios=[
-        Escenario("moneda_justa", "moneda justa (p = 0.5)",
-                  {"p": 0.5},
-                  "con una moneda justa, la frecuencia de caras baila alrededor de "
-                  "0.5 y se va calmando hacia ese valor: el caso simétrico, la "
-                  "intuición básica del azar equilibrado.",
-                  cadena=["moneda justa P(cara)=0.5", "cada lanzamiento impredecible",
-                          "la frecuencia oscila y se estabiliza en 0.5", "orden colectivo del azar simétrico"]),
+        Escenario("evento_raro", "evento poco probable (p = 0.1)",
+                  {"p": 0.1},
+                  "con p = 0.1 la frecuencia converge a 0.1 y oscila menos en puntos "
+                  "(la desviación es √(0.09/n), no √(0.25/n)), pero más en proporción: "
+                  "con pocos ensayos puede no salir ni una vez (aquí, 0 de 10; a los 2000, 0,0995).",
+                  cadena=["p de 0.5 a 0.1", "menos varianza por ensayo (0.09 frente a 0.25)",
+                          "la frecuencia se estabiliza en 0.1", "el error relativo es mayor: lo raro exige más ensayos"],
+                  fuente=Fuente(250, "76", 92, "Consider flipping a coin for which the probability of heads is p", "la moneda con cualquier p")),
         Escenario("moneda_sesgada", "moneda sesgada (p = 0.8)",
                   {"p": 0.8},
-                  "con una moneda cargada (80% caras), la frecuencia converge a 0.8, "
+                  "con una moneda cargada (80% caras), la frecuencia converge a 0.8 (0,8015 a los 2000), "
                   "no a 0.5: la estabilización es hacia la probabilidad VERDADERA, "
                   "sea cual sea. Repetir el experimento revela su ley oculta — la "
                   "base de estimar probabilidades desconocidas (e38).",
                   cadena=["moneda sesgada P(cara)=0.8", "cada lanzamiento sigue impredecible",
-                          "la frecuencia converge a 0.8 (no a 0.5)", "el experimento revela su probabilidad verdadera"]),
+                          "la frecuencia converge a 0.8 (no a 0.5)", "el experimento revela su probabilidad verdadera"],
+                  fuente=Fuente(250, "76", 92, "According to the law of large numbers, X n converges to p in probability", "converge a p, sea cual sea")),
     ],
     verificaciones=[
         Verificacion("la frecuencia se estabiliza en la probabilidad verdadera", _v_estabiliza_en_p),
-        Verificacion("a corto plazo es errático (falacia del jugador, e68)", _v_corto_plazo_erratico),
-        Verificacion("el error decrece con el número de ensayos", _v_error_decrece),
+        Verificacion("la moneda no tiene memoria (falacia del jugador, e68)", _v_corto_plazo_erratico),
+        Verificacion("el error típico decrece como 1/√n", _v_error_decrece),
         Verificacion("una moneda sesgada converge a SU probabilidad", _v_sesgada_converge_a_su_p),
     ],
     notas="Experimento aleatorio: resultado individual impredecible, comportamiento colectivo estable. La frecuencia relativa converge a la probabilidad verdadera (base de e38 y de la LGN, e64). Estabilidad de LARGO plazo: el corto plazo es errático, y creer que 'toca' compensar es la falacia del jugador (moneda sin memoria, e41).",

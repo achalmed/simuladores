@@ -4,13 +4,38 @@ muestra entonces el LaTeX). Sin Qt."""
 from __future__ import annotations
 
 import hashlib
-import re
 from pathlib import Path
 
-# Lo que LaTeX acepta y mathtext no: se traduce a lo equivalente que sí dibuja
-_A_MATHTEXT = ((r"\tfrac", r"\frac"), (r"\dfrac", r"\frac"), (r"\operatorname{", r"\mathrm{"),
-               (r"\left", ""), (r"\right", ""), (r"\displaystyle", ""), (r"\big", ""), (r"\Big", ""),
-               (r"\le ", r"\leq "), (r"\ge ", r"\geq "), (r"\lvert", "|"), (r"\rvert", "|"))
+_traducir = None
+
+
+def _preparar(latex: str) -> str:
+    """La traducción única del motor (`mathtexto.py`): la fórmula con sus `$`."""
+    import importlib.util
+    from sim_app.servicios.rutas import REPO
+    global _traducir
+    if _traducir is None:                         # del repo y por ruta: la raíz activa puede ser la muestra
+        spec = importlib.util.spec_from_file_location("mathtexto_del_motor", REPO / "mathtexto.py")
+        modulo = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(modulo)
+        _traducir = modulo.preparar
+    return _traducir(latex)
+
+
+def _en_bloque(texto: str) -> str:
+    """Las fracciones de primer nivel, a tamaño pleno (`\\dfrac`): en línea, el numerador y el denominador salen diminutos.
+    Las que van en un exponente, un subíndice o dentro de otra fracción se quedan como están."""
+    salida, hondo, i = "", 0, 0
+    while i < len(texto):
+        if texto.startswith(r"\frac", i) and hondo == 0:
+            salida, i = salida + r"\dfrac", i + 5
+            continue
+        if texto[i] == "\\" and i + 1 < len(texto) and texto[i + 1] in "{}":
+            salida, i = salida + texto[i:i + 2], i + 2
+            continue
+        hondo += {"{": 1, "}": -1}.get(texto[i], 0)
+        salida, i = salida + texto[i], i + 1
+    return salida
 
 
 def disponible() -> bool:
@@ -18,29 +43,28 @@ def disponible() -> bool:
     return hay_matplotlib()                                    # el matplotlib vacío de navegador.py no cuenta
 
 
-def preparar(latex: str) -> str:
-    latex = re.sub(r"\\text\{([^{}]*)\}", lambda m: r"\mathrm{" + m.group(1).replace(" ", r"\ ") + "}", latex)
-    latex = re.sub(r"\\sqrt\s*([A-Za-z0-9])", r"\\sqrt{\1}", latex)
-    for de, a in _A_MATHTEXT:
-        latex = latex.replace(de, a)
-    return latex
-
-
-def imagen(latex: str, color: str, carpeta: Path, tam: float = 13, dpi: int = 150) -> Path | None:
+def imagen(latex: str, color: str, carpeta: Path, tam: float = 13, dpi: int = 150, bloque: bool = True) -> Path | None:
     """El PNG de la ecuación con el color de texto dado (uno por latex, color y tamaño; se reutiliza)."""
     if not disponible():
         return None
     carpeta = Path(carpeta)
-    clave = hashlib.sha1(f"{latex}|{color}|{tam}|{dpi}".encode("utf-8")).hexdigest()[:20]
+    clave = hashlib.sha1(f"{latex}|{color}|{tam}|{dpi}|{bloque}".encode("utf-8")).hexdigest()[:20]
     ruta = carpeta / f"{clave}.png"
     if ruta.is_file():
         return ruta
     try:
-        from matplotlib import mathtext
+        from matplotlib.backends.backend_agg import FigureCanvasAgg
+        from matplotlib.figure import Figure
         from matplotlib.font_manager import FontProperties
+        from matplotlib.mathtext import MathTextParser
         carpeta.mkdir(parents=True, exist_ok=True)
-        mathtext.math_to_image(f"${preparar(latex)}$", str(ruta), prop=FontProperties(size=tam, math_fontfamily="stix"), dpi=dpi,
-                               format="png", color=color)
+        fuente, texto = FontProperties(size=tam, family="serif", math_fontfamily="stix"), _preparar(latex)
+        texto = _en_bloque(texto) if bloque else texto
+        ancho, alto, hondo, _g, _r = MathTextParser("path").parse(texto, dpi=72, prop=fuente)
+        fig = Figure(figsize=((ancho + 2) / 72, (alto + 2) / 72))
+        FigureCanvasAgg(fig)
+        fig.text(1 / (ancho + 2), (hondo + 1) / (alto + 2), texto, fontproperties=fuente, color=color)
+        fig.savefig(str(ruta), dpi=dpi, format="png", transparent=True)      # sin fondo: math_to_image lo pinta blanco
     except Exception:       # noqa: BLE001  una ecuación que mathtext no entiende se muestra como texto
         try:
             ruta.unlink()

@@ -49,7 +49,7 @@ _IMPORTS_WEB = {"__future__", "math", "cmath", "itertools", "functools", "collec
 PUNTOS_INICIAL = 300                              # puntos por línea en la vista inicial guardada (la figura sin Pyodide)
 LENTO_WEB = 0.3                                   # segundos en CPython por cálculo: más que esto no va al navegador
                                                   # (Pyodide es 2-4 veces más lento; el más lento admitido mide 0,15 s)
-_AJENOS = ("config", "base", "graficos", "laboratorio", "reporte", "fuentes", "app", "modelos", "pedagogia")
+_AJENOS = ("config", "base", "graficos", "laboratorio", "reporte", "fuentes", "app", "modelos", "pedagogia", "estilo", "disciplina", "auditoria", "pasajes")
 
 
 def disciplinas() -> list[Path]:
@@ -237,6 +237,8 @@ def _archivos_web(disc: Path, archivo: Path) -> tuple[list[str], list[str]]:
                 elif raiz not in _IMPORTS_WEB:
                     vetados.add(nombre)
     archivos = [*MOTOR_WEB, f"{disc.name}/config.py"]
+    if "from estilo import" in (disc / "config.py").read_text(encoding="utf-8"):
+        archivos.insert(len(MOTOR_WEB), "estilo.py")               # la paleta común de las disciplinas nuevas
     archivos += sorted(p.relative_to(RAIZ).as_posix() for p in necesarios)
     return archivos, sorted(vetados)
 
@@ -407,6 +409,225 @@ def cmd_pedagogia(a) -> int:
     return 1 if (a.verificar and errores) else 0
 
 
+def cmd_auditar(a) -> int:
+    """Barrido de todo el rango de cada modelo (auditoria.py); con --figuras, los solapes de sus figuras."""
+    import collections
+    import warnings
+    cuenta = collections.Counter()
+    disc_ref, _, id_ref = (a.ref or "").partition("/")
+
+    def dentro_de(disc):
+        def dentro(config, lista):
+            import auditoria
+            exigir = getattr(config, "EXIGIR_FUENTES", False)
+            for m, _f in lista:
+                if id_ref and m.id != id_ref:
+                    continue
+                with warnings.catch_warnings():
+                    warnings.simplefilter("ignore")
+                    h = auditoria.modelo(m, exigir)
+                    if a.figuras:
+                        h += [(auditoria.ERROR if exigir else auditoria.AVISO, "solape en la figura", f"{e}: {s}")
+                              for e, s in auditoria.figuras(m)]
+                cuenta["modelos"] += 1
+                for nivel, tipo, detalle in h:
+                    cuenta[nivel] += 1
+                    cuenta[f"  {nivel} · {tipo}"] += 1
+                    if not a.resumen and (nivel == "error" or a.avisos):
+                        print(f"{'✘' if nivel == 'error' else '~'} {disc.name}/{m.id} {tipo}: {detalle}")
+        return dentro
+
+    for disc in disciplinas():
+        if not disc_ref or disc.name == disc_ref:
+            _cargar(disc, dentro_de(disc))
+    print(f"{cuenta['modelos']} modelos · {cuenta['error']} errores · {cuenta['aviso']} avisos")
+    if a.resumen:
+        for k, v in sorted(cuenta.items(), key=lambda kv: -kv[1]):
+            if k.startswith("  "):
+                print(f"{v:>6}{k}")
+    return 1 if cuenta["error"] else 0
+
+
+MATRIZ = RAIZ / "docs" / "matriz.md"
+
+
+def _rangos(ns: list[int]) -> str:
+    """[1, 2, 3, 8] → «1–3, 8»."""
+    salida, i = [], 0
+    ns = sorted(ns)
+    while i < len(ns):
+        k = i
+        while k + 1 < len(ns) and ns[k + 1] == ns[k] + 1:
+            k += 1
+        salida.append(str(ns[i]) if k == i else f"{ns[i]}–{ns[k]}")
+        i = k + 1
+    return ", ".join(salida)
+
+
+def matriz() -> tuple[str, list[str]]:
+    """(docs/matriz.md, problemas): docs/temas.yml (cada tema del autor, un destino) + los temario.yml (los modelos
+    previstos, con su prioridad, sus obras y sus cursos) + los modelos del disco (lo hecho y sus citas)."""
+    import yaml
+    modelos: dict[str, list[str]] = {}
+    dibujo: dict[str, str] = {}
+    completo: dict[str, bool] = {}              # ecuaciones, gráfico y experimentos con origen comprobado (fuentes.origen)
+
+    def dentro_de(disc):
+        def dentro(config, lista):
+            import fuentes
+            for m, _f in lista:
+                gs = getattr(m.ficha, "graficos", None) or []
+                dibujo[f"{disc.name}/{m.id}"] = "; ".join(
+                    f"{'reproduce' if g.modo == 'reproduce' else 'se deriva de'} {g.figura}, {fuentes.cita(g.fuente)}" for g in gs)
+                completo[f"{disc.name}/{m.id}"] = all(e in (fuentes.VERIFICADA, fuentes.AVISO) for _q, _f, e, _d in fuentes.origen(m))
+                modelos[f"{disc.name}/{m.id}"] = [fuentes.cita(x) for x in getattr(m.ficha, "fuentes", None) or []]
+        return dentro
+
+    for disc in disciplinas():
+        _cargar(disc, dentro_de(disc))
+    temas = yaml.safe_load((RAIZ / "docs" / "temas.yml").read_text(encoding="utf-8"))
+    temarios = {d.name: yaml.safe_load((d / "temario.yml").read_text(encoding="utf-8")) for d in disciplinas()}
+    ref = lambda disc, destino: destino if "/" in destino else f"{disc}/{destino}"
+    propios = {f"{d}/{x['id']}" for d, t in temarios.items() for s in t["secciones"] for x in s["temas"]
+               if "destino" not in x and not x.get("no_simular")}
+    reune: dict[str, list[str]] = {}
+    problemas, partes, resumen = [], [], []
+    for d, lista in temas.items():
+        por: dict[str, list[int]] = {}
+        if sorted(lista) != list(range(1, len(lista) + 1)):
+            problemas.append(f"docs/temas.yml {d}: la numeración no es 1…{len(lista)}")
+        for n, x in lista.items():
+            if x.get("motivo"):
+                continue
+            r = ref(d, x.get("destino", ""))
+            if r not in propios:
+                problemas.append(f"docs/temas.yml {d} {n}: el destino «{r}» no es un modelo declarado en un temario.yml")
+            por.setdefault(r, []).append(n)
+        for r, ns in por.items():
+            reune.setdefault(r, []).append(f"{d} {_rangos(ns)}")
+    problemas += [f"{r}: el modelo existe y no está en su temario.yml" for r in sorted(set(modelos) - propios)]
+    for d, t in temarios.items():
+        filas = []
+        for s in t["secciones"]:
+            cuerpo = []
+            for x in s["temas"]:
+                r = f"{d}/{x['id']}"
+                if r not in propios:
+                    continue
+                citas = modelos.get(r)
+                sustento = "; ".join(citas) if citas else ("candidatas: Calibre " + ", ".join(map(str, x["obra"])) if x.get("obra") else "por buscar")
+                cursos = "; ".join(f"{c['curso']} {c['tema']}" for c in x.get("cursos", [])) or "—"
+                cuerpo.append(f"| {x['id']} | {x['titulo']}{' (' + x['nota'] + ')' if x.get('nota') else ''} | {'pendiente' if r not in modelos else 'hecho' if completo[r] else 'hecho, **origen incompleto**'} | "
+                              f"{'; '.join(reune.get(r, [])) or '—'} | {sustento} | {dibujo.get(r) or ('**sin origen publicado**' if r in modelos else '—')} | {x.get('prioridad', '—')} | {cursos} |")
+            if cuerpo:
+                filas.append(f"\n### {s['nombre']}\n\n| modelo | qué simula | estado | temas del autor | sustento | gráfico | prioridad | cursos |\n|---|---|---|---|---|---|---|---|\n" + "\n".join(cuerpo))
+        filas.append(f"\n### Los {len(temas[d])} temas del autor, uno a uno\n\n| n.º | tema | destino |\n|---|---|---|")
+        for n, x in temas[d].items():
+            r = ref(d, x.get("destino", "")) if not x.get("motivo") else ""
+            filas.append(f"| {n} | {x['tema']} | " + (f"no se simula: {x['motivo']}" if x.get("motivo") else f"{r}{'' if r in modelos else ' (pendiente)'}") + " |")
+        suyos = [r for r in propios if r.startswith(d + "/")]
+        hechos = [r for r in suyos if r in modelos]
+        no = sum(1 for x in temas[d].values() if x.get("motivo"))
+        cubiertos = sum(1 for x in temas[d].values() if not x.get("motivo") and ref(d, x["destino"]) in modelos)
+        resumen.append(f"| {d} | {len(temas[d])} | {no} | {cubiertos} | {len(suyos)} | {len(hechos)} | {sum(1 for r in hechos if modelos[r])} | {sum(1 for r in hechos if completo[r])} | {len(suyos) - len(hechos)} |")
+        partes.append(f"\n## {d}\n" + "\n".join(filas))
+    cab = ("---\ntipo: doc\nestado: activo\nforma: referencia\ntitulo: \"Matriz de temas: el destino de cada tema del autor y de los temarios\"\n---\n"
+           "# Matriz de temas\n\n<!-- GENERADO por main.py matriz --aplicar desde docs/temas.yml y los temario.yml; no editar -->\n\n"
+           "Cada tema de las listas del autor (2026-11-23, con su numeración) tiene un destino: un modelo, un escenario o variante de otro modelo, o el\n"
+           "motivo por el que no se simula. El estado lo dice el disco y el sustento, las citas del modelo, que `fuentes.py` comprueba contra la edición;\n"
+           "mientras no hay modelo, se listan las obras candidatas de Calibre.\n\n"
+           "| disciplina | temas del autor | no se simulan | cubiertos hoy | modelos previstos | hechos | con citas | con origen completo | pendientes |\n|---|---|---|---|---|---|---|---|---|\n" + "\n".join(resumen) + "\n")
+    return cab + "\n".join(partes) + "\n", problemas
+
+
+def cmd_matriz(a) -> int:
+    texto, problemas = matriz()
+    for p in problemas:
+        print("✘", p)
+    if a.aplicar:
+        MATRIZ.write_text(texto, encoding="utf-8")
+        print(f"escrito {MATRIZ.relative_to(RAIZ)}")
+    elif a.verificar:
+        al_dia = MATRIZ.is_file() and MATRIZ.read_text(encoding="utf-8") == texto
+        print("matriz.md al día" if al_dia else "matriz.md NO está al día: main.py matriz --aplicar")
+        return 0 if al_dia and not problemas else 1
+    else:
+        print(texto[:texto.index("\n## ")])
+    return 1 if problemas else 0
+
+
+def cmd_cotejo(a) -> int:
+    """La hoja del libro junto a lo que dibuja el modelo, para cotejar mirando: <disciplina>/salidas/cotejo/ (fuera de git)."""
+    import subprocess
+    import tempfile
+    disc_ref, _, id_ref = (a.ref or "").partition("/")
+    hechos, sin = 0, []
+
+    def dentro_de(disc):
+        def dentro(config, lista):
+            nonlocal hechos
+            import fuentes
+            import graficos
+            from matplotlib.backends.backend_agg import FigureCanvasAgg
+            from matplotlib.figure import Figure
+            from matplotlib.image import imread
+            destino = disc / "salidas" / "cotejo"
+            for m, _f in lista:
+                if id_ref and m.id != id_ref:
+                    continue
+                gs = getattr(m.ficha, "graficos", None) or []
+                if not gs:
+                    sin.append(f"{disc.name}/{m.id}")
+                    continue
+                destino.mkdir(parents=True, exist_ok=True)
+                with tempfile.TemporaryDirectory(dir=destino) as tmp:
+                    propia = Path(tmp) / "modelo.png"
+                    graficos.figura(m).savefig(propia, dpi=110)
+                    g = gs[0]
+                    pdf = fuentes._biblioteca().ruta(g.fuente.calibre_id)
+                    subprocess.run(["pdftoppm", "-f", str(g.fuente.pagina_pdf), "-l", str(g.fuente.pagina_pdf), "-r", "110", "-png",
+                                    "-singlefile", str(pdf), str(Path(tmp) / "hoja")], check=False)
+                    fig = Figure(figsize=(18, 10))
+                    FigureCanvasAgg(fig)
+                    izq, der = fig.subplots(1, 2)
+                    for ax, ruta, tit in ((izq, Path(tmp) / "hoja.png", f"{g.figura} · {fuentes.cita(g.fuente)}"),
+                                          (der, propia, f"{disc.name}/{m.id} · {g.modo}: {g.como[:90]}")):
+                        ax.axis("off")
+                        ax.set_title(tit, fontsize=9, loc="left", wrap=True)
+                        if ruta.is_file():
+                            ax.imshow(imread(str(ruta)))
+                    fig.tight_layout()
+                    fig.savefig(destino / f"{m.id}.png", dpi=80)
+                hechos += 1
+        return dentro
+
+    for disc in disciplinas():
+        if not disc_ref or disc.name == disc_ref:
+            _cargar(disc, dentro_de(disc))
+    print(f"{hechos} cotejos en <disciplina>/salidas/cotejo/" + (f" · sin origen declarado: {len(sin)}" if sin else ""))
+    return 1 if sin else 0
+
+
+def cmd_studio(_a=None) -> int:
+    """Sin argumentos: la aplicación única (Simuladores Studio)."""
+    import subprocess
+    interprete = "/usr/bin/python3" if Path("/usr/bin/python3").is_file() else sys.executable
+    return subprocess.call([interprete, str(RAIZ / "studio" / "main.py")])
+
+
+def cmd_pasaje(a) -> int:
+    """Busca un pasaje en una obra de Calibre (solo lectura): hoja del PDF, folio probable y contexto."""
+    import pasajes
+    if a.hoja:
+        print(pasajes.hoja(a.calibre_id, a.hoja))
+        return 0
+    filas = pasajes.buscar(a.calibre_id, a.patron or "", a.limite)
+    for f in filas:
+        print(f"hoja {f['hoja']:>4} · folio {f['folio'] or '?':>4} · …{f['texto']}…")
+    print(f"{len(filas)} hojas" if filas else "sin resultados (¿PDF sin texto o patrón ausente?)")
+    return 0 if filas else 1
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0], formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="orden", required=True)
@@ -424,9 +645,27 @@ def main() -> int:
     p.add_argument("--formato", choices=("resumen", "alumno", "docente", "banco"), default="resumen",
                    help="con REF: resumen (por omisión), hoja del alumno, guía del docente o ítems del banco de docencia")
     p.add_argument("--verificar", action="store_true", help="salida 1 si alguna ficha pedagógica tiene errores")
+    p = sub.add_parser("auditar", help="barrido de todo el rango de cada modelo: extremos, escenarios, fórmulas, ficha")
+    p.add_argument("ref", nargs="?", help="disciplina o disciplina/id (p. ej. micro o micro/u01); sin él, todo")
+    p.add_argument("--figuras", action="store_true", help="dibuja cada figura y mide los solapes de sus etiquetas")
+    p.add_argument("--avisos", action="store_true", help="lista también los avisos")
+    p.add_argument("--resumen", action="store_true", help="solo el recuento por tipo")
+    p = sub.add_parser("cotejo", help="la hoja del libro junto a lo que dibuja el modelo (salidas/cotejo/)")
+    p.add_argument("ref", nargs="?", help="disciplina o disciplina/id")
+    p = sub.add_parser("matriz", help="matriz de temas (docs/matriz.md) desde los temario.yml; simula por defecto")
+    g = p.add_mutually_exclusive_group()
+    g.add_argument("--aplicar", action="store_true", help="escribe docs/matriz.md")
+    g.add_argument("--verificar", action="store_true", help="0 si está al día y cada tema tiene un destino")
+    p = sub.add_parser("pasaje", help="buscar un pasaje en una obra de Calibre (solo lectura): hoja, folio y contexto")
+    p.add_argument("calibre_id", type=int)
+    p.add_argument("patron", nargs="?", help="expresión regular (espacios flexibles, sin distinguir mayúsculas)")
+    p.add_argument("--hoja", type=int, help="imprime esa hoja entera")
+    p.add_argument("--limite", type=int, default=12)
+    if len(sys.argv) == 1:
+        return cmd_studio()
     a = ap.parse_args()
-    return {"catalogo": cmd_catalogo, "verificar": cmd_verificar, "web": cmd_web,
-            "pedagogia": cmd_pedagogia}[a.orden](a)
+    return {"catalogo": cmd_catalogo, "verificar": cmd_verificar, "web": cmd_web, "pedagogia": cmd_pedagogia,
+            "auditar": cmd_auditar, "matriz": cmd_matriz, "cotejo": cmd_cotejo, "pasaje": cmd_pasaje}[a.orden](a)
 
 
 if __name__ == "__main__":

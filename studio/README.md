@@ -32,7 +32,7 @@ esquema de KDE activo y sigue el cambio de claro a oscuro con la ventana abierta
 
 ![Simuladores Studio: el escenario sobre la base](../docs/figuras/simuladores-studio-claro.png)
 
-- **El catálogo** (izquierda; F9 lo pliega): los modelos de `catalogo.json` por disciplina y sección, con su estado de
+- **El catálogo** (izquierda; F9 lo pliega; su ancho y el del panel de parámetros se arrastran y se recuerdan): los modelos de `catalogo.json` agrupados (sección, disciplina, curso, estado o nada) y ordenados (temario, título, código o estado) a elección, numerados por su lugar en el temario («9.4»; el código u34 va debajo: es su identidad y no cambia), con su estado de
   verificación; Ctrl+F busca, los botones filtran por disciplina y el combo por estado.
 - **El espacio de simulación** (centro; Ctrl+1–6): **Simulación** —o **Evolución temporal** cuando el eje x es el
   tiempo— con las curvas del escenario sobre las de la base punteadas, el **equilibrio** marcado en el gráfico y dicho

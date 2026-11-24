@@ -1,27 +1,23 @@
 """simuladores/macro/modelos/nivel_12/m104_cobre_tipo_cambio.py — el cobre y el tipo de cambio (nivel 12).
 
-La teoría (m43, m89) predice un canal claro: si sube el cobre, el Perú recibe
-más dólares, el sol se aprecia y el tipo de cambio (PEN/USD) BAJA — una
-correlación NEGATIVA. Pero los datos crudos del BCRP la desmienten: en niveles
-la correlación cobre-tipo de cambio es +0.12 (¡positiva!). ¿Falla la teoría?
-No: falla la lectura ingenua. El modelo muestra tres capas:
-  (1) en NIVELES la correlación es ~0 (engañosa: hay tendencias y confusores);
+La teoría (m43, m89) predice un canal: si sube el cobre, el Perú recibe más
+dólares, el sol se aprecia y el tipo de cambio (PEN/USD) BAJA, una correlación
+NEGATIVA. En niveles, los datos dan +0.12. El modelo muestra tres capas:
+  (1) en NIVELES la correlación es casi nula, con el signo contrario;
   (2) en CAMBIOS (Δ) aparece el signo teórico, −0.19, pero débil;
-  (3) al EXCLUIR 2020-2021 (COVID + crisis política, años de fuga de capitales)
-      el canal se fortalece a −0.45 — en años normales el terms-of-trade manda.
-El año 2021 es el dato más informativo: cobre en RÉCORD (+51%) y sol DÉBIL
-(+11%). El tipo de cambio es un precio de ACTIVO: la cuenta de capitales (m111,
-fuga por riesgo político m74) puede vencer al canal comercial.
+  (3) sin 2020-2021 (pandemia e incertidumbre política) es −0.45.
+En 2021 el cobre subió 51 % (el máximo de la muestra) y el dólar, 11 %. La
+balanza de pagos de la obra citada tiene dos canales: el precio de exportación
+(P*) y los capitales (α18); el segundo puede vencer al primero.
 
 Procedencia: datos BCRP PN01652XM (cobre) y PN01207PM (tipo de cambio), muestra
-2004-2024. El canal comercial: m43/m89; el enfoque de activos (la cuenta de
-capitales domina en el corto plazo): m111 (conocimiento general). Correlación
+2004-2024. El canal comercial: m43/m89; el de capitales: m111. Correlación
 descriptiva, no causal (regla del pipeline).
 """
 
 import numpy as np
 
-from base import Ecuacion, Escenario, Ficha, Modelo, Parametro, Verificacion
+from base import Ecuacion, Escenario, Ficha, Fuente, FuenteGrafica, Modelo, Parametro, Verificacion
 from modelos.nivel_12 import _datos_bcrp
 import config
 
@@ -46,10 +42,10 @@ def _curvas(p):
     excl = bool(int(p["excluir_crisis"]))
     corr = _corr_cambios(excl)
     corr_nivel = _datos_bcrp.correlacion(cobre, tc)
-    return {"lineas": {"variación del precio del cobre (BCRP, %)": (ax, dc, config.DORADO),
-                       "variación del tipo de cambio (BCRP, %)": (ax, dtc, config.ROJO)},
-            "puntos": [(2021.0, float(dtc[ax == 2021][0]),
-                        "2021: cobre récord, sol débil"),
+    v = (ax != 2020) & (ax != 2021) if excl else np.ones(len(ax), bool)
+    return {"lineas": {"variación del precio del cobre (BCRP, %)": (ax[v], dc[v], config.DORADO),
+                       "variación del tipo de cambio (BCRP, %)": (ax[v], dtc[v], config.ROJO)},
+            "puntos": [*([] if excl else [(2021.0, float(dtc[ax == 2021][0]), "2021: cobre en su máximo, sol débil")]),
                        (2015.0, float(dtc[ax == 2015][0]),
                         "2015: cobre cae, sol se debilita")],
             "anotacion": (f"cobre (PN01652XM) vs tipo de cambio (PN01207PM)\n"
@@ -63,6 +59,7 @@ def _resultados(p):
     return {"corr en niveles (cobre, TC)": float(_datos_bcrp.correlacion(cobre, tc)),
             "corr en cambios, todos los años": float(_corr_cambios(False)),
             "corr en cambios, sin 2020-21 (crisis)": float(_corr_cambios(True)),
+            "corr en cambios, muestra elegida": float(_corr_cambios(bool(int(p["excluir_crisis"])))),
             "Δcobre 2021 (%)": float(dc[ax == 2021][0]),
             "ΔTC 2021 (%)": float(dtc[ax == 2021][0]),
             "TC medio 2004-2024 (PEN/USD)": float(tc.mean())}
@@ -71,9 +68,11 @@ def _resultados(p):
 def _ecuaciones_calibradas(p):
     corr_t = _corr_cambios(False)
     corr_e = _corr_cambios(True)
+    _, _, _, ax, dc, dtc = _series()
     return [f"corr en niveles $= {_datos_bcrp.correlacion(*_datos_bcrp.alinear('cobre','tipo_cambio')[1:]):+.2f}$ "
             f"(engañosa) vs corr en cambios $= {corr_t:+.2f}$",
-            f"sin 2020-21 (fuga de capitales): corr $= {corr_e:+.2f}$ — el canal comercial (m89) SÍ opera"]
+            f"sin 2020-21: corr $= {corr_e:+.2f}$",
+            f"$\\Delta\\%cobre_{{2021}} = {float(dc[ax == 2021][0]):+.1f}\\%$, $\\Delta\\%E_{{2021}} = {float(dtc[ax == 2021][0]):+.1f}\\%$"]
 
 
 _P0 = {"excluir_crisis": 0.0}
@@ -97,8 +96,8 @@ def _v_excluir_crisis_fortalece():
     todos = _corr_cambios(False)
     excl = _corr_cambios(True)
     return excl < todos and excl < -0.35, \
-        (f"al excluir 2020-21 (fuga de capitales) el canal se fortalece: corr {excl:+.2f} < {todos:+.2f}: "
-         "en años NORMALES el terms-of-trade (m89) sí manda sobre el tipo de cambio")
+        (f"sin 2020-21 la correlación se fortalece: corr {excl:+.2f} < {todos:+.2f}: "
+         "en los demás años el signo es el de m89")
 
 
 def _v_2021_contraejemplo():
@@ -106,8 +105,22 @@ def _v_2021_contraejemplo():
     d21 = float(dc[ax == 2021][0])
     t21 = float(dtc[ax == 2021][0])
     return d21 > 30 and t21 > 5, \
-        (f"2021 es el contraejemplo: cobre {d21:+.0f}% (récord) y sol {t21:+.0f}% (débil) A LA VEZ — "
-         "el tipo de cambio es un precio de ACTIVO: la fuga de capitales por riesgo político (m74, m111) venció al cobre")
+        (f"2021 es el contraejemplo: cobre {d21:+.0f}% (el máximo de la muestra) y dólar {t21:+.0f}% A LA VEZ: "
+         "el tipo de cambio es también el precio de un ACTIVO, y los capitales (m111) pueden vencer al cobre")
+
+
+def _cifras():
+    """Las cifras del texto, del dato."""
+    return {"nivel": _datos_bcrp.correlacion(*_datos_bcrp.alinear("cobre", "tipo_cambio")[1:]),
+            "todos": _corr_cambios(False), "sin": _corr_cambios(True)}
+
+
+def _mas(v, d=2):
+    """Con signo y con el menos tipográfico, como va en el texto."""
+    return f"{v:+.{d}f}".replace("-", "−")
+
+
+_C = _cifras()
 
 
 MODELO = Modelo(
@@ -118,125 +131,136 @@ MODELO = Modelo(
         Parametro("excluir_crisis", _P0["excluir_crisis"], 0, 1, 1,
                   "Excluir 2020-21 (años de fuga de capitales)",
                   grupo="análisis",
-                  definicion="COVID + crisis política: años en que la cuenta de capitales (m111) rompió el canal comercial"),
+                  definicion="pandemia e incertidumbre política: 1 quita esos dos años de la correlación"),
     ],
     curvas=_curvas,
     resultados=_resultados,
     ecuaciones_calibradas=_ecuaciones_calibradas,
     ficha=Ficha(
         pregunta="Si el cobre alto trae dólares y fortalece al sol, ¿por qué en 2021 el cobre estuvo en récord y el sol se debilitó?",
-        variables=[("cobre_t", "precio del cobre, ¢US$/lb (BCRP PN01652XM)"),
-                   ("e_t", "tipo de cambio PEN/USD (BCRP PN01207PM)"),
-                   ("2021", "el contraejemplo: cobre récord + sol débil = fuga de capitales (m111)")],
-        derivacion=["teoría (m43/m89): \\;cobre\\uparrow \\to dólares\\uparrow \\to sol\\;se\\;aprecia \\to e\\downarrow \\;(corr<0)",
-                    "datos\\;en\\;niveles: \\;corr \\approx +0.12 \\;(engañosa)",
-                    "en\\;cambios\\;sin\\;2020\\text{-}21: \\;corr \\approx -0.45 \\;(el\\;canal\\;SÍ\\;opera)"],
-        contexto=("Este modelo es una de las lecciones econométricas más valiosas "
-                  "del laboratorio, y nace de una paradoja en los datos. La teoría "
-                  "de la economía abierta (m43) y del canal del cobre (m89) predice "
-                  "algo intuitivo: cuando sube el precio del cobre, el Perú exporta "
-                  "por más valor, entran más dólares, el sol se fortalece y el tipo "
-                  "de cambio (soles por dólar) BAJA. Es decir, cobre y tipo de "
-                  "cambio deberían correlacionar NEGATIVAMENTE. Pero al mirar los "
-                  "datos crudos del BCRP en niveles, la correlación es +0.12: "
-                  "positiva, el signo equivocado. ¿Se equivoca la teoría? No — se "
-                  "equivoca la lectura ingenua, y desenredarlo enseña tres cosas. "
-                  "PRIMERO, en niveles casi todo correlaciona con casi todo por "
-                  "tendencias comunes y confusores (el dólar global, la inflación de "
-                  "EE.UU.): la correlación de niveles es tramposa, como ya enseñó "
-                  "m101. SEGUNDO, al mirar los CAMBIOS año a año aparece el signo "
-                  "teórico, −0.19, aunque débil. TERCERO, y decisivo: al excluir "
-                  "2020 y 2021 —los años de COVID y la crisis política, cuando hubo "
-                  "fuga masiva de capitales— la correlación se fortalece a −0.45. "
-                  "Esto revela que en años NORMALES el canal comercial del cobre sí "
-                  "gobierna el tipo de cambio, pero en años de estrés otra fuerza lo "
-                  "domina. El año 2021 es el dato más informativo de toda la serie: "
-                  "el cobre estuvo en RÉCORD (+51%) y aun así el sol se DEBILITÓ "
-                  "(+11%), porque la incertidumbre política (elección de 2021) "
-                  "provocó una salida de capitales (m74, m111) que superó con creces "
-                  "la entrada de dólares del cobre. La lección de fondo: el tipo de "
-                  "cambio NO es solo un precio comercial, es un precio de ACTIVO "
-                  "financiero. En el corto plazo lo mueve la cuenta de capitales "
-                  "—las expectativas, el riesgo, el dólar global (m111)— más que la "
-                  "balanza comercial. El cobre importa, pero un país puede tener "
-                  "términos de intercambio excelentes y una moneda débil si el "
-                  "capital huye."),
-        autores=("Datos: BCRP (PN01652XM cobre, PN01207PM tipo de cambio); el canal "
-                 "comercial: m43/m89; el enfoque de activos del tipo de cambio (la "
-                 "cuenta de capitales domina en el corto plazo): m111 / Dornbusch "
-                 "(conocimiento general); niveles vs cambios: m101."),
+        variables=[
+            ("cobre_t", "precio del cobre, ¢US$/lb (BCRP PN01652XM)"),
+            ("e_t", "tipo de cambio PEN/USD (BCRP PN01207PM)"),
+            ("2021", "cobre en su máximo y sol débil: el otro canal, los capitales (m111)"),
+        ],
+        derivacion=[
+            "\\Delta RIN = (\\alpha_{11}+\\alpha_{16})(E-P) + \\ldots + \\alpha_{17}P^* + \\alpha_{18}(n\\,i -"
+            " i^* - E^e + E)",
+            "\\Delta RIN = 0: \\quad (\\alpha_{11}+\\alpha_{16}+\\alpha_{18})\\,E = "
+            "(\\alpha_{11}+\\alpha_{16})P - \\alpha_{17}P^* - \\alpha_{18}(n\\,i-i^*-E^e) - \\ldots",
+            "\\frac{\\partial E}{\\partial P^*} = "
+            "-\\frac{\\alpha_{17}}{\\alpha_{11}+\\alpha_{16}+\\alpha_{18}}, \\quad \\frac{\\partial E}{\\partial"
+            " E^e} = \\frac{\\alpha_{18}}{\\alpha_{11}+\\alpha_{16}+\\alpha_{18}}",
+        ],
+        contexto=("La teoría de la economía abierta (m43) y el canal del cobre (m89) predicen que, si "
+         "sube el precio del cobre, el Perú exporta por más valor, entran más dólares y el "
+         "tipo de cambio (soles por dólar) BAJA: cobre y tipo de cambio deberían correlacionar"
+         f" NEGATIVAMENTE. En niveles, los datos del BCRP dan {_mas(_C['nivel'])}, el signo contrario. "
+         "Desenredarlo enseña tres cosas. PRIMERO, en niveles dos series con tendencias y "
+         "confusores comunes (la inflación, el dólar global) pueden correlacionar sin relación"
+         " entre sí; m103 ya mostró que conviene mirar el cambio. SEGUNDO, en los CAMBIOS año "
+         f"a año aparece el signo teórico, {_mas(_C['todos'])}, aunque débil. TERCERO, sin 2020 y 2021 la "
+         f"correlación es {_mas(_C['sin'])}. Esos dos años son los de la pandemia y los de la incertidumbre"
+         " política: el Reporte de Estabilidad Financiera del BCRP registra retiros de fondos "
+         "desde el período electoral de 2021 hasta junio de 2022. En 2021 el precio del cobre "
+         "llegó a su máximo de la muestra (+51%) y aun así el dólar subió 11%. La lectura de "
+         "la ecuación citada es que el dólar lo mueven dos canales: el comercio (P*) y los "
+         "capitales (α18). Si los capitales salen, el segundo puede vencer al primero: el tipo"
+         " de cambio es también el precio de un ACTIVO (paridad de intereses). La correlación "
+         "sugiere esa lectura; no la prueba."),
+        autores=("Datos: BCRP (PN01652XM cobre, PN01207PM tipo de cambio); el canal comercial: "
+         "m43/m89; el tipo de cambio como precio de activo: la paridad de intereses citada en "
+         "las fuentes y m111."),
         supuestos=[
-            "La correlación es descriptiva, no un modelo estructural del tipo de cambio (que necesitaría el diferencial de tasas, el dólar global, el riesgo país).",
-            "2020-21 se marcan como años de 'fuga de capitales' (COVID + crisis política): es una lectura histórica razonable, no una prueba econométrica de quiebre estructural.",
-            "El tipo de cambio nominal PEN/USD (no el real): el canal de términos de intercambio opera en rigor sobre el real, pero la lección de niveles-vs-cambios y del rol del capital es válida.",
+            "La correlación es descriptiva, no un modelo estructural del tipo de cambio (que "
+            "necesitaría el diferencial de tasas, el dólar global, el riesgo país).",
+            "2020-21 se marcan como años de 'fuga de capitales' (pandemia e incertidumbre política): es"
+            " una lectura del laboratorio, no una prueba de quiebre: el BCRP registra retiros por la "
+            "incertidumbre política entre 2021 y 2022 (REF, p. 75).",
+            "El tipo de cambio es el nominal PEN/USD (no el real), y se lee con ΔRIN dado.",
         ],
         ecuaciones=[
-            Ecuacion("corr_{niveles}(cobre, e) \\approx +0.12 \\;\\neq\\; teoría", "la paradoja",
-                     "en niveles la correlación tiene el signo equivocado: tendencias y confusores "
-                     "(el dólar global) dominan — la trampa de correlacionar niveles (m101)."),
-            Ecuacion("corr_{cambios,\\;sin\\;2020\\text{-}21}(cobre, e) \\approx -0.45", "el canal recuperado",
-                     "en cambios y sin los años de crisis aparece el signo teórico y fuerte: cobre↑ → "
-                     "sol se aprecia → e↓ (m43/m89) — el canal comercial sí opera en años normales."),
-            Ecuacion("2021: \\;\\Delta cobre = +51\\%, \\;\\Delta e = +11\\%", "el capital vence al comercio",
-                     "cobre récord con sol débil: el tipo de cambio es un precio de activo, la fuga "
-                     "de capitales por riesgo político (m74, m111) superó la entrada de dólares del cobre."),
+            Ecuacion("\\Delta\\%y_t = 100\\,\\frac{y_t-y_{t-1}}{y_{t-1}}",
+                     "la variación porcentual",
+                     "lo que se mueve cada año: el precio del cobre y el dólar.",
+                     fuente=Fuente(1208, "358", 382, "we can use the proportionate or percentage change in",
+                                   "tasa de crecimiento (y(t) − y(t−1))/y(t−1)"), numero="[11.25]",
+                     relacion="literal",
+                     notacion="y → precio del cobre y tipo de cambio"),
+            Ecuacion("r = \\frac{\\sum (x_i-\\bar x)(y_i-\\bar y)}{\\sqrt{\\sum (x_i-\\bar x)^2 \\sum (y_i-\\bar y)^2}}",
+                     "el coeficiente de correlación",
+                     "en niveles engaña; en cambios tiene el signo de la teoría, y sin 2020-2021 es más "
+                     "fuerte.",
+                     fuente=Fuente(715, "70", 94, "El coeficiente de correlación muestral nos da una medida estandarizada de la relación",
+                                   "r = Cov(x, y)/(sx·sy)"), numero="(3.20)",
+                     relacion="algebra",
+                     pasos="r = Cov(x, y)/(sx·sy) (3.20) con la covarianza de (3.18) y las desviaciones típicas "
+                           "de (3.8): los n − 1 se cancelan",
+                     notacion="x → cobre, y → tipo de cambio; en niveles y en variaciones"),
+            Ecuacion("\\Delta RIN = (\\alpha_{11}+\\alpha_{16})(E-P) + \\ldots + \\alpha_{17}P^* + \\alpha_{18}(n\\,i - i^* - E^e + E)",
+                     "los dos canales",
+                     "el dólar sale del comercio (el cobre entra por α17) y de los capitales (α18): si "
+                     "huyen, pueden más que el cobre.",
+                     fuente=Fuente(1159, "10", 15, "Respecto a la balanza de capitales, enfocamos nuestra atención en la entrada neta de",
+                                   "(10), la balanza de pagos"), numero="(10)",
+                     relacion="literal",
+                     notacion="se omiten los términos de Y*, L y X0"),
         ],
-        intuicion=("La imagen que queda es la del año 2021: los titulares decían "
-                   "'cobre en máximos históricos' y al mismo tiempo 'el dólar sube, "
-                   "el sol se debilita'. Para el lector ingenuo, contradictorio; "
-                   "para el economista, la lección central de la macro financiera. "
-                   "El tipo de cambio no es el precio de la balanza comercial de "
-                   "este mes, es el precio de un ACTIVO —tener soles versus tener "
-                   "dólares— y ese precio lo fija sobre todo la expectativa: si el "
-                   "capital cree que el Perú se volvió más riesgoso, vende soles hoy "
-                   "aunque el cobre esté regalando dólares. Por eso el canal del "
-                   "cobre sobre el tipo de cambio es real (−0.45 en años normales) "
-                   "pero frágil: cualquier shock a la cuenta de capitales (una "
-                   "elección, la Fed subiendo tasas m111, un pánico global m88) lo "
-                   "puede invertir. Es también, una vez más, la lección de "
-                   "niveles-vs-cambios de m101: la correlación cruda de niveles "
-                   "(+0.12) mentía; había que mirar los cambios y pensar en los "
-                   "confusores. El estudiante que internaliza este modelo ya no lee "
-                   "'el cobre subió, entonces el sol se fortalecerá' como una ley — "
-                   "sabe preguntar qué está haciendo el capital."),
-        equilibrio=("No hay equilibrio que resolver: es la relación empírica entre "
-                    "el precio del cobre y el tipo de cambio. El resultado es que el "
-                    "canal comercial (cobre↑→e↓) existe pero es débil en la muestra "
-                    "completa (−0.19) y fuerte solo en años normales (−0.45): en las "
-                    "crisis la cuenta de capitales (m111) lo domina."),
+        intuicion=("El tipo de cambio no es solo el precio que cuadra la balanza comercial de este mes: "
+         "es el precio de un ACTIVO —tener soles o tener dólares—, y lo mueve la expectativa. "
+         "Si el capital cree que el Perú se volvió más riesgoso, E^e sube y vende soles hoy "
+         "aunque el cobre traiga dólares. Por eso el canal del cobre sobre el tipo de cambio "
+         f"se ve en la mayoría de los años ({_mas(_C['sin'])} sin 2020-2021) y se pierde cuando los "
+         "capitales se mueven al revés, como en 2021. Es también la lección de niveles y "
+         f"cambios de m103: la correlación en niveles ({_mas(_C['nivel'])}) apuntaba al lado contrario. 'El "
+         "cobre subió, entonces el sol se fortalecerá' no es una ley: hay que preguntar qué "
+         "está haciendo el capital."),
+        equilibrio=("No hay equilibrio que resolver: es la relación empírica entre el precio del cobre y "
+         f"el tipo de cambio. En cambios, la correlación es {_mas(_C['todos'])} con todos los años y {_mas(_C['sin'])} "
+         "sin 2020-2021."),
         limitaciones=[
-            "Bivariado: un modelo serio del tipo de cambio incluye el diferencial de tasas (m111), el dólar global (DXY) y el riesgo país — el cobre es un factor, no el modelo.",
-            "La exclusión de 2020-21 es una decisión de lectura histórica, no un test formal de quiebre estructural (Chow, etc.): ilustra, no prueba.",
-            "Tipo de cambio nominal, muestra anual: el canal de términos de intercambio opera sobre el real y a mayor frecuencia; aquí se ve la idea, no la magnitud precisa.",
+            "Bivariado: un modelo serio del tipo de cambio incluye el diferencial de tasas (m111), el "
+            "dólar global y el riesgo país — el cobre es un factor, no el modelo.",
+            "La exclusión de 2020-21 es una decisión de lectura, no un test formal de quiebre "
+            "estructural: quitar dos años a posteriori siempre puede fortalecer una correlación.",
+            "Tipo de cambio nominal, muestra anual: se ve la idea, no la magnitud precisa.",
         ],
-        evolucion=("Complementa m103 (cobre→crecimiento, donde el canal es fuerte) "
-                   "mostrando que sobre el TIPO DE CAMBIO el mismo cobre pesa menos "
-                   "y se rompe en las crisis — porque el tipo de cambio es un precio "
-                   "de activo (m111). Prepara m105 (términos de intercambio "
-                   "completos) y, sobre todo, m111 (FED → flujo de capitales), donde "
-                   "la cuenta de capitales que aquí rompió el canal es la "
-                   "protagonista."),
+        evolucion=("Complementa m103 (cobre y crecimiento, +0.45) mostrando que sobre el TIPO DE CAMBIO "
+         f"la correlación del mismo cobre es menor ({_mas(_C['todos'])}) y se pierde en 2020-2021. Prepara "
+         "m105 (términos de intercambio) y, sobre todo, m111 (FED → flujo de capitales), donde"
+         " los capitales son los protagonistas."),
+        fuentes=[Fuente(1145, "11", 16, "precios de las materias primas que exportamos y/o entran los capitales",
+                        "el dólar baja cuando suben las materias primas o entran capitales"),
+                 Fuente(200, "347", 379, "se define como la condición de la paridad de intereses",
+                        "el tipo de cambio como precio de activo")],
+        graficos=[FuenteGrafica("deriva", Fuente(1145, "11", 16, "precios de las materias primas que exportamos y/o entran los capitales",
+                                       "la relación entre materias primas y dólar"),
+                                "variación 12 meses",
+                                ejes="año en abscisas; variación % en ordenadas",
+                                como="Variación anual del precio del cobre y del tipo de cambio; las obras "
+                                     "muestran cada serie por separado.",
+                                busqueda=[1145, 10258, 10175])],
     ),
     escenarios=[
-        Escenario("todos", "correlación en cambios, todos los años",
-                  {"excluir_crisis": 0.0},
-                  "con toda la muestra la correlación es −0.19: el signo teórico "
-                  "aparece, pero débil — los años de crisis (2020-21) lo diluyen.",
-                  cadena=["mirar los cambios de todos los años", "corr −0.19 (signo teórico, débil)",
-                          "2020-21 (fuga de capitales) diluyen el canal", "la balanza comercial no es toda la historia"]),
         Escenario("sin_crisis", "excluir 2020-21 (años de fuga de capitales)",
                   {"excluir_crisis": 1.0},
-                  "al quitar los dos años de fuga de capitales la correlación salta "
-                  "a −0.45: en años NORMALES el cobre sí gobierna el tipo de cambio "
-                  "(m89) — la crisis, no el comercio, era la excepción.",
-                  cadena=["excluir 2020-21 (COVID + crisis política)", "corr salta a −0.45 (canal fuerte)",
-                          "en años normales el terms-of-trade manda (m89)", "en crisis la cuenta de capitales domina (m111)"]),
+                  f"al quitar 2020 y 2021 la correlación pasa de {_mas(_C['todos'])} a {_mas(_C['sin'])}: en los demás años el "
+                   "cobre y el dólar se mueven en sentido contrario, como dice m89.",
+                  cadena=[
+                      "excluir 2020-21 (pandemia e incertidumbre política)",
+                      f"corr pasa de {_mas(_C['todos'])} a {_mas(_C['sin'])}",
+                      "en los demás años, el signo de m89",
+                      "con salida de capitales manda el otro canal (m111)",
+                  ],
+                  fuente=Fuente(9936, "75", 77, "junio del 2022 debido a retiros asociados a la incertidumbre",
+                                "los años de salida de fondos que se excluyen")),
     ],
     verificaciones=[
         Verificacion("en niveles la correlación es engañosa (~0)", _v_nivel_enganoso),
         Verificacion("en cambios aparece el signo teórico (<0)", _v_cambios_signo_teorico),
-        Verificacion("excluir 2020-21 fortalece el canal a −0.45", _v_excluir_crisis_fortalece),
-        Verificacion("2021: cobre récord + sol débil (m111)", _v_2021_contraejemplo),
+        Verificacion(f"sin 2020-21 la correlación es {_mas(_C['sin'])}", _v_excluir_crisis_fortalece),
+        Verificacion("2021: cobre en su máximo y sol débil (m111)", _v_2021_contraejemplo),
     ],
-    notas="El tipo de cambio es un precio de ACTIVO: el canal del cobre (m89) opera en años normales (−0.45) pero la fuga de capitales (m111) lo rompe (2021). Niveles engañan (m101).",
+    notas=(f"En cambios, {_mas(_C['todos'])}; sin 2020-21, {_mas(_C['sin'])}; en niveles, {_mas(_C['nivel'])}. El tipo de cambio es "
+     "también el precio de un ACTIVO (m111)."),
 )

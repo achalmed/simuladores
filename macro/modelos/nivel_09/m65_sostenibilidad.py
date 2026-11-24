@@ -8,15 +8,15 @@ La ecuación de m64 convertida en DIAGNÓSTICO. Tres números:
   b_max = sp_max·(1+g)/(r−g)   la deuda máxima sostenible (donde se cruzan)
 Diagnóstico: sostenible si sp* ≤ sp_max (equivale a b ≤ b_max). La prueba
 de ESTRÉS repite el cálculo con r+Δr y g−Δg: las crisis no avisan con los
-parámetros de tiempos de paz (así trabajan los DSA del FMI, mención).
+parámetros de tiempos de paz.
 
-Procedencia: análisis de sostenibilidad estándar (DSA; condición de
-no-Ponzi como fundamento — menciones) — conocimiento general.
+Procedencia: De Gregorio (Calibre 182) y Jiménez (11061), en la biblioteca;
+calibración didáctica.
 """
 
 import numpy as np
 
-from base import Ecuacion, Escenario, Ficha, Modelo, Parametro, Verificacion
+from base import Ecuacion, Escenario, Ficha, Fuente, FuenteGrafica, Modelo, Parametro, Verificacion
 import config
 
 
@@ -59,15 +59,19 @@ def _resultados(p):
             "sp* requerido (estrés)": req_s,
             "margen base (sp_max − sp*)": p["sp_max"] - req,
             "margen bajo estrés": p["sp_max"] - req_s,
-            "b_max sostenible (base, %)": bmax if np.isfinite(bmax) else 9999.0,
-            "b_max bajo estrés (%)": bmax_s if np.isfinite(bmax_s) else 9999.0}
+            "deuda sobre su máximo b0/b_max (base, %)": 100 * p["b0"] / bmax,
+            "deuda sobre su máximo b0/b_max (estrés, %)": 100 * p["b0"] / bmax_s}
 
 
 def _ecuaciones_calibradas(p):
+    bmax = _b_max(p)
     return [f"$sp^* = {p['b0']:.0f} \\times \\frac{{{(p['r'] - p['g']) / 100:.3f}}}{{{1 + p['g'] / 100:.2f}}} "
             f"= {_sp_req(p['b0'], p['r'], p['g']):.2f}\\%$",
-            f"$b_{{max}} = {p['sp_max']:.1f} \\times \\frac{{{1 + p['g'] / 100:.2f}}}"
-            f"{{{(p['r'] - p['g']) / 100:.3f}}} = {_b_max(p):.0f}\\%$"]
+            (f"$b_{{max}} = {p['sp_max']:.1f} \\times \\frac{{{1 + p['g'] / 100:.2f}}}"
+             f"{{{(p['r'] - p['g']) / 100:.3f}}} = {bmax:.0f}\\%$" if np.isfinite(bmax)
+             else "$r \\leq g$: no hay deuda máxima"),
+            f"$margen = {p['sp_max']:.2f} - {_sp_req(p['b0'], p['r'], p['g']):.2f} "
+            f"= {p['sp_max'] - _sp_req(p['b0'], p['r'], p['g']):+.2f}\\%$"]
 
 
 _P0 = {"b0": 60.0, "r": 5.0, "g": 3.0, "sp_max": 1.5, "dr": 2.0, "dg": 1.0}
@@ -101,18 +105,37 @@ def _v_linealidad():
         "sp*(2b) = 2·sp*(b): el esfuerzo requerido es lineal en la herencia (m64)"
 
 
+def _v_razon_finita():
+    """b0/b_max es finito también con r ≤ g (0 %: no hay máximo) y pasa del 100 % justo cuando el margen es negativo."""
+    clave = "deuda sobre su máximo b0/b_max (base, %)"
+    sin_techo = _resultados(dict(_P0, r=2.0, g=3.0))[clave]
+    malos = []
+    for b0 in (20.0, 60.0, 77.0, 78.0, 120.0):
+        r = _resultados(dict(_P0, b0=b0))
+        if (r[clave] > 100) != (r["margen base (sp_max − sp*)"] < 0):
+            malos.append(b0)
+    return sin_techo == 0.0 and not malos, \
+        (f"con r < g la razón es {sin_techo:.0f}% (ninguna deuda es el máximo); con r > g pasa del 100% exactamente "
+         f"cuando el superávit requerido no cabe bajo el techo" if not malos else f"no coincide con el margen en b0 = {malos}")
+
+
 MODELO = Modelo(
     id="m65", nivel=9,
     nombre="Sostenibilidad fiscal",
     xlabel="Deuda/PIB $b$ (%)", ylabel="Primario requerido $sp^*$ (% PIB)",
     parametros=[
-        Parametro("b0", _P0["b0"], 10, 150, 5, "Deuda/PIB del país b0 (%)", grupo="posición"),
+        Parametro("b0", _P0["b0"], 10, 150, 5, "Deuda/PIB del país b0 (%)", grupo="posición", unidad="% del PIB",
+                  definicion="deuda como porcentaje del PIB"),
         Parametro("sp_max", _P0["sp_max"], 0.5, 4, 0.25, "Primario factible sp_max", grupo="techo",
-                  definicion="el máximo esfuerzo político-económicamente creíble"),
-        Parametro("r", _P0["r"], 1, 10, 0.25, "Tasa real r (%)", grupo="la carrera"),
-        Parametro("g", _P0["g"], 0, 8, 0.25, "Crecimiento g (%)", grupo="la carrera"),
-        Parametro("dr", _P0["dr"], 0, 5, 0.5, "Estrés de tasas +Δr (pp)", grupo="estrés"),
-        Parametro("dg", _P0["dg"], 0, 4, 0.5, "Estrés de crecimiento −Δg (pp)", grupo="estrés"),
+                  definicion="el máximo esfuerzo político-económicamente creíble", unidad="% del PIB"),
+        Parametro("r", _P0["r"], 1, 10, 0.25, "Tasa real r (%)", grupo="la carrera", unidad="%",
+                  definicion="tasa real de la deuda"),
+        Parametro("g", _P0["g"], 0, 8, 0.25, "Crecimiento g (%)", grupo="la carrera", unidad="%",
+                  definicion="crecimiento real del PIB"),
+        Parametro("dr", _P0["dr"], 0, 5, 0.5, "Estrés de tasas +Δr (pp)", grupo="estrés", unidad="pp",
+                  definicion="alza de la tasa en la prueba de estrés"),
+        Parametro("dg", _P0["dg"], 0, 4, 0.5, "Estrés de crecimiento −Δg (pp)", grupo="estrés", unidad="pp",
+                  definicion="caída del crecimiento en la prueba de estrés"),
     ],
     curvas=_curvas,
     resultados=_resultados,
@@ -125,85 +148,102 @@ MODELO = Modelo(
         derivacion=["sp^*(b) = \\frac{b\\,(r-g)}{1+g} \\;\\;(m64)",
                     "sostenible \\iff sp^*(b_0) \\le sp_{max}",
                     "b_{max} = \\frac{sp_{max}\\,(1+g)}{r-g}"],
-        contexto=("La sostenibilidad no es un juicio moral sino un cruce de rectas: "
-                  "el esfuerzo que la deuda EXIGE (m64) contra el esfuerzo que el "
-                  "país PUEDE entregar — un techo que combina capacidad tributaria, "
-                  "paciencia política y tolerancia social. El análisis practicado "
-                  "(los DSA del FMI, mención) añade la vuelta de tuerca decisiva: "
-                  "estresar los parámetros, porque las crisis suben r y bajan g A "
-                  "LA VEZ — el mismo país que 'cabe' en tiempos de paz puede no "
-                  "caber con los números de guerra, y el mercado (m48) hace esa "
-                  "cuenta antes que el ministro."),
-        autores=("Marco DSA del FMI (mención); fundamento teórico: condición de "
-                 "no-Ponzi / restricción presupuestaria intertemporal (mención); "
-                 "la relectura r<g: Blanchard 2019 (mención)."),
+        contexto=("La sostenibilidad es aquí un cruce de dos rectas: el superávit que la deuda exige (m64) contra "
+                  "el que el país puede entregar, un techo que resume capacidad tributaria y política. De "
+                  "Gregorio (182, pp. 146-147) hace la cuenta y deja variar el crecimiento y la tasa de interés: "
+                  "con r más alta y g más baja el mismo país que cabía en tiempos normales puede dejar de caber."),
+        autores=("De Gregorio (182), la deuda que un superávit sostiene; Jiménez (11061), el superávit que hace "
+                 "sostenible la política fiscal."),
         supuestos=[
             "sp_max exógeno y conocido: en la realidad es difuso y se descubre en las malas (los mercados lo estiman antes, m76).",
             "r y g independientes de b: el círculo vicioso (más b ⇒ más prima ⇒ más r) queda como lectura — es el corazón de m76.",
-            "Estrés paramétrico simple (r+Δr, g−Δg): los DSA reales usan distribuciones y fan charts (mención).",
+            "Estrés paramétrico simple: r + Δr y g − Δg, sin distribuciones de probabilidad.",
         ],
         ecuaciones=[
             Ecuacion("b_{max} = \\frac{sp_{max}(1+g)}{r-g}", "la deuda máxima",
                      "con techo 1.5% y r−g=2pp: cabe hasta 77% del PIB; si el estrés lleva r−g a "
-                     "5pp, el máximo se desploma a 31% — el espacio fiscal es HIJO de la carrera."),
+                     "5pp, el máximo se desploma a 31% — el espacio fiscal es HIJO de la carrera.",
+                     fuente=Fuente(182, "146", 167, "dado un superávit primario, las econom",
+                                   "b = −d/(r − γ), la deuda que se puede sostener"), numero="s. n.",
+                     notacion="−d → el primario máximo, sp máx; γ → g; con el 1 + g de (5.9), p. 145",
+                     relacion="algebra",
+                     pasos="de (5.9) con b(t+1) = b(t): d = −(r − γ)b; con el superávit −d/(1 + γ) medido en el "
+                           "mismo período, sp = b(r − γ)/(1 + γ), y se despeja b con sp igual al máximo factible"),
             Ecuacion("margen = sp_{max} - sp^*(b_0)", "el espacio fiscal",
                      "positivo: colchón para contracíclica (m68); negativo: ajuste, licuación o "
-                     "default en el horizonte (m36, m76)."),
+                     "default en el horizonte (m36, m76).",
+                     fuente=Fuente(11061, "18", 18, "Se estima el superávit primario que hace sostenible la política fiscal",
+                                   "sp* = (i − g)/(1 + g)·b, aquí contra el primario máximo"), numero="(25)",
+                     notacion="margen: diferencia entre el superávit máximo factible y (25)",
+                     relacion="algebra",
+                     pasos="(25) da el superávit que estabiliza la deuda, sp*(b0); el margen es el superávit máximo menos sp*(b0)"),
         ],
-        intuicion=("El gráfico es un juicio en dos actos: la recta azul (requerido "
-                   "en paz) deja al país holgado; la roja (estrés) puede condenarlo "
-                   "sin que nada haya pasado TODAVÍA. Esa asimetría explica la "
-                   "obsesión de los emergentes por deber poco: no por virtud, sino "
-                   "porque SU estrés es más violento (la prima de m48 salta más). "
-                   "El margen fiscal es un seguro que se compra en las buenas — la "
-                   "lógica de la regla fiscal peruana y su fondo de estabilización "
-                   "(mención; m108)."),
+        intuicion=("El gráfico es un juicio en dos actos: la recta azul (requerido en tiempos normales) deja al "
+                   "país bajo el techo; la roja (estrés) lo pone por encima sin que nada haya pasado todavía. El "
+                   "margen fiscal es un seguro que se compra en las buenas: cuanto menos se debe, más cabe cuando "
+                   "r − g empeora."),
         equilibrio=("No hay dinámica aquí: es el diagnóstico ESTÁTICO sobre la "
                     "dinámica de m64. El cruce b_max está verificado exacto; la "
                     "linealidad sp*(b) hace todo el análisis transparente."),
         limitaciones=[
-            "El techo sp_max es la variable más incierta del modelo — y la menos económica: es política pura.",
+            "El techo sp_max es la variable más incierta del modelo: depende de la política.",
             "Sin retroalimentación b→r: la sostenibilidad REAL es un equilibrio múltiple (creído sostenible ⇒ r baja ⇒ sostenible) — m76.",
-            "La deuda óptima no aparece: esto acota el máximo, no recomienda un nivel (Blanchard 2019 discute si conviene más deuda cuando r<g, mención).",
+            "La deuda óptima no aparece: el modelo acota el máximo, no recomienda un nivel.",
         ],
-        evolucion=("Cierra la aritmética del bloque (m62-m65) y arma el tablero "
-                   "para los debates: ¿el ajuste ayuda o se autodestruye? (m69), "
-                   "¿los hogares neutralizan la deuda? (m67), ¿y cuándo el mercado "
-                   "deja de creer? (m76). La versión peruana con datos del MEF es "
-                   "m108."),
+        evolucion=("Cierra la aritmética del bloque (m62-m65) y arma el tablero para los debates: ¿el ajuste "
+                   "ayuda o se autodestruye? (m69), ¿los hogares neutralizan la deuda? (m67), ¿y cuándo el "
+                   "mercado deja de creer? (m76). La trayectoria peruana es m108."),
+        fuentes=[Fuente(182, "148", 169, "un escenario de estabilidad en la relación deuda-producto parece razonable",
+                        "estabilizar el cociente como criterio de sostenibilidad"),
+                 Fuente(182, "146", 167, "es necesario generar un superávit primario en estado estacionario para financiar la deuda",
+                        "el primario requerido sp*")],
+        graficos=[FuenteGrafica("deriva", Fuente(182, "145", 166, "De esta simple expresión, que relaciona la deuda con el déficit primario y las",
+                                       "d = −(r − γ)b"),
+                                "(5.10)",
+                                ejes="deuda/PIB en abscisas; primario requerido en ordenadas",
+                                como="La recta (5.10) con el 1 + γ de (5.9), en el caso base y con r y g de "
+                                     "estrés, y el techo de superávit.",
+                                busqueda=[182, 9910, 1093, 11061])],
     ),
     escenarios=[
-        Escenario("pais_holgado", "b0=60% con techo de 1.5% y r−g=2pp",
-                  {"b0": 60.0},
-                  "requerido 1.17% < techo 1.5%: sostenible con margen de 0.33% — "
+        Escenario("pais_holgado", "menos deuda: b0=45% con techo de 1.5% y r−g=2pp",
+                  {"b0": 45.0},
+                  "requerido 0.87% < techo 1.5%: sostenible con margen de 0.63% — "
                   "pero la línea roja ya muestra el veredicto del estrés.",
                   cadena=["b moderada", "sp* bajo el techo", "margen positivo",
-                          "espacio para contracíclica (m68)", "…mientras r−g no salte"]),
-        Escenario("prueba_de_estres", "r+2pp y g−1pp (los números de crisis)",
-                  {"dr": 2.0, "dg": 1.0},
-                  "el requerido salta a 2.91% > 1.5%: el MISMO país, insostenible "
-                  "bajo estrés — la cuenta que el mercado hace primero (m48, m76).",
-                  cadena=["crisis: ↑r y ↓g a la vez", "sp* se duplica",
-                          "supera al techo político", "el mercado lo ve venir",
-                          "la prima sube ANTES del default: m76"]),
-        Escenario("herencia_pesada", "b0 = 120% (posguerra o post-rescate)",
+                          "espacio para contracíclica (m68)", "…mientras r−g no salte"],
+                  fuente=Fuente(182, "146", 167, "es necesario generar un superávit primario en estado estacionario para financiar la deuda",
+                                "el requerido es creciente con la deuda: con menos, cabe")),
+        Escenario("prueba_de_estres", "r+3pp y g−1pp (un estrés más duro)",
+                  {"dr": 3.0, "dg": 1.0},
+                  "el requerido salta a 3.53% > 1.5%: el mismo país, insostenible bajo estrés (b_max baja a "
+                  "25.5%).",
+                  cadena=["↑r y ↓g a la vez", "sp* se triplica (1.17 → 3.53)", "supera al techo",
+                          "la prima puede subir antes del impago: m76"],
+                  fuente=Fuente(182, "146", 167, "miten hacer variar el perfil de crecimiento y tasas de interés en el tiempo",
+                                "r y g adversas en el ejercicio de sostenibilidad")),
+        Escenario("herencia_pesada", "b0 = 120%: una deuda heredada muy alta",
                   {"b0": 120.0},
-                  "el requerido (2.33%) ya supera al techo EN PAZ: solo quedan "
-                  "crecimiento (g), licuación inflacionaria (m36) o reestructura (m76).",
+                  "el requerido (2.33%) ya supera al techo sin estrés: quedan crecer más (g), licuar con "
+                  "inflación (m36) o reestructurar (m76).",
                   cadena=["b alta", "sp* > sp_max sin estrés", "el ajuste factible no alcanza",
-                          "las salidas restantes no son fiscales: g, inflación o default"]),
+                          "las salidas restantes no son fiscales: g, inflación o default"],
+                  fuente=Fuente(182, "147", 168, "la deuda está por encima de este valor, la situación fiscal se hace insostenible",
+                                "deuda por encima de la sostenible")),
         Escenario("techo_fragil", "capacidad de ajuste baja: sp_max = 0.8%",
                   {"sp_max": 0.8},
-                  "b_max cae a 41%: con instituciones débiles, hasta deudas 'bajas' "
-                  "quedan grandes — el espacio fiscal es institucional, no solo aritmético.",
+                  "b_max cae a 41%: con menos superávit posible cabe menos deuda, y la de 60% queda por encima.",
                   cadena=["↓sp_max (economía política)", "b_max se desploma",
-                          "el mismo b0 queda sobre el máximo", "la fragilidad es el techo, no la deuda"]),
+                          "el mismo b0 queda sobre el máximo", "la fragilidad es el techo, no la deuda"],
+                  fuente=Fuente(182, "146", 167, "dado un superávit primario, las econom",
+                                "b = −d/(r − γ): con menos superávit, menos deuda sostenible")),
     ],
     verificaciones=[
         Verificacion("b_max = cruce exacto de requerido y techo", _v_cruce),
         Verificacion("la base es sostenible (margen > 0)", _v_base_sostenible),
         Verificacion("el estrés voltea el diagnóstico", _v_estres_voltea),
         Verificacion("sp* lineal en b (el costo de esperar)", _v_linealidad),
+        Verificacion("la deuda sobre su máximo es finita y coincide con el margen", _v_razon_finita),
     ],
     notas="Sostenibilidad = el requerido cabe bajo el techo. El estrés hace la cuenta que las crisis harán.",
 )

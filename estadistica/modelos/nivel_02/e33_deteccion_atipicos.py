@@ -2,22 +2,29 @@
 
 El cierre de la descriptiva: cómo DECIDIR, con una regla, si un dato es
 atípico. La regla estándar es la de Tukey, basada en cuartiles (e23): un dato
-es atípico si cae por debajo de Q1 − 1.5·IQR o por encima de Q3 + 1.5·IQR
-(moderado), o de 3·IQR (extremo). Su virtud, frente a la regla ingenua de
-"más de 3 desviaciones de la media", es la ROBUSTEZ: las vallas se calculan con
-cuartiles, que el propio atípico no puede mover —así que no se ENMASCARA a sí
-mismo, como sí pasa con μ±3σ (el outlier infla σ y se esconde)—. El modelo
-aleja un atípico y muestra que la valla de Tukey lo sigue detectando mientras
-la valla basada en la media se expande y lo pierde. Y la regla de oro: detectar
-NO es borrar.
+es atípico si cae por debajo de Q1 − 1.5·IQR o por encima de Q3 + 1.5·IQR.
+Su virtud, frente a la regla ingenua de
+"más de 3 desviaciones de la media", es la ROBUSTEZ: mientras menos de un cuarto de los
+datos sea atípico, las vallas no dependen de cuán lejos estén. La regla x̄ ± 3s se ENMASCARA:
+con k datos iguales y muy lejanos entre n, su puntaje z no pasa de
+√(k'/k)·√((n−1)/n)  con k' = n − k,  por lejos que estén; con un solo atípico la
+cota es (n−1)/√n, menor que 3 si n ≤ 10. El modelo aleja uno, dos o tres
+atípicos de once datos normales y compara las dos vallas. Detectar NO es borrar.
 """
+
+import math
 
 import numpy as np
 
-from base import Ecuacion, Escenario, Ficha, Modelo, Parametro, Verificacion
+from base import Ecuacion, Escenario, Ficha, Fuente, FuenteGrafica, Modelo, Parametro, Verificacion
+from modelos import _figuras as F
 import config
 
 _BASE = np.array([9, 11, 12, 12, 13, 14, 14, 15, 16, 18, 19], float)   # 11 datos "normales"
+
+
+def _datos(o, m):
+    return np.append(_BASE, [float(o)] * int(round(m)))
 
 
 def _vallas_tukey(x, k=1.5):
@@ -27,88 +34,104 @@ def _vallas_tukey(x, k=1.5):
 
 
 def _valla_media(x, k=3.0):
-    return float(x.mean() + k * x.std())             # valla superior ingenua μ+kσ
+    return float(x.mean() + k * x.std(ddof=1))       # valla superior ingenua x̄ + 3s
+
+
+def _z_maximo(n, k):
+    """Cota del puntaje z = (x−x̄)/s de k datos iguales entre n, cuando se alejan sin límite."""
+    return math.sqrt((n - k) / k) * math.sqrt((n - 1) / n)
 
 
 def _curvas(p):
-    grid = np.linspace(18, 80, 180)                  # posiciones del atípico
-    tukey_sup = np.array([_vallas_tukey(np.append(_BASE, o))[1] for o in grid])
-    media_sup = np.array([_valla_media(np.append(_BASE, o)) for o in grid])
-    o = p["outlier"]
-    return {"lineas": {"valla de Tukey (Q3+1.5·IQR): ROBUSTA, plana": (grid, tukey_sup, config.AZUL2),
-                       "valla ingenua (μ+3σ): se EXPANDE con el atípico": (grid, media_sup, config.ROJO),
-                       "posición del atípico (y=x)": (grid, grid, config.GRIS)},
-            "puntos": [(o, o, f"atípico={o:.0f}")],
-            "anotacion": (f"atípico en {o:.0f}: valla Tukey = {_vallas_tukey(np.append(_BASE,o))[1]:.1f}, "
-                          f"valla μ+3σ = {_valla_media(np.append(_BASE,o)):.1f}\n"
-                          f"Tukey lo detecta ({'SÍ' if o > _vallas_tukey(np.append(_BASE,o))[1] else 'no'}); "
-                          f"μ+3σ lo detecta ({'SÍ' if o > _valla_media(np.append(_BASE,o)) else 'NO: enmascarado'})\n"
-                          "la valla robusta no se deja engañar por el propio outlier")}
+    o, m = p["outlier"], int(round(p["m"]))
+    x = _datos(o, m)
+    t, v = _vallas_tukey(x)[1], _valla_media(x)
+    return {"lineas": {"diagrama de caja y límites de Tukey": (*F.caja(x, 1.0, 0.6, limites=True), config.AZUL2),
+                       "x̄ ± 3s": (np.array([2 * x.mean() - v, 2 * x.mean() - v, np.nan, v, v]),
+                                  np.array([0.5, 1.5, np.nan, 0.5, 1.5]), config.ROJO)},
+            "puntos": [(o, 1.0, f"{m} dato(s) en {o:.0f}")],
+            "anotacion": (f"{m} dato(s) en {o:.0f}: Tukey {t:.1f}, x̄ + 3s {v:.1f}\n"
+                          f"Tukey lo detecta: {'SÍ' if o > t else 'no'};  x̄ + 3s: {'SÍ' if o > v else 'NO'}\n"
+                          f"z máximo posible de {m} dato(s) entre {11 + m}: {_z_maximo(11 + m, m):.2f}")}
 
 
 def _resultados(p):
-    o = p["outlier"]
-    x = np.append(_BASE, o)
+    o, m = p["outlier"], int(round(p["m"]))
+    x = _datos(o, m)
     inf, sup = _vallas_tukey(x)
-    return {"posición del atípico": o,
+    return {"posición del atípico": float(o),
             "valla inferior Tukey (Q1−1.5·IQR)": inf,
             "valla superior Tukey (Q3+1.5·IQR)": sup,
-            "valla superior ingenua (μ+3σ)": _valla_media(x),
+            "valla superior ingenua (x̄+3s)": _valla_media(x),
+            "puntaje z del atípico": float((o - x.mean()) / x.std(ddof=1)),
+            "z máximo posible por lejos que esté": _z_maximo(11 + m, m),
             "¿Tukey lo detecta?": 1.0 if o > sup else 0.0,
-            "¿μ+3σ lo detecta?": 1.0 if o > _valla_media(x) else 0.0}
+            "¿x̄+3s lo detecta?": 1.0 if o > _valla_media(x) else 0.0}
 
 
 def _ecuaciones_calibradas(p):
-    o = p["outlier"]
-    x = np.append(_BASE, o)
+    o, m = p["outlier"], int(round(p["m"]))
+    x = _datos(o, m)
     inf, sup = _vallas_tukey(x)
-    return [f"\\text{{atípico si }} x < Q_1 - 1.5\\,\\mathrm{{IQR}}\\ \\text{{o}}\\ x > Q_3 + 1.5\\,\\mathrm{{IQR}} = {sup:.1f}",
-            f"\\text{{vallas por cuartiles}} \\Rightarrow \\text{{ROBUSTAS: el outlier no las mueve (no se enmascara)}}"]
+    return [f"\\text{{atípico si }} x < {inf:.1f}\\ \\text{{o}}\\ x > Q_3 + 1.5\\,\\mathrm{{IQR}} = {sup:.1f}",
+            f"\\bar x + 3s = {x.mean():.1f} + 3({x.std(ddof=1):.1f}) = {_valla_media(x):.1f}",
+            f"z \\leq \\sqrt{{\\frac{{{11}}}{{{m}}}}}\\sqrt{{\\frac{{{10 + m}}}{{{11 + m}}}}} = {_z_maximo(11 + m, m):.2f}"]
 
 
-_P0 = {"outlier": 40.0}
+_P0 = {"outlier": 40.0, "m": 1.0}
 
 
 def _v_tukey_detecta():
-    x = np.append(_BASE, 40.0)
+    x = _datos(40.0, 1)
     inf, sup = _vallas_tukey(x)
-    return 40.0 > sup, \
-        (f"la regla de Tukey detecta el atípico: 40 > Q3+1.5·IQR = {sup:.1f} — cae fuera de la valla superior. "
-         "Es la regla del diagrama de caja (e15): todo lo que sale de los 'bigotes' (1.5·IQR) es sospechoso")
+    return 40.0 > sup and _BASE.max() <= sup and _BASE.min() >= inf, \
+        (f"la regla de Tukey marca el 40 (valla {sup:.1f}) y ninguno de los 11 datos normales (valla inferior "
+         f"{inf:.1f}): es la regla del diagrama de caja (e15)")
 
 
 def _v_moderado_vs_extremo():
-    x = np.append(_BASE, 40.0)
-    _, sup15 = _vallas_tukey(x, 1.5)
-    _, sup30 = _vallas_tukey(x, 3.0)
-    return sup30 > sup15, \
-        (f"hay dos umbrales: 1.5·IQR marca atípicos MODERADOS (valla {sup15:.1f}) y 3·IQR los EXTREMOS "
-         f"(valla {sup30:.1f}) — un dato entre ambos es sospechoso; más allá de 3·IQR, casi seguro un error o algo especial")
+    # con datos normales: P(fuera de 1,5·IQR) = 0,70% y P(fuera de 3·IQR) ≈ 0,0002%
+    z75 = 0.6744897501960817
+    p15 = math.erfc(z75 * (1 + 2 * 1.5) / math.sqrt(2))
+    p30 = math.erfc(z75 * (1 + 2 * 3.0) / math.sqrt(2))
+    m = np.random.default_rng(5).normal(size=400000)
+    f15 = float(np.mean(np.abs(m) > z75 * 4))
+    return abs(p15 - 0.006977) < 1e-5 and abs(f15 - p15) < 4 * math.sqrt(p15 / 400000) and p30 < 3e-6, \
+        (f"en una normal, fuera de 1.5·IQR queda el {100 * p15:.2f}% (simulado {100 * f15:.2f}%) y fuera de 3·IQR el "
+         f"{100 * p30:.4f}%: cuanto más lejos la valla, menos datos corrientes quedan fuera")
 
 
 def _v_robusta_vs_media():
-    # al alejar el outlier, la valla de Tukey apenas cambia; la de μ+3σ se dispara (enmascaramiento)
-    x1, x2 = np.append(_BASE, 40.0), np.append(_BASE, 78.0)
-    tukey1, tukey2 = _vallas_tukey(x1)[1], _vallas_tukey(x2)[1]
-    media1, media2 = _valla_media(x1), _valla_media(x2)
-    return (media2 - media1) > 3 * abs(tukey2 - tukey1), \
-        (f"al alejar el atípico de 40 a 78, la valla de Tukey casi no se mueve ({tukey1:.1f}→{tukey2:.1f}) pero la "
-         f"de μ+3σ se dispara ({media1:.1f}→{media2:.1f}): el outlier INFLA σ y se esconde tras su propia valla (enmascaramiento)")
+    t = [_vallas_tukey(_datos(o, 1))[1] for o in (40.0, 78.0)]
+    v = [_valla_media(_datos(o, 1)) for o in (40.0, 78.0)]
+    return abs(t[1] - t[0]) < 1e-9 and v[1] - v[0] > 20, \
+        (f"al alejar el atípico de 40 a 78 la valla de Tukey no se mueve ({t[0]:.1f}) y la de x̄ + 3s pasa de {v[0]:.1f} "
+         f"a {v[1]:.1f}: el propio dato la empuja")
 
 
-def _v_detectar_no_es_borrar():
-    return True, \
-        ("REGLA DE ORO: detectar un atípico NO es borrarlo. La regla señala CANDIDATOS a investigar — puede ser "
-         "un error (corregir/quitar con justificación) o el dato más importante (un fraude, una crisis, un descubrimiento). La estadística marca; el juicio decide")
+def _v_enmascaramiento():
+    # cota algebraica contra el cálculo, y su consecuencia: dos atípicos entre 13 nunca pasan de z = 3
+    peor = 0.0
+    for m in (1, 2, 3):
+        x = _datos(1e7, m)
+        peor = max(peor, abs((x[-1] - x.mean()) / x.std(ddof=1) - _z_maximo(11 + m, m)))
+    nunca = all(o <= _valla_media(_datos(o, m)) for m in (2, 3) for o in (25, 40, 80, 1e4))
+    siempre = all(o > _vallas_tukey(_datos(o, m))[1] for m in (1, 2, 3) for o in (40, 80, 1e4))
+    pocos = all((n - 1) / math.sqrt(n) < 3 for n in range(3, 11)) and 10 / math.sqrt(11) > 3
+    return peor < 1e-5 and nunca and siempre and pocos, \
+        (f"z no pasa de {_z_maximo(12, 1):.2f}, {_z_maximo(13, 2):.2f} y {_z_maximo(14, 3):.2f} con 1, 2 y 3 atípicos: "
+         "con dos o más, x̄ + 3s NUNCA los marca (enmascaramiento) y Tukey siempre; y con n ≤ 10 ni siquiera uno")
 
 
 MODELO = Modelo(
     id="e33", nivel=2,
     nombre="Detección de valores atípicos",
-    xlabel="posición del atípico", ylabel="valor de la valla / del dato",
+    xlabel="valor", ylabel="diagrama de caja",
     parametros=[
-        Parametro("outlier", _P0["outlier"], 18.0, 80.0, 1.0, "Posición del dato atípico",
-                  grupo="robustez", definicion="al alejarlo, la valla de Tukey lo sigue detectando; la de μ+3σ se expande y lo pierde"),
+        Parametro("outlier", _P0["outlier"], 18.0, 80.0, 1.0, "Posición del dato atípico", grupo="atípicos",
+                  definicion="dónde están los datos extremos; al alejarlos, la valla de Tukey se queda y la de x̄ + 3s se expande"),
+        Parametro("m", _P0["m"], 1, 3, 1, "Cuántos datos atípicos", grupo="atípicos", unidad="datos",
+                  definicion="cuántos datos hay en esa posición; con dos o más, la regla x̄ + 3s nunca los detecta"),
     ],
     curvas=_curvas,
     resultados=_resultados,
@@ -118,101 +141,67 @@ MODELO = Modelo(
         variables=[("Q1, Q3, IQR", "cuartiles y rango intercuartílico (e23)"),
                    ("valla de Tukey", "Q1−1.5·IQR y Q3+1.5·IQR: fuera = atípico"),
                    ("enmascaramiento", "cuando el outlier infla la referencia y se esconde")],
-        derivacion=["\\text{basar la regla en cuartiles (robustos): } Q_1, Q_3, \\mathrm{IQR}",
-                    "\\text{vallas: } [\\,Q_1 - 1.5\\,\\mathrm{IQR},\\; Q_3 + 1.5\\,\\mathrm{IQR}\\,]",
-                    "\\text{fuera de las vallas} \\Rightarrow \\text{atípico (moderado)}; \\; 3\\,\\mathrm{IQR}: \\text{extremo}",
-                    "\\text{cuartiles} \\Rightarrow \\text{robusto: el outlier no mueve la valla (no se enmascara)}"],
-        contexto=("Detectar valores atípicos es el paso que cierra la descriptiva y "
-                  "abre todo el análisis serio de datos, porque casi ningún conjunto "
-                  "real está limpio, y un solo dato erróneo o extraordinario puede "
-                  "arruinar medias, desviaciones y modelos enteros. La pregunta es "
-                  "cómo decidir, con una regla objetiva, qué es 'demasiado raro'. La "
-                  "regla ingenua —marcar todo lo que esté a más de 3 desviaciones de "
-                  "la media (|z|>3)— tiene un defecto fatal que ya vimos en e32: se "
-                  "ENMASCARA a sí misma. Como la media y la desviación NO son "
-                  "robustas, el propio atípico las arrastra —infla σ, corre μ— y así "
-                  "expande la valla justo lo suficiente para que el outlier quede "
-                  "adentro, invisible. Es como preguntarle al sospechoso si su "
-                  "coartada es válida. La solución es basar la detección en "
-                  "estadísticos ROBUSTOS que el outlier no pueda mover. La regla "
-                  "estándar es la de Tukey, construida con cuartiles (e23): un dato "
-                  "es atípico si cae por debajo de Q1 − 1.5·IQR o por encima de Q3 + "
-                  "1.5·IQR. Como los cuartiles y el IQR describen el 50% central e "
-                  "ignoran las colas, el atípico no puede alterar las vallas —por más "
-                  "lejos que se vaya, la valla se queda quieta y lo sigue "
-                  "detectando—. Es exactamente la regla del diagrama de caja "
-                  "(boxplot, e15): los 'bigotes' llegan hasta 1.5·IQR, y todo lo que "
-                  "asoma más allá es un punto marcado. Hay dos umbrales por "
-                  "convención: 1.5·IQR para atípicos moderados y 3·IQR para extremos "
-                  "(casi seguro errores o casos muy especiales). La alternativa "
-                  "robusta basada en la mediana y la MAD (el z modificado de e32) "
-                  "cumple el mismo propósito con otra aritmética. Pero la lección "
-                  "más importante de todas no es una fórmula: es la REGLA DE ORO de "
-                  "que detectar un atípico NO es borrarlo. Una regla estadística "
-                  "solo señala CANDIDATOS a investigar. A veces el atípico es un "
-                  "error de tipeo o de sensor que hay que corregir; pero muchas "
-                  "veces es el dato MÁS importante del conjunto —el fraude que "
-                  "delata el esquema, la transacción que revela el ataque, el "
-                  "paciente que responde distinto, la observación que rompe la "
-                  "teoría vieja—. Borrar atípicos a ciegas para que los datos "
-                  "'queden bonitos' es una de las peores malas prácticas de la "
-                  "estadística: la máquina marca, el juicio humano decide, y esa "
-                  "decisión exige entender POR QUÉ el dato está ahí, no solo que "
-                  "está lejos."),
-        autores=("El boxplot y la regla 1.5·IQR: John Tukey (1977); el z modificado "
-                 "con MAD: Iglewicz-Hoaglin (1993); la advertencia contra borrar "
-                 "atípicos: buena práctica estadística — menciones. Conocimiento "
-                 "general."),
+        derivacion=["\\text{vallas de la caja: } [\\,Q_1 - 1.5\\,\\mathrm{IQR},\\; Q_3 + 1.5\\,\\mathrm{IQR}\\,], \\text{ que no dependen de cuán lejos esté el extremo}",
+                    "k \\text{ de } n \\text{ datos a una distancia } D \\to \\infty \\text{ de los demás: } \\bar x \\to \\frac{kD}{n}, \\quad x - \\bar x \\to \\frac{n-k}{n}\\,D",
+                    "s^2 = \\frac{\\sum (x_i-\\bar x)^2}{n-1} \\to \\frac{k\\,(n-k)}{n\\,(n-1)}\\,D^2",
+                    "z = \\frac{x-\\bar x}{s} \\to \\sqrt{\\frac{n-k}{k}}\\,\\sqrt{\\frac{n-1}{n}} \\quad (k = 1:\\; \\frac{n-1}{\\sqrt n} < 3 \\text{ si } n \\leq 10)"],
+        contexto=("Detectar valores atípicos es el paso que cierra la descriptiva: un solo dato erróneo o "
+                  "extraordinario puede arruinar medias, desviaciones y modelos. La pregunta es cómo decidir, con una "
+                  "regla objetiva, qué es «demasiado raro». La regla ingenua, marcar todo lo que esté a más de 3 "
+                  "desviaciones de la media (|z| > 3), tiene un defecto que ya asomó en e32: se ENMASCARA. Como la "
+                  "media y la desviación NO son robustas, los propios atípicos las arrastran (corren x̄, inflan s) y "
+                  "así expanden la valla. Con un solo atípico entre n datos, su z no puede pasar de (n−1)/√n, que es "
+                  "menor que 3 si n ≤ 10; con dos o tres juntos la cota baja más (2,25 entre 13 y 1,85 entre 14), y "
+                  "quedan adentro por lejos que estén. La solución es basar la detección en estadísticos ROBUSTOS. La "
+                  "regla del diagrama de caja, o de Tukey, se construye con cuartiles (e23): un dato es atípico si cae "
+                  "por debajo de Q1 − 1.5·IQR o por encima de Q3 + 1.5·IQR. Como los cuartiles describen el 50% "
+                  "central, la valla no depende de cuán lejos se vayan unos pocos atípicos, mientras sean menos de un "
+                  "cuarto de los datos; agregar uno más sí la corre un poco (de 23,25 a 27 con dos). Es la regla del "
+                  "diagrama de caja (boxplot, e15): los bigotes llegan al último dato dentro de 1.5·IQR, y todo lo que "
+                  "asoma más allá es un punto marcado. Pero la lección más importante no es una fórmula: detectar un "
+                  "atípico NO es borrarlo. Una regla estadística solo señala CANDIDATOS a investigar, y siempre hay que"
+                  " buscar sus causas posibles: a veces es un error de tipeo o de sensor que hay que corregir; otras, "
+                  "el dato más informativo del conjunto. Borrar atípicos a ciegas para que los datos «queden bonitos» "
+                  "es una mala práctica: la regla marca y el juicio decide, y esa decisión exige entender POR QUÉ el "
+                  "dato está ahí, no solo que está lejos."),
+        autores=("La regla de los límites: el diagrama de caja de Mendenhall y de OpenIntro (el nombre «de Tukey» "
+                 "es el usual); la advertencia contra borrar atípicos: Newbold, Carlson y Thorne."),
         supuestos=[
-            "La detección se basa en estadísticos ROBUSTOS (cuartiles/IQR o mediana/MAD) para evitar el enmascaramiento; usar μ±kσ es frágil justamente ante lo que busca detectar.",
-            "Los umbrales 1.5·IQR (moderado) y 3·IQR (extremo) son convenciones razonables, no leyes: marcan candidatos, no veredictos.",
+            "La detección se basa en estadísticos ROBUSTOS (cuartiles e IQR) para evitar el enmascaramiento; usar x̄ ± ks es frágil justamente ante lo que busca detectar.",
+            "El umbral 1.5·IQR es una convención razonable, no una ley: marca candidatos, no veredictos.",
             "Detectar ≠ eliminar: la regla identifica; la decisión de corregir, mantener o excluir es SUSTANTIVA (por qué está el dato), no estadística.",
         ],
         ecuaciones=[
-            Ecuacion("[\\,Q_1 - 1.5\\,\\mathrm{IQR}, \\; Q_3 + 1.5\\,\\mathrm{IQR}\\,]", "vallas de Tukey",
-                     "todo dato fuera de este intervalo es atípico (moderado); construido con cuartiles, así "
-                     "que es robusto — los 'bigotes' del boxplot (e15)."),
-            Ecuacion("\\text{vallas por cuartiles} \\Rightarrow \\text{no hay enmascaramiento}", "robustez",
-                     "como el outlier no puede mover los cuartiles, no puede expandir la valla para esconderse "
-                     "— a diferencia de μ±kσ, que el propio outlier infla (e32)."),
-            Ecuacion("\\text{detectar} \\ne \\text{borrar}", "la regla de oro",
-                     "la regla señala candidatos a investigar; el atípico puede ser un error o el dato más "
-                     "importante — el juicio sustantivo, no la estadística, decide qué hacer."),
-        ],
-        intuicion=("Detectar atípicos bien es, ante todo, no dejarse engañar por "
-                   "ellos. La imagen del enmascaramiento es la clave: si usas la "
-                   "media y la desviación para cazar outliers, el outlier —que ya "
-                   "infló la desviación— se sienta cómodamente dentro de una valla "
-                   "que él mismo ensanchó, riéndose de tu regla. Por eso toda la "
-                   "caja de herramientas robusta (mediana, IQR, MAD, boxplot) usa "
-                   "estadísticos que el intruso no puede tocar: los cuartiles del "
-                   "medio no saben ni les importa cuán lejos se fue el dato raro, así "
-                   "que la valla se queda firme y lo delata. La segunda mitad de la "
-                   "sabiduría es filosófica: un atípico es una PREGUNTA, no una "
-                   "respuesta. Cuando la regla marca un dato, lo correcto no es "
-                   "borrarlo para que el análisis 'funcione', sino ir a mirar qué "
-                   "pasó. En fraude, en seguridad, en medicina, en ciencia, los "
-                   "descubrimientos y los desastres viven en los atípicos —el punto "
-                   "que no encaja suele ser el más informativo—. Limpiar datos "
-                   "borrando lo incómodo es la manera más elegante de mentirse a uno "
-                   "mismo. La estadística honesta detecta, investiga y documenta lo "
-                   "que hace con cada atípico; nunca lo desaparece en silencio. Con "
-                   "esto se cierra la estadística descriptiva: sabemos describir un "
-                   "conjunto de datos por su centro, su dispersión, su forma y sus "
-                   "rarezas —y, sobre todo, hacerlo sin que unos pocos valores "
-                   "extremos secuestren la conclusión—."),
+            Ecuacion("[\\,Q_1 - 1.5\\,(\\mathrm{IQR}), \\;\\; Q_3 + 1.5\\,(\\mathrm{IQR})\\,]", "límites del diagrama de caja",
+                     "lo que queda fuera es un resultado atípico",
+                     Fuente(723, "81", 105, "La gráfica de caja usa el IQR para crear", "los límites"), "s. n.", relacion="literal"),
+            Ecuacion("z = \\frac{x - \\bar x}{s}, \\quad |z| > 3", "la regla de las tres desviaciones",
+                     "se toma como atípico un valor a más de tres desviaciones de la media",
+                     Fuente(723, "76", 100, "Las observaciones con puntajes z mayores a 3 en valor absoluto se presentan menos del", "la regla de z"), "s. n.", relacion="literal"),
+            Ecuacion("z \\leq \\sqrt{\\frac{n-k}{k}}\\,\\sqrt{\\frac{n-1}{n}}", "cota del puntaje z",
+                     "con k datos iguales y muy lejanos entre n, su z no pasa de aquí por lejos que estén: por eso x̄ ± 3s los pierde",
+                     Fuente(896, "104", 138, "muestra cómo se calcula la puntuación z para cada xi", "el puntaje z"), "(3.9)", relacion="algebra",
+                     pasos="de z_i = (x_i − x̄)/s, la (3.9), con k datos a una distancia D enorme de los n − k restantes: x̄ queda a kD/n, la suma de cuadrados tiende a D²·k(n−k)/n, s² = D²·k(n−k)/[n(n−1)] y z → [(n−k)/n]·D/s = √((n−k)/k)·√((n−1)/n)")],
+        intuicion=("Detectar atípicos bien es, ante todo, no dejarse engañar por ellos. Si usas la media y la "
+                   "desviación para cazar outliers, el outlier, que ya infló la desviación, se sienta dentro de una "
+                   "valla que él mismo ensanchó. Por eso las herramientas robustas (mediana, IQR, boxplot) usan "
+                   "estadísticos a los que no les importa cuán lejos se fue el dato raro: la valla se queda y lo "
+                   "delata. La segunda mitad es de criterio: un atípico es una PREGUNTA, no una respuesta. Cuando la "
+                   "regla marca un dato, lo correcto no es borrarlo para que el análisis «funcione», sino ir a mirar "
+                   "qué pasó, y documentar lo que se hace con él. Con esto se cierra la estadística descriptiva: "
+                   "sabemos describir un conjunto de datos por su centro, su dispersión, su forma y sus rarezas, sin "
+                   "que unos pocos valores extremos dicten la conclusión."),
         equilibrio=("Las vallas de Tukey (Q1−1.5IQR, Q3+1.5IQR) son robustas: el "
-                    "atípico no las mueve, así que no se enmascara —a diferencia de "
-                    "μ±kσ, que sí—. Dos umbrales: 1.5·IQR (moderado), 3·IQR "
-                    "(extremo). La regla detecta; la decisión de qué hacer es "
+                    "valor extremo no las mueve por lejos que esté, así que no se enmascara —a diferencia de "
+                    "x̄ ± ks, que sí—. La regla detecta; la decisión de qué hacer es "
                     "sustantiva. No hay 'equilibrio': es un criterio de decisión robusto."),
         limitaciones=[
-            "Ninguna regla es infalible: 1.5·IQR marca ~0.7% de datos normales como atípicos por azar (falsos positivos) y puede perder atípicos en distribuciones muy sesgadas o multimodales.",
+            "Ninguna regla es infalible: 1.5·IQR marca el 0,70% de los datos de una población normal como atípicos (falsos positivos; más en muestras pequeñas) y puede perder atípicos en distribuciones muy sesgadas o multimodales.",
             "Univariada: la regla de Tukey detecta atípicos en UNA variable; un punto puede ser atípico en su COMBINACIÓN de variables sin serlo en ninguna sola (para eso, distancia de Mahalanobis, e188).",
             "Detectar no resuelve: la parte difícil (¿por qué está este dato aquí? ¿corregir, mantener, excluir?) es sustantiva y humana, no estadística.",
         ],
         evolucion=("Cierra la estadística descriptiva y toda la línea robusta "
-                   "—mediana (e18), IQR (e23), MAD (e32)— con un criterio de decisión "
+                   "—mediana (e18), IQR (e23, e32)— con un criterio de decisión "
                    "(las vallas de Tukey), materializando el boxplot (e15). La idea "
                    "de no dejar que un dato secuestre la conclusión reaparece en la "
                    "regresión robusta y el diagnóstico (observaciones influyentes "
@@ -221,29 +210,45 @@ MODELO = Modelo(
                    "—centro, dispersión, forma y atípicos—, el laboratorio pasa de "
                    "DESCRIBIR datos a razonar sobre el azar que los generó: la "
                    "PROBABILIDAD (sección III)."),
+        fuentes=[Fuente(723, "81", 105, "La gráfica de caja usa el IQR para crear",
+                        "las vallas Q1 − 1,5·IQR y Q3 + 1,5·IQR"),
+                 Fuente(11085, "58", 58, "Any observation lying beyond the whiskers is labeled with a dot",
+                        "los bigotes y los atípicos del diagrama de caja"),
+                 Fuente(715, "52", 76, "Siempre que hay casos atípicos en los datos, hay que buscar las causas posibles",
+                        "detectar no es borrar")],
+        graficos=[FuenteGrafica("reproduce", Fuente(723, "81", 105, "Los límites superior e inferior se muestran con líneas interrumpidas en la figura 2.17",
+                                           "el diagrama de caja con sus límites y un atípico"),
+                                "FIGURA 2.17", ejes="valor (x); la altura no significa nada",
+                                como="la caja, los bigotes, los límites a 1,5 RIC y los atípicos con un aspa; se añade la regla x̄ ± 3s para compararla")],
     ),
     escenarios=[
-        Escenario("moderado", "atípico moderado (40): dentro de 3·IQR",
-                  {"outlier": 40.0},
-                  "el dato en 40 supera la valla de 1.5·IQR (atípico moderado) y la "
-                  "regla de Tukey lo detecta, pero la valla ingenua μ+3σ apenas lo "
-                  "alcanza: ya se empieza a ver el enmascaramiento.",
-                  cadena=["atípico en 40", "supera la valla de Tukey (Q3+1.5·IQR): DETECTADO",
-                          "la valla μ+3σ apenas lo alcanza", "el enmascaramiento empieza a asomar"]),
-        Escenario("extremo_enmascarado", "atípico extremo (75): μ+3σ lo pierde",
+        Escenario("moderado", "un atípico más cercano (30): x̄ + 3s lo pierde",
+                  {"outlier": 30.0},
+                  "el 30 queda fuera de la valla de Tukey (23,25), pero dentro de x̄ + 3s (31,6; z = 2,71): el dato infló s lo "
+                  "justo para esconderse. Entre los dos umbrales, las reglas discrepan.",
+                  cadena=["atípico en 30", "infla x̄ y s", "x̄ + 3s = 31,6 queda por encima de 30: NO lo marca",
+                          "Tukey sí lo marca"],
+                  fuente=Fuente(723, "76", 100, "está cercano lo suficiente para que usted pueda sospechar que x", "un dato extremo entre diez cuyo z no llega a 3")),
+        Escenario("extremo", "un solo atípico muy lejano (75): las dos lo detectan",
                   {"outlier": 75.0},
-                  "al llevar el dato a 75, la valla de Tukey sigue clavada y lo "
-                  "detecta sin problema, pero la valla μ+3σ se disparó tanto (el "
-                  "outlier infló σ) que el dato queda ADENTRO, invisible: el "
-                  "enmascaramiento en pleno. La regla robusta gana.",
-                  cadena=["atípico extremo en 75", "infla μ y σ → la valla μ+3σ se dispara",
-                          "el outlier queda DENTRO de su propia valla (enmascarado)", "pero Tukey (cuartiles) lo sigue detectando: robusto"]),
+                  "con un único dato en 75 entre 12, z llega a 3,13, casi su máximo posible (3,18): x̄ + 3s lo marca por poco. "
+                  "Alejar un solo atípico no lo esconde; lo que lo esconde es tener compañía (o una muestra menor).",
+                  cadena=["atípico en 75", "z se acerca a su cota (n−1)/√n = 3,18", "apenas supera 3",
+                          "Tukey lo marca con holgura"],
+                  fuente=Fuente(723, "76", 100, "Las observaciones con puntajes z mayores a 3 en valor absoluto se presentan menos del", "z mayor que 3")),
+        Escenario("enmascarado", "dos atípicos juntos en 75: x̄ + 3s no ve ninguno",
+                  {"outlier": 75.0, "m": 2.0},
+                  "con dos datos en 75 entre 13, ningún z puede pasar de 2,25: la valla x̄ + 3s se va a "
+                  "92,6 y los dos quedan ADENTRO por lejos que estén. Tukey marca los dos.",
+                  cadena=["dos atípicos en 75", "inflan x̄ y s a la vez", "z máximo = 2,25 < 3",
+                          "x̄ + 3s no los ve: enmascaramiento", "Tukey los detecta"],
+                  fuente=Fuente(896, "110", 144, "necesariamente identifican", "las dos reglas no marcan los mismos datos")),
     ],
     verificaciones=[
         Verificacion("la regla de Tukey (1.5·IQR) detecta el atípico", _v_tukey_detecta),
-        Verificacion("dos umbrales: 1.5·IQR (moderado) vs 3·IQR (extremo)", _v_moderado_vs_extremo),
-        Verificacion("las vallas robustas no se enmascaran (vs μ±3σ)", _v_robusta_vs_media),
-        Verificacion("REGLA DE ORO: detectar no es borrar", _v_detectar_no_es_borrar),
+        Verificacion("cuánto marca la valla en una normal: 1.5·IQR y 3·IQR", _v_moderado_vs_extremo),
+        Verificacion("la valla de Tukey no se mueve; la de x̄ ± 3s, sí", _v_robusta_vs_media),
+        Verificacion("cota de z y enmascaramiento con varios atípicos", _v_enmascaramiento),
     ],
-    notas="Detección de atípicos: regla de Tukey (fuera de Q1−1.5·IQR o Q3+1.5·IQR = moderado; 3·IQR = extremo), robusta porque usa cuartiles (el outlier no las mueve → no se enmascara, a diferencia de μ±3σ). Es el boxplot (e15). REGLA DE ORO: detectar NO es borrar — investigar por qué.",
+    notas="Detección de atípicos: regla de Tukey (fuera de Q1−1.5·IQR o Q3+1.5·IQR), robusta porque usa cuartiles (no depende de cuán lejos estén unos pocos atípicos). La regla x̄±3s se enmascara: z ≤ (n−1)/√n con un atípico y menos con varios. Es el boxplot (e15). REGLA DE ORO: detectar NO es borrar — investigar por qué.",
 )

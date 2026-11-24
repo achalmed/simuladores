@@ -2,19 +2,19 @@
 
 El juego de Barro-Gordon: un banco central que quiere empleo sobre el
 natural (ambición ū) y odia la inflación minimiza
-  L = ½π² + ½λ(ū − α(π − πe))²
+  L = π² + λ(ū − α(π − πe))²   (De Gregorio, 182, ecs. 25.1 y 25.2)
 Mejor respuesta:  π(πe) = λα(ū + α·πe)/(1+λα²)   (pendiente < 1)
 Con expectativas racionales (πe = π):  π_disc = λαū  — el SESGO
 INFLACIONARIO: inflación positiva SIN ganar empleo (la sorpresa es cero).
 Una regla creíble logra π=0 con el MISMO empleo: atarse gana al arbitrio.
 
-Procedencia: Kydland-Prescott (1977) y Barro-Gordon (1983) — menciones;
-banquero conservador: Rogoff (1985, mención). Nobel 2004 (K-P).
+Procedencia: Kydland y Prescott (1977), Barro y Gordon (1983) y el banquero
+conservador de Rogoff (1985), por De Gregorio (182, cap. 25).
 """
 
 import numpy as np
 
-from base import Ecuacion, Escenario, Ficha, Modelo, Parametro, Verificacion
+from base import Ecuacion, Escenario, Ficha, Fuente, FuenteGrafica, Modelo, Parametro, Verificacion
 import config
 
 
@@ -27,7 +27,7 @@ def _pi_disc(p):
 
 
 def _perdida(pi, pe, p):
-    return 0.5 * pi ** 2 + 0.5 * p["lam"] * (p["u_amb"] - p["alpha"] * (pi - pe)) ** 2
+    return pi ** 2 + p["lam"] * (p["u_amb"] - p["alpha"] * (pi - pe)) ** 2
 
 
 def _curvas(p):
@@ -72,12 +72,15 @@ def _v_sesgo():
 
 
 def _v_sorpresa_nula():
-    disc = _pi_disc(_P0)
-    empleo_disc = _P0["u_amb"] - _P0["alpha"] * (disc - disc)
-    empleo_regla = _P0["u_amb"] - _P0["alpha"] * (0 - 0)
-    return abs(empleo_disc - empleo_regla) < 1e-12, \
-        ("en equilibrio la sorpresa es CERO: la inflación del sesgo no compra "
-         "ni un punto de empleo — se paga por nada")
+    """El juego, sin la fórmula del sesgo: el BC minimiza en malla la pérdida dado πe, el público lo prevé, y se itera."""
+    malla, pe = np.linspace(0, 12, 12001), 0.0
+    for _ in range(60):
+        pe = float(malla[int(np.argmin(_perdida(malla, pe, _P0)))])
+    pi = float(malla[int(np.argmin(_perdida(malla, pe, _P0)))])
+    u = _P0["u_amb"] - _P0["alpha"] * (pi - pe)
+    ok = abs(pi - _pi_disc(_P0)) < 2e-3 and abs(pi - pe) < 2e-3 and abs(u - _P0["u_amb"]) < 2e-3
+    return ok, (f"iterando la mejor respuesta desde πe = 0 se llega a π = πe = {pi:.2f}: la sorpresa es cero y la brecha de "
+                f"empleo sigue en {u:.1f}, la misma que con la regla — el sesgo se paga por nada")
 
 
 def _v_regla_gana():
@@ -101,10 +104,10 @@ MODELO = Modelo(
     xlabel="Inflación esperada $\\pi^e$ (%)", ylabel="Inflación elegida $\\pi$ (%)",
     parametros=[
         Parametro("u_amb", _P0["u_amb"], 0.5, 8, 0.5, "Ambición de empleo ū (pp)", grupo="tentación",
-                  definicion="cuánto empleo sobre el natural quisiera el gobierno"),
+                  definicion="cuánto empleo sobre el natural quisiera el gobierno", unidad="pp"),
         Parametro("lam", _P0["lam"], 0.1, 3, 0.05, "Peso del empleo λ", grupo="preferencias",
                   definicion="bajarlo = nombrar un banquero conservador (Rogoff)"),
-        Parametro("alpha", _P0["alpha"], 0.3, 2, 0.1, "Pendiente de Phillips α", grupo="estructura",
+        Parametro("alpha", _P0["alpha"], 0.3, 2, 0.1, "Respuesta del empleo a la sorpresa α", grupo="estructura",
                   definicion="cuánto empleo compra una sorpresa de inflación (m14)"),
     ],
     curvas=_curvas,
@@ -115,7 +118,7 @@ MODELO = Modelo(
         variables=[("π", "inflación elegida por el BC — su 'movida' en el juego"),
                    ("πe", "expectativas del público — la otra movida (racional)"),
                    ("λαū", "el sesgo inflacionario — el precio de conservar el arbitrio")],
-        derivacion=["L = \\tfrac{1}{2}\\pi^2 + \\tfrac{1}{2}\\lambda\\,(\\bar{u} - \\alpha(\\pi - \\pi^e))^2",
+        derivacion=["L = \\pi^2 + \\lambda\\,(\\bar{u} - \\alpha(\\pi - \\pi^e))^2",
                     "\\frac{\\partial L}{\\partial \\pi} = 0 \\Rightarrow \\pi(\\pi^e) = \\frac{\\lambda\\alpha(\\bar{u}+\\alpha\\pi^e)}{1+\\lambda\\alpha^2}",
                     "\\pi^e = \\pi \\Rightarrow \\pi_{disc} = \\lambda\\,\\alpha\\,\\bar{u}"],
         contexto=("Kydland y Prescott (1977) descubrieron un problema que ninguna "
@@ -128,22 +131,36 @@ MODELO = Modelo(
                   "escribió como juego; la solución fue institucional: reglas, "
                   "independencia, banqueros conservadores (Rogoff 1985) y, al final "
                   "del camino, las metas de m40."),
-        autores=("Kydland y Prescott (1977, Nobel 2004); Barro y Gordon (1983); "
-                 "Rogoff (1985) — menciones. Es la microfundación del diseño "
-                 "institucional de los bancos centrales modernos."),
+        autores=("Kydland y Prescott (1977), Barro y Gordon (1983) y Rogoff (1985), según "
+                 "De Gregorio (182, cap. 25)."),
         supuestos=[
             "El público es RACIONAL: conoce la función objetivo del BC y no se deja sorprender sistemáticamente (m42).",
             "La sorpresa de inflación compra empleo (Phillips de m14 en versión sorpresa: solo π−πe importa).",
-            "Juego de una sola vez: la reputación en juegos repetidos MEJORA las cosas (mención) — la versión estática es el peor caso.",
+            "Juego de una sola vez: la reputación en juegos repetidos mejora las cosas (De Gregorio, 182, §25.5).",
+            "La obra escribe el producto, y − ȳ = μ(π − πe), y la meta k sobre el pleno empleo; aquí se leen como empleo.",
         ],
         ecuaciones=[
+            Ecuacion("L = \\pi^2 + \\lambda\\,(\\alpha(\\pi - \\pi^e) - \\bar{u})^2", "la función de pérdida",
+                     "el banco central pierde con la inflación y con el empleo que no llega a su ambición ū.",
+                     fuente=Fuente(182, "713", 734, "Las preferencias del banco central están dadas por la siguiente",
+                                   "V = π² + λ(y − ȳ − k)²"), numero="(25.1)",
+                     relacion="algebra", pasos="(25.1) con y − ȳ = μ(π − πe), que es (25.2)",
+                     notacion="V → L; μ → α; k → ū"),
             Ecuacion("\\pi(\\pi^e) = \\frac{\\lambda\\alpha(\\bar{u} + \\alpha\\,\\pi^e)}{1 + \\lambda\\alpha^2}",
                      "la mejor respuesta (la tentación)",
-                     "dado lo que el público espera, al BC siempre le conviene un poco más de "
-                     "inflación que cero — y el público lo sabe."),
+                     "dado lo que el público espera, al BC siempre le conviene un poco más de inflación que cero — y "
+                     "el público lo sabe.",
+                     fuente=Fuente(182, "714", 735, "esta ecuación corresponde a la función de",
+                                   "π = λμ²πe/(1 + λμ²) + λμk/(1 + λμ²)"), numero="(25.3)",
+                     relacion="literal",
+                     notacion="μ → α; k → ū"),
             Ecuacion("\\pi_{disc} = \\lambda\\,\\alpha\\,\\bar{u}", "el sesgo inflacionario",
-                     "el cruce con πe=π: inflación proporcional a la ambición (ū), al peso del "
-                     "empleo (λ) y a la potencia de la sorpresa (α) — pagada A CAMBIO DE NADA."),
+                     "el cruce con πe=π: inflación proporcional a la ambición (ū), al peso del empleo (λ) y a la "
+                     "potencia de la sorpresa (α) — pagada A CAMBIO DE NADA.",
+                     fuente=Fuente(182, "715", 736, "de equilibrio e inconsistencia dinámica",
+                                   "πq = λμk"), numero="(25.4)",
+                     relacion="literal",
+                     notacion="μ → α; k → ū"),
         ],
         intuicion=("Es el problema de Ulises y las sirenas en política monetaria: no "
                    "basta querer portarse bien — hay que no PODER portarse mal. El "
@@ -157,16 +174,25 @@ MODELO = Modelo(
                     "del juego; socialmente dominado por la regla (pérdidas "
                     "comparadas numéricamente)."),
         limitaciones=[
-            "Juego de una vez: con reputación (repetición infinita) la discreción puede sostener π bajas — la credibilidad como capital (mención).",
+            "Juego de una vez: con reputación (repetición infinita) la discreción puede sostener π bajas: la credibilidad como capital.",
             "ū exógena: si la ambición viene de fallas reales del mercado laboral, la reforma laboral ataca la RAÍZ del sesgo.",
-            "Rigidez de la regla: ante shocks grandes, la regla estricta duele — el diseño moderno mezcla regla y escape (flexible IT, m40).",
+            "Rigidez de la regla: ante shocks grandes, la regla estricta duele — por eso el banquero conservador puede estabilizar muy poco (De Gregorio, 182, p. 720).",
         ],
         evolucion=("Cierra el arco institucional del nivel: m38 (la regla), m39 (el "
                    "instrumento), m40 (el ancla) existen PORQUE este juego se pierde "
                    "con discreción. m42 remata el fundamento (expectativas "
                    "racionales) y el nivel 8 heredará esta lógica en el modelo "
-                   "completo (m56). El BCRP independiente con meta pública es la "
-                   "solución de Rogoff-metas aplicada (mención)."),
+                   "completo (m56). La independencia con meta pública es la "
+                   "solución institucional (m40)."),
+        fuentes=[Fuente(182, "715", 736, "La pendiente es menor que 1 y, por lo tanto, cruza la recta de",
+                        "la mejor respuesta frente a la recta de 45° (π = πe)"),
+                 Fuente(182, "715", 736, "mientras mayor es la meta de producto, mayor es el sesgo",
+                        "el sesgo crece con la ambición y con el peso del empleo")],
+        graficos=[FuenteGrafica("reproduce", Fuente(182, "715", 736, "n de equilibrio e inconsistencia dinámica",
+                                       "la función de reacción y la recta de 45°"),
+                                "Figura 25.1",
+                                ejes="inflación esperada en abscisas; inflación en ordenadas",
+                                como="La función de reacción y la recta de 45°, que se cortan en λαū.")],
     ),
     escenarios=[
         Escenario("banquero_conservador", "delegar en Rogoff: λ baja de 1.0 a 0.25",
@@ -175,21 +201,27 @@ MODELO = Modelo(
                   "empleo produce MENOS inflación con el mismo empleo — la paradoja "
                   "de la delegación.",
                   cadena=["delegación en conservador", "↓λ", "la tentación de sorprender cae",
-                          "el público lo sabe: ↓πe", "sesgo menor sin costo de empleo"]),
+                          "el público lo sabe: ↓πe", "sesgo menor sin costo de empleo"],
+                  fuente=Fuente(182, "720", 741, "que ponga poco énfasis en las desviaciones del producto",
+                                "λ menor, sesgo menor")),
         Escenario("gobierno_ambicioso", "la ambición sube: ū de 4 a 6 pp",
                   {"u_amb": 6.0},
                   "el sesgo salta a 6%: querer más empleo del que la estructura da "
                   "no compra empleo — solo inflación (m14, ahora microfundada).",
                   cadena=["↑ū (presión política)", "mayor tentación de sorprender",
                           "el público anticipa", "↑πe hasta anular la sorpresa",
-                          "más inflación, mismo empleo"]),
+                          "más inflación, mismo empleo"],
+                  fuente=Fuente(182, "715", 736, "mientras mayor es la meta de producto, mayor es el sesgo",
+                                "k mayor, sesgo mayor")),
         Escenario("phillips_empinada", "sorpresas potentes: α de 1.0 a 2.0",
                   {"alpha": 2.0},
-                  "el sesgo se duplica: cuanto más 'rinde' la sorpresa, más cara "
-                  "sale la discreción — las economías indexadas sufren doble.",
+                  "el sesgo se duplica, de 4% a 8%: cuanto más 'rinde' la sorpresa, más "
+                  "cara sale la discreción.",
                   cadena=["↑α", "cada sorpresa compraría más empleo",
                           "la tentación crece", "πe sube en proporción",
-                          "sesgo λαū mayor"]),
+                          "sesgo λαū mayor"],
+                  fuente=Fuente(182, "715", 736, "de equilibrio e inconsistencia dinámica",
+                                "(25.4): el sesgo es proporcional a μ")),
     ],
     verificaciones=[
         Verificacion("sesgo = λαū exacto (cruce BR ∩ racionalidad)", _v_sesgo),

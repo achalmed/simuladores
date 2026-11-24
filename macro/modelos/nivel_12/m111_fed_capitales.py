@@ -1,29 +1,20 @@
 """simuladores/macro/modelos/nivel_12/m111_fed_capitales.py — la FED y los flujos de capital hacia el Perú (nivel 12).
 
-El canal FINANCIERO del exterior, complemento del real (m110). La política
-monetaria de Estados Unidos —la tasa de la Reserva Federal (FED)— gobierna el
-apetito global por riesgo y, con él, los flujos de capital hacia economías
-emergentes como la peruana. Cuando la FED baja su tasa a casi cero (2009-2015,
-2020-2021), el capital busca rendimiento y fluye al Perú: el sol se aprecia
-(el tipo de cambio bajó de 3.01 en 2009 a 2.64 en 2012). Cuando la FED sube
-agresivamente (2022-2023, de 0 a 5%), el capital vuelve a EE.UU., el dólar se
-fortalece y el sol se presiona. Y el Perú NO puede ignorarla: con cuenta de
-capitales abierta, la tasa del BCRP sigue en gran medida a la FED (corr +0.54)
-— el TRILEMA de m50: no se puede tener a la vez tipo de cambio estable,
-libre movilidad de capital y política monetaria autónoma. 2021 recuerda el
-matiz de m104: a veces el riesgo idiosincrático (la crisis política) pesa más
-que la FED — el sol se debilitó con la FED aún en cero.
+El canal financiero del exterior, complemento del real (m110). Con la paridad de tasas E = E^e + (r* − r), una tasa
+más baja en Estados Unidos aprecia el sol y una más alta lo deprecia, con lo demás dado. En los datos: entre 2009 y
+2012, con la FED cerca de cero, el tipo de cambio bajó de 3.01 a 2.64; en niveles anuales la tasa de la FED y el tipo
+de cambio correlacionan +0.42, y las tasas de la FED y del BCRP, +0.54. Pero lo demás no está dado: entre 2012 y 2015
+el sol se depreció de 2.64 a 3.19 con la FED en cero (cayeron los precios de los metales, Dancourt, 2016), en 2021 se
+debilitó a 3.88 con la FED en 0.08% (incertidumbre política) y en 2022-2023 se apreció a 3.74 mientras la FED subía,
+porque el BCRP había subido antes (desde agosto de 2021) y más.
 
-Procedencia: tasa del BCRP (PD04722MM) y tipo de cambio (PN01207PM) son datos
-BCRP reales; la tasa de la FED (funds rate efectiva, promedio anual) es dato
-PÚBLICO de la Reserva Federal/FRED — FRED tiene salida bloqueada desde este
-entorno, así que se embeben valores de conocimiento público, DECLARADOS
-ILUSTRATIVOS (no descargados). El trilema: m50 (conocimiento general).
+Procedencia: tasa del BCRP (PD04722MM) y tipo de cambio (PN01207PM), datos BCRP; la tasa de la FED (funds rate
+efectiva, promedio anual) es dato público de la Reserva Federal que se embebe como ILUSTRATIVO (no descargado).
 """
 
 import numpy as np
 
-from base import Ecuacion, Escenario, Ficha, Modelo, Parametro, Verificacion
+from base import Ecuacion, Escenario, Ficha, Fuente, FuenteGrafica, Modelo, Parametro, Verificacion
 from modelos.nivel_12 import _datos_bcrp
 import config
 
@@ -56,11 +47,11 @@ def _curvas(p):
     anos, fed, bcrp, tc = _series()
     return {"lineas": {"tasa de la FED (EE.UU., %)": (anos, fed, config.ROJO),
                        "tasa de referencia del BCRP (%)": (anos, bcrp, config.AZUL2)},
-            "puntos": [(2009.0, float(fed[anos == 2009][0]), "2009-12: FED ≈ 0 → capital entra, sol ↑"),
-                       (2023.0, float(fed[anos == 2023][0]), "2022-23: FED sube → BCRP sube")],
+            "puntos": [(2009.0, float(fed[anos == 2009][0]), "2009-12: FED ≈ 0, el sol se aprecia"),
+                       (2023.0, float(fed[anos == 2023][0]), "2022-23: la FED sube")],
             "anotacion": (f"tasa FED (dato público) vs tasa BCRP (PD04722MM)\n"
-                          f"corr $= {_datos_bcrp.correlacion(fed, bcrp):+.2f}$: el Perú sigue a la FED (trilema, m50)\n"
-                          "cuenta de capitales abierta → autonomía limitada")}
+                          f"corr $= {_datos_bcrp.correlacion(fed, bcrp):+.2f}$: las tasas se mueven juntas (m50)\n"
+                          "pero en 2021-22 el BCRP subió antes que la FED")}
 
 
 def _resultados(p):
@@ -70,15 +61,16 @@ def _resultados(p):
             "corr(FED, tipo de cambio)": float(_datos_bcrp.correlacion(fed, tc)),
             "tipo de cambio 2009 (FED≈0, entra capital)": float(tc[anos == 2009][0]),
             "tipo de cambio 2012 (tras años de FED≈0)": float(tc[anos == 2012][0]),
-            f"tasa FED {int(anos[i])} (%)": float(fed[i]),
-            f"tasa BCRP {int(anos[i])} (%)": float(bcrp[i]),
-            f"tipo de cambio {int(anos[i])}": float(tc[i])}
+            "tasa FED del año elegido (%)": float(fed[i]),
+            "tasa BCRP del año elegido (%)": float(bcrp[i]),
+            "tipo de cambio del año elegido": float(tc[i])}
 
 
 def _ecuaciones_calibradas(p):
     anos, fed, bcrp, tc = _series()
-    return [f"corr(FED, BCRP) $= {_datos_bcrp.correlacion(fed, bcrp):+.2f}$ (trilema m50: autonomía limitada)",
-            f"FED$\\downarrow \\Rightarrow$ capital entra $\\Rightarrow$ sol$\\uparrow$; FED$\\uparrow \\Rightarrow$ capital sale $\\Rightarrow$ sol$\\downarrow$"]
+    i = _idx(anos, p)
+    return [f"$E = E^e + (r^* - r)$: en {int(anos[i])}, $r^* - r = {fed[i]:.2f} - {bcrp[i]:.2f} = {fed[i] - bcrp[i]:+.2f}$, $E = {tc[i]:.2f}$",
+            f"$r$(FED, BCRP) $= {_datos_bcrp.correlacion(fed, bcrp):+.2f}$; $r$(FED, tipo de cambio) $= {_datos_bcrp.correlacion(fed, tc):+.2f}$"]
 
 
 _P0 = {"anio_foco": 2023.0}
@@ -88,8 +80,8 @@ def _v_peru_sigue_fed():
     anos, fed, bcrp, tc = _series()
     c = _datos_bcrp.correlacion(fed, bcrp)
     return c > 0.4, \
-        (f"la tasa del BCRP sigue en gran medida a la FED (corr {c:+.2f}): con cuenta de capitales abierta, "
-         "el Perú no puede fijar su tasa ignorando a EE.UU. — el TRILEMA de m50 (autonomía monetaria limitada)")
+        (f"la tasa del BCRP y la de la FED se mueven juntas (corr {c:+.2f}): con movilidad de capitales, "
+         "la tasa de fuera pesa en la de casa (m50); no separa la respuesta del BCRP a su propia inflación (m100)")
 
 
 def _v_fed_barato_capitales():
@@ -97,16 +89,16 @@ def _v_fed_barato_capitales():
     tc09 = float(tc[anos == 2009][0])
     tc12 = float(tc[anos == 2012][0])
     return tc12 < tc09, \
-        (f"con la FED en ≈0 (2009-2012) el capital buscó rendimiento y fluyó al Perú: el sol se APRECIÓ "
-         f"({tc09:.2f}→{tc12:.2f} S//US$) — dinero barato global infla los activos emergentes (m88 financiero)")
+        (f"con la FED en ≈0 (2009-2012) el sol se APRECIÓ ({tc09:.2f}→{tc12:.2f} S//US$), como pide la paridad; "
+         "esos años subieron también los precios de los metales")
 
 
 def _v_fed_sube_presiona():
     anos, fed, bcrp, tc = _series()
     c = _datos_bcrp.correlacion(fed, tc)
     return c > 0.25, \
-        (f"cuando la FED sube, el sol se presiona (corr FED-tipo de cambio {c:+.2f}): tasas altas en EE.UU. "
-         "atraen el capital de vuelta, fortalecen el dólar y debilitan al sol — el reverso del ciclo (2022-23)")
+        (f"en niveles, más tasa de la FED va con un dólar más caro (corr {c:+.2f}), el signo de la paridad; "
+         "en 2022-23 no se cumplió: el sol se apreció mientras la FED subía")
 
 
 def _v_2021_idiosincratico():
@@ -116,7 +108,7 @@ def _v_2021_idiosincratico():
     tc19 = float(tc[anos == 2019][0])
     return fed21 < 0.5 and tc21 > tc19 + 0.3, \
         (f"2021 es el matiz de m104: la FED seguía en ≈0 ({fed21:.2f}%) y aun así el sol se debilitó "
-         f"({tc19:.2f}→{tc21:.2f}) — el riesgo político interno (fuga de capitales) pesó MÁS que la FED: no todo es externo")
+         f"({tc19:.2f}→{tc21:.2f}) — los retiros por la incertidumbre política (BCRP, REF de noviembre de 2024) pesaron más que la FED")
 
 
 MODELO = Modelo(
@@ -125,145 +117,154 @@ MODELO = Modelo(
     xlabel="Año", ylabel="Tasa de interés (%)",
     parametros=[
         Parametro("anio_foco", _P0["anio_foco"], 2004, 2024, 1, "Año a destacar (ciclo de la FED)",
-                  grupo="análisis", definicion="año a inspeccionar; 2009-12 FED≈0 (capital entra), 2022-23 FED sube"),
+                  grupo="análisis", definicion="año a inspeccionar; 2012: FED en cero; 2021: sol débil con la FED en cero",
+                  unidad="año"),
     ],
     curvas=_curvas,
     resultados=_resultados,
     ecuaciones_calibradas=_ecuaciones_calibradas,
     ficha=Ficha(
-        pregunta="¿Cuánto de la política monetaria y el tipo de cambio del Perú los decide, en realidad, la Reserva Federal de EE.UU.?",
-        variables=[("i_FED", "tasa de la Reserva Federal de EE.UU. (dato público, ilustrativo)"),
-                   ("i_BCRP", "tasa de referencia del BCRP (PD04722MM)"),
-                   ("e", "tipo de cambio PEN/USD (PN01207PM)")],
-        derivacion=["i_{FED}\\downarrow \\Rightarrow apetito\\;por\\;riesgo\\uparrow \\Rightarrow capital\\;entra\\;al\\;Perú \\Rightarrow e\\downarrow",
-                    "i_{FED}\\uparrow \\Rightarrow capital\\;vuelve\\;a\\;EE.UU. \\Rightarrow dólar\\uparrow \\Rightarrow e\\uparrow",
-                    "corr(i_{FED}, i_{BCRP}) \\approx +0.54 \\;(trilema\\;m50)",
-                    "salvo\\;2021: \\;riesgo\\;idiosincrático > FED \\;(m104)"],
-        contexto=("Este modelo es el complemento financiero de m110: si aquel "
-                  "mostró el canal REAL del exterior (el cobre, las exportaciones), "
-                  "este muestra el canal FINANCIERO, y su protagonista es la "
-                  "Reserva Federal de Estados Unidos. La tasa de la FED es, en la "
-                  "práctica, el precio del dinero global, y marca el pulso del "
-                  "apetito por riesgo. Cuando la FED baja su tasa a casi cero —como "
-                  "en 2009-2015 tras la crisis global, o en 2020-2021 por el COVID— "
-                  "los inversionistas del mundo, insatisfechos con rendimientos "
-                  "ínfimos en EE.UU., salen a buscar retorno en economías "
-                  "emergentes; el capital fluye hacia el Perú, y el sol se aprecia "
-                  "(entre 2009 y 2012 el tipo de cambio bajó de 3.01 a 2.64). "
-                  "Cuando la FED sube agresivamente —como en 2022-2023, de 0 a más "
-                  "de 5% para combatir la inflación post-COVID— el proceso se "
-                  "invierte: el capital vuelve a EE.UU. atraído por tasas altas y "
-                  "seguras, el dólar se fortalece globalmente y las monedas "
-                  "emergentes, el sol incluido, se presionan. Y aquí aparece la "
-                  "restricción profunda: el Perú NO puede fijar su tasa de interés "
-                  "ignorando a la FED. Con una cuenta de capitales abierta, si el "
-                  "BCRP mantuviera tasas muy por debajo de las de EE.UU., el capital "
-                  "se iría y el sol colapsaría; por eso la tasa del BCRP sigue en "
-                  "buena medida a la FED (correlación +0.54), y en 2022-2023 el BCRP "
-                  "subió agresivamente en paralelo. Es el TRILEMA de la economía "
-                  "abierta que construimos en m50: no se puede tener simultáneamente "
-                  "tipo de cambio estable, libre movilidad de capitales y política "
-                  "monetaria plenamente autónoma; el Perú, que eligió la movilidad "
-                  "de capitales y una flotación administrada (m102), sacrifica parte "
-                  "de su autonomía. Pero el modelo cierra con el matiz honesto de "
-                  "m104: la FED no lo explica todo. En 2021 la FED seguía en cero y "
-                  "sin embargo el sol se debilitó con fuerza, porque el riesgo "
-                  "político interno (la incertidumbre electoral) provocó una fuga de "
-                  "capitales que pesó más que el ciclo global. El destino financiero "
-                  "del Perú lo escriben, en distintos momentos, Washington y Lima."),
-        autores=("Datos: BCRP (PD04722MM tasa de referencia, PN01207PM tipo de "
-                 "cambio) reales; tasa de la FED = dato público (Reserva "
-                 "Federal/FRED), declarado ilustrativo (no descargado, FRED "
-                 "bloqueado); el trilema: m50; el enfoque de activos y la fuga "
-                 "idiosincrática: m104, m111 (conocimiento general)."),
+        pregunta=("¿Cuánto de la política monetaria y del tipo de cambio del Perú acompaña a "
+                  "la Reserva Federal de EE.UU.?"),
+        variables=[
+                      ("r*", "tasa de la Reserva Federal de EE.UU. (dato público, ilustrativo)"),
+                      ("r", "tasa de referencia del BCRP (PD04722MM)"),
+                      ("E", "tipo de cambio PEN/USD (PN01207PM)"),
+                  ],
+        derivacion=[
+                       "E = E^e + (r^* - r) \\quad (12.12)",
+                       ("\\Delta r^* < 0,\\; \\Delta r = \\Delta E^e = 0 \\Rightarrow \\Delta E = "
+                        "\\Delta r^* < 0"),
+                       "r(FED, BCRP) = 0.54, \\quad r(FED, E) = 0.42",
+                   ],
+        contexto=("Este modelo es el complemento financiero de m110. Su protagonista es la "
+                  "tasa de la Reserva Federal, y su ecuación, la paridad de tasas: con lo "
+                  "demás dado, si la tasa de fuera baja, el sol se aprecia; si sube, se "
+                  "deprecia. Dancourt (2016) documenta el canal del crédito en dólares: una de "
+                  "las causas de las restricciones de crédito externo son los ajustes de la "
+                  "política monetaria norteamericana, como el de 2013. Entre 2009 y 2012, con "
+                  "la FED cerca de cero, el tipo de cambio bajó de 3.01 a 2.64. En niveles "
+                  "anuales de 2004 a 2024, la tasa de la FED y el tipo de cambio correlacionan "
+                  "+0.42, y la tasa de la FED y la del BCRP, +0.54. Es la restricción del "
+                  "trilema de m50: un país no puede tener a la vez libre movimiento de "
+                  "capitales, tipo de cambio fijo y política monetaria independiente; el Perú "
+                  "combina movilidad de capitales con una flotación administrada (m102). Pero "
+                  "la paridad vale con lo demás dado, y en los datos lo demás se mueve. Entre "
+                  "2012 y 2015 el sol se depreció de 2.64 a 3.19 con la FED en cero: cayeron "
+                  "los precios de los metales. En 2021 se debilitó a 3.88 con la FED en 0.08%: "
+                  "los fondos sufrieron retiros por la incertidumbre política (BCRP, 2024). Y "
+                  "en 2022 y 2023, cuando la FED subió a 5%, el sol se apreció a 3.74: el BCRP "
+                  "subía desde agosto de 2021 y su tasa media de 2023 fue 7.5%."),
+        autores=("Datos: BCRP (PD04722MM tasa de referencia, PN01207PM tipo de cambio); tasa "
+                 "de la FED = dato público de la Reserva Federal, ilustrativo (no descargado); "
+                 "la paridad: Calibre 75, (12.12); el crédito en dólares y la FED: Dancourt "
+                 "(2016); el trilema: Mankiw (Calibre 1052) y m50; 2021: BCRP, REF de "
+                 "noviembre de 2024."),
         supuestos=[
-            "La tasa de la FED se embebe como dato público ILUSTRATIVO (promedio anual de la funds rate efectiva): no se descargó (FRED bloqueado desde este entorno); los valores son de conocimiento público.",
-            "La correlación FED-BCRP (+0.54) documenta la restricción del trilema (m50); no es una estimación estructural de la reacción del BCRP (que también responde a su propia inflación, m100).",
-            "El canal opera vía la cuenta de capitales (m50): flujos que buscan rendimiento; se ilustra con tasas y tipo de cambio, no con la serie de flujos en sí.",
-        ],
+                      ("La tasa de la FED se embebe como dato público ILUSTRATIVO (promedio "
+                       "anual de la funds rate efectiva): no se descargó."),
+                      ("La correlación FED-BCRP (+0.54) no es una estimación de la reacción "
+                       "del BCRP, que responde a su propia inflación (m100)."),
+                      ("El canal opera por los flujos de capital (m50); se ilustra con tasas y "
+                       "tipo de cambio, no con la serie de flujos."),
+                  ],
         ecuaciones=[
-            Ecuacion("i_{FED}\\downarrow \\Rightarrow capital\\;entra \\Rightarrow e\\downarrow \\;(sol\\;se\\;aprecia)", "dinero barato global",
-                     "con la FED en ≈0, el capital busca rendimiento en emergentes y fluye al Perú: el sol "
-                     "se aprecia (2009-2012, 3.01→2.64) — el auge financiero externo (m88 financiero)."),
-            Ecuacion("corr(i_{FED}, \\; i_{BCRP}) \\approx +0.54", "el trilema (m50)",
-                     "con cuenta de capitales abierta, el BCRP no puede ignorar a la FED: debe seguirla en "
-                     "parte para defender al sol — autonomía monetaria limitada (m50)."),
-            Ecuacion("2021: \\;i_{FED}\\approx 0 \\;pero\\; e\\uparrow \\;(riesgo\\;político)", "no todo es la FED (m104)",
-                     "en 2021 la FED estaba en cero y aun así el sol se debilitó: la fuga de capitales por "
-                     "riesgo político interno pesó más que el ciclo global — el matiz idiosincrático de m104."),
+            Ecuacion("E = E^e + (r^* - r)",
+                     "dinero barato global",
+                     "si la tasa de fuera baja, el sol se aprecia; si sube y la de casa no, se deprecia.",
+                     fuente=Fuente(75, "448", 448, "se obtiene la ecuación que relaciona el nivel de actividad económica con sus determinantes",
+                                   "la paridad, (12.12)"), numero="(12.12)",
+                     relacion="literal",
+                     notacion="r* → FED; r → BCRP"),
+            Ecuacion("r = \\frac{\\sum (x_i-\\bar x)(y_i-\\bar y)}{\\sqrt{\\sum (x_i-\\bar x)^2 \\sum (y_i-\\bar y)^2}}",
+                     "el coeficiente de correlación",
+                     "las dos tasas se mueven juntas: la autonomía tiene límite.",
+                     fuente=Fuente(715, "70", 94, "El coeficiente de correlación muestral nos da una medida estandarizada de la relación",
+                                   "r = Cov(x, y)/(sx·sy)"), numero="(3.20)",
+                     relacion="algebra",
+                     pasos="r = Cov(x, y)/(sx·sy) (3.20) con la covarianza de (3.18) y las desviaciones típicas "
+                           "de (3.8): los n − 1 se cancelan",
+                     notacion="x → tasa de la FED; y → tasa del BCRP, o tipo de cambio"),
         ],
-        intuicion=("La imagen es la de dos tasas que se mueven casi en espejo con "
-                   "un rezago: la FED marca el compás y el BCRP, aunque con su "
-                   "propia agenda (la inflación peruana, m100), no puede alejarse "
-                   "demasiado. Para un país emergente, esto es a la vez una fuente "
-                   "de recursos y una vulnerabilidad. En los años de dinero barato "
-                   "global, el capital abundante financia inversión y aprecia la "
-                   "moneda —se siente como prosperidad—, pero es prestada: cuando la "
-                   "FED gira, el mismo capital se va, y el país que se acostumbró al "
-                   "flujo sufre. Por eso las economías emergentes prudentes "
-                   "construyen defensas contra el ciclo de la FED: reservas "
-                   "internacionales (que el Perú acumuló, m86), flotación que "
-                   "absorbe el golpe (m102), baja deuda en dólares y credibilidad "
-                   "(m108). El Perú capeó relativamente bien el giro de 2022-2023 "
-                   "—subió su tasa a tiempo y el sol se mantuvo— justamente por esas "
-                   "defensas. Y la lección de m104-m111 juntos: el tipo de cambio y "
-                   "las condiciones financieras del Perú dependen de dos fuerzas —la "
-                   "FED (global) y el riesgo país (local)—, y saber cuál manda en "
-                   "cada momento es clave. En 2013 y 2022 mandó la FED; en 2021, la "
-                   "política peruana. Culpar siempre a una sola es el error."),
-        equilibrio=("No hay equilibrio que resolver: es la relación empírica entre "
-                    "la FED, la tasa del BCRP y el tipo de cambio. El resultado es "
-                    "que el Perú sigue en parte a la FED (corr +0.54, trilema m50) y "
-                    "su moneda responde al ciclo global (corr FED-tipo de cambio "
-                    "+0.42), salvo cuando el riesgo idiosincrático domina (2021, m104)."),
+        intuicion=("La imagen son dos tasas que suben y bajan en épocas parecidas, aunque no "
+                   "siempre en el mismo orden: en 2021 y 2022 el BCRP subió antes. La paridad "
+                   "explica por qué importa la diferencia entre ambas y no solo la de fuera: "
+                   "en 2023, con la FED en 5.03% y el BCRP en 7.54%, la diferencia favorecía "
+                   "al sol, que se apreció. Los otros episodios enseñan lo que la ecuación da "
+                   "por dado. En 2012-2015 cambió el precio de los metales, en 2021 el riesgo "
+                   "local. El tipo de cambio responde a la FED, a los precios de lo que se "
+                   "exporta (m104) y al riesgo del país, y en cada momento manda una fuerza "
+                   "distinta. La flotación (m102) y las reservas (m86) son lo que permite "
+                   "absorberlas."),
+        equilibrio=("No hay equilibrio que resolver: es la relación empírica entre la FED, la "
+                    "tasa del BCRP y el tipo de cambio (corr +0.54 y +0.42), con tres "
+                    "episodios que no siguen a la FED: 2013-15, 2021 y 2022-23."),
         limitaciones=[
-            "Tasa de la FED ilustrativa (no descargada): los valores son públicos y bien conocidos, pero el modelo no los adquiere por conector (FRED bloqueado) — procedencia declarada.",
-            "Sin la serie de flujos de capital: el canal (cuenta financiera) se INFIERE de tasas y tipo de cambio, no se mide directamente (la cuenta financiera del BCRP es trimestral desde 2012).",
-            "La reacción del BCRP mezcla el trilema (seguir a la FED) con su propia regla de inflación (m100): la correlación +0.54 no separa ambos motivos.",
-        ],
-        evolucion=("Completa la dimensión externa: m110 el canal real (comercio), "
-                   "m111 el financiero (capitales/FED). Retoma el trilema de m50 con "
-                   "datos y el enfoque de activos de m104 (el tipo de cambio como "
-                   "precio financiero), y motiva las defensas del Perú —reservas "
-                   "(m86), flotación (m102), baja deuda (m108)—. Con el shock externo "
-                   "en sus dos caras cubierto, el nivel avanza a los canales "
-                   "sectoriales (m112 minería, m113 inflación importada) y al cierre "
-                   "sintético (m115)."),
+                         ("Tasa de la FED ilustrativa (no descargada): el modelo no la "
+                          "adquiere por conector."),
+                         ("Sin la serie de flujos de capital: el canal se INFIERE de tasas y "
+                          "tipo de cambio, no se mide. FMI (2016), citado por Dancourt (2016, "
+                          "p. 14), no halla respuesta significativa de los flujos brutos al "
+                          "diferencial de tasas en 22 economías emergentes."),
+                         ("La correlación +0.54 no separa seguir a la FED de responder a la "
+                          "propia inflación (m100)."),
+                     ],
+        evolucion=("Completa la dimensión externa: m110 el canal real (comercio), m111 el "
+                   "financiero (FED). Retoma el trilema de m50 y m104 (el tipo de cambio), y "
+                   "motiva las reservas (m86) y la flotación (m102). El nivel sigue con los "
+                   "canales sectoriales (m112 minería, m113 inflación importada) y el cierre "
+                   "(m115)."),
+        fuentes=[Fuente(1145, "5", 10, "ajustes en la política monetaria norteamericana",
+                        "el crédito en dólares sigue a la Reserva Federal"),
+                 Fuente(1052, "532", 533, "Un país no puede tener libre movimiento de capitales, un tipo de cambio fijo",
+                        "el trilema"),
+                 Fuente(10175, "133", 133, "entre agosto de 2021 y enero de 2023, que combinó choques",
+                        "el BCRP subió desde agosto de 2021"),
+                 Fuente(1145, "6", 11, "presionan el tipo de cambio al alza",
+                        "el dólar sube en las épocas de precios bajos (2013-15)")],
+        graficos=[FuenteGrafica("reproduce", Fuente(10175, "28", 28, "TASA DE INTERÉS DE POLÍTICA",
+                                       "la tasa de la Reserva Federal en el tiempo"),
+                                "Gráfico 18",
+                                ejes="año en abscisas; tasa en ordenadas",
+                                como="La línea de la Reserva Federal, con promedios anuales; en lugar de los otros "
+                                     "bancos centrales va el BCRP.")],
     ),
     escenarios=[
-        Escenario("dinero_barato", "la FED en ≈0: capital entra (2009-2015)",
+        Escenario("dinero_barato", "la FED en ≈0 y el sol al alza (2012)",
                   {"anio_foco": 2012.0},
-                  "con la FED en casi cero tras la crisis global, el capital busca "
-                  "rendimiento en emergentes: fluye al Perú, aprecia el sol "
-                  "(3.01→2.64) y abarata el crédito. Prosperidad financiada por "
-                  "dinero barato global — pero prestado.",
-                  cadena=["la FED baja a ≈0 (crisis global, 2009+)", "el capital busca rendimiento en emergentes",
-                          "fluye al Perú (cuenta de capitales abierta)", "el sol se aprecia (3.01→2.64), crédito barato",
-                          "auge financiado por dinero global — reversible"]),
-        Escenario("giro_2022", "la FED sube: capital sale (2022-2023)",
-                  {"anio_foco": 2023.0},
-                  "la FED sube de 0 a más de 5% para domar la inflación; el capital "
-                  "vuelve a EE.UU., el dólar se fortalece y el BCRP debe subir su "
-                  "tasa en paralelo (a 7.5%) para defender al sol. El trilema (m50) "
-                  "en acción — autonomía limitada.",
-                  cadena=["la FED sube agresivamente (2022-23, a 5%)", "el capital vuelve a EE.UU. (tasas altas y seguras)",
-                          "el dólar se fortalece, presiona al sol", "el BCRP debe subir su tasa (a 7.5%) para defenderlo",
-                          "el trilema (m50): no se ignora a la FED"]),
+                  ("con la FED cerca de cero (0.14% en 2012) y el BCRP en 4.25%, la paridad "
+                   "pide un sol más fuerte: el tipo de cambio bajó de 3.01 en 2009 a 2.64 en "
+                   "2012. Después, con la FED todavía en cero, subió a 3.19 en 2015: la tasa "
+                   "no actúa sola."),
+                  cadena=[
+                            "la FED baja a ≈0",
+                            "la diferencia de tasas favorece al sol",
+                            "E baja de 3.01 a 2.64 (2009-2012)",
+                            "en 2013-15 sube con la FED aún en cero: caen los metales",
+                        ],
+                  fuente=Fuente(1145, "14", 19, "cercana a cero, se mantendrá allí por un periodo prolongado",
+                                "la tasa externa en cero por años")),
         Escenario("idiosincratico_2021", "cuando manda el riesgo local (2021, m104)",
                   {"anio_foco": 2021.0},
-                  "2021: la FED seguía en cero, pero el sol se debilitó igual —la "
-                  "incertidumbre política interna provocó fuga de capitales—. El "
-                  "recordatorio de m104: a veces el riesgo país pesa más que la "
-                  "FED; no todo lo financiero viene de afuera.",
-                  cadena=["la FED aún en ≈0 (2021)", "pero crisis política interna (elección)",
-                          "fuga de capitales por riesgo país (m104)", "el sol se debilita PESE a la FED laxa",
-                          "el riesgo local pesó más que el global — no todo es la FED"]),
+                  ("2021: la FED seguía en 0.08% y el sol se debilitó a 3.88 (3.34 en 2019). "
+                   "El BCRP registra retiros de los fondos por la incertidumbre política: el "
+                   "riesgo del país pesó más que la FED."),
+                  cadena=[
+                            "la FED aún en ≈0 (2021)",
+                            "incertidumbre política interna",
+                            "retiros de los fondos",
+                            "el sol se debilita pese a la FED en cero",
+                        ],
+                  fuente=Fuente(9936, "75", 77, "junio del 2022 debido a retiros asociados a la incertidumbre",
+                                "el riesgo local de 2021-2022")),
     ],
     verificaciones=[
-        Verificacion("el Perú sigue en parte a la FED (trilema, m50)", _v_peru_sigue_fed),
-        Verificacion("FED barata (2009-12) → capital entra, sol se aprecia", _v_fed_barato_capitales),
-        Verificacion("FED al alza → sol presionado (2022-23)", _v_fed_sube_presiona),
+        Verificacion("las tasas de la FED y del BCRP se mueven juntas (m50)", _v_peru_sigue_fed),
+        Verificacion("FED en cero (2009-12): el sol se aprecia", _v_fed_barato_capitales),
+        Verificacion("más tasa de la FED va con un dólar más caro", _v_fed_sube_presiona),
         Verificacion("2021: el riesgo local pesó más que la FED (m104)", _v_2021_idiosincratico),
     ],
-    notas="El canal financiero externo: la FED marca los flujos de capital y el Perú la sigue en parte (corr +0.54, trilema m50). FED≈0 → capital entra, sol↑; FED↑ → capital sale, sol↓. Salvo 2021: mandó el riesgo político local (m104).",
+    notas=("El canal financiero externo: las tasas de la FED y del BCRP se mueven juntas (corr "
+           "+0.54) y más tasa de la FED va con un dólar más caro (+0.42). No basta: 2013-15 y "
+           "2021 (sol débil con la FED en cero) y 2022-23 (sol fuerte con la FED al alza)."),
 )

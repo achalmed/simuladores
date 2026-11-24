@@ -11,6 +11,7 @@ import matplotlib.pyplot as plt
 
 import base
 import config
+import fuentes
 import graficos
 import laboratorio
 
@@ -66,6 +67,9 @@ def render(modelo, dir_salidas=None):
         md += ["", "## Ecuaciones", ""]
         for e in F.ecuaciones:
             md += [f"**{e.nombre}**", "", f"$${e.latex}$$", "", e.significado, ""]
+            if e.fuente is not None:
+                donde = f"{fuentes.cita(e.fuente)}, {'sin número' if e.numero == 's. n.' else e.numero}"
+                md += [f"Origen: {donde}." if e.relacion == "literal" else f"Origen: sale de {donde}. {e.pasos}", ""]
         if F.derivacion:
             md += ["## Derivación del equilibrio", ""]
             for paso in F.derivacion:
@@ -112,6 +116,8 @@ def render(modelo, dir_salidas=None):
             md += [f"![{esc.nombre}]({nombre_fig})", ""]
             if esc.lectura:
                 md += [f"**¿Por qué?** {esc.lectura}", ""]
+            if esc.fuente is not None:
+                md += [f"Origen del experimento: {fuentes.cita(esc.fuente)}.", ""]
 
     # --- limitaciones y evolución (el puente curricular) ---
     if F:
@@ -136,7 +142,6 @@ def render(modelo, dir_salidas=None):
         md += ["---", "", f"**Procedencia:** "
                f"{base.procedencia(F, getattr(config, 'PROCEDENCIA_POR_DEFECTO', ''))}", ""]
         if F.fuentes:
-            import fuentes
             md += ["**Fuentes:**", ""]
             for f in F.fuentes:
                 estado, _ = fuentes.comprobar(f)

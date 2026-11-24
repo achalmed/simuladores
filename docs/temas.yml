@@ -1,0 +1,983 @@
+# docs/temas.yml — los 975 temas del autor (encargo del 2026-11-23), con su numeración y su título, y el destino de cada uno: el modelo que
+# lo simula (suyo, como escenario o variante; «disciplina/id» si es de otra) o `motivo`: por qué no se simula. Es propuesta a evaluar:
+# el destino es decisión de este repo. `main.py matriz --verificar` falla si falta un número o si un destino no está en un temario.yml.
+macro:
+  1: {tema: "Flujo circular de la renta", destino: m01}
+  2: {tema: "PIB y componentes de la demanda agregada", destino: m02}
+  3: {tema: "Función de consumo keynesiana", destino: m03}
+  4: {tema: "Multiplicador keynesiano", destino: m04}
+  5: {tema: "Paradoja del ahorro", destino: m05}
+  6: {tema: "Mercado de bienes", destino: m06}
+  7: {tema: "Curva IS", destino: m07}
+  8: {tema: "Mercado monetario", destino: m08}
+  9: {tema: "Curva LM", destino: m09}
+  10: {tema: "Modelo IS-LM completo", destino: m10}
+  11: {tema: "Efecto expulsión (crowding out)", destino: m11}
+  12: {tema: "Trampa de liquidez", destino: m12}
+  13: {tema: "Curva de Phillips", destino: m13}
+  14: {tema: "Curva de Phillips aumentada por expectativas", destino: m14}
+  15: {tema: "Ley de Okun", destino: m15}
+  16: {tema: "Brecha del producto (output gap)", destino: m16}
+  17: {tema: "Ciclo económico", destino: m17}
+  18: {tema: "Shock de demanda agregada", destino: m18}
+  19: {tema: "Shock de oferta", destino: m19}
+  20: {tema: "Demanda agregada (AD)", destino: m20}
+  21: {tema: "Oferta agregada de corto plazo (SRAS)", destino: m21}
+  22: {tema: "Oferta agregada de largo plazo (LRAS)", destino: m22}
+  23: {tema: "Modelo AD-AS completo", destino: m23}
+  24: {tema: "Estanflación", destino: m24}
+  25: {tema: "Ajuste hacia el largo plazo", destino: m25}
+  26: {tema: "Modelo de Solow", destino: m26}
+  27: {tema: "Estado estacionario de Solow", destino: m27}
+  28: {tema: "Regla de oro del capital", destino: m28}
+  29: {tema: "Modelo de Solow con progreso tecnológico", destino: m29}
+  30: {tema: "Convergencia económica", destino: m30}
+  31: {tema: "Trampa de pobreza", destino: m31}
+  32: {tema: "Crecimiento endógeno", destino: m32}
+  33: {tema: "Capital humano y crecimiento", destino: m33}
+  34: {tema: "Teoría cuantitativa del dinero", destino: m34}
+  35: {tema: "Neutralidad del dinero", destino: m35}
+  36: {tema: "Señoreaje", destino: m36}
+  37: {tema: "Creación de dinero y multiplicador monetario", destino: m37}
+  38: {tema: "Regla de Taylor", destino: m38}
+  39: {tema: "Banco central y tasa de interés", destino: m39}
+  40: {tema: "Inflación objetivo", destino: m40}
+  41: {tema: "Credibilidad del banco central", destino: m41}
+  42: {tema: "Expectativas racionales", destino: m42}
+  43: {tema: "Balanza de pagos", destino: m43}
+  44: {tema: "Cuenta corriente", destino: m44}
+  45: {tema: "Tipo de cambio nominal", destino: m45}
+  46: {tema: "Tipo de cambio real", destino: m46}
+  47: {tema: "Paridad del poder adquisitivo (PPP)", destino: m47}
+  48: {tema: "Paridad descubierta de intereses (UIP)", destino: m48}
+  49: {tema: "Modelo Mundell-Fleming", destino: m49}
+  50: {tema: "Trilema macroeconómico", destino: m50}
+  51: {tema: "Modelo IS-MP", destino: m51}
+  52: {tema: "Modelo de oferta y demanda agregada con expectativas", destino: m52}
+  53: {tema: "Modelo Nuevo Keynesiano básico", destino: m53}
+  54: {tema: "Curva IS dinámica", destino: m54}
+  55: {tema: "Curva de Phillips Nuevo Keynesiana", destino: m55}
+  56: {tema: "Regla de Taylor + NKPC + IS", destino: m56}
+  57: {tema: "Modelo de ciclos reales (RBC)", destino: m57}
+  58: {tema: "Shock tecnológico", destino: m58}
+  59: {tema: "Shock monetario", destino: m59}
+  60: {tema: "Shock fiscal", destino: m60}
+  61: {tema: "Shocks de productividad", destino: m61}
+  62: {tema: "Restricción presupuestaria del gobierno", destino: m62}
+  63: {tema: "Deuda pública", destino: m63}
+  64: {tema: "Dinámica deuda/PIB", destino: m64}
+  65: {tema: "Sostenibilidad fiscal", destino: m65}
+  66: {tema: "Déficit fiscal", destino: m66}
+  67: {tema: "Equivalencia ricardiana", destino: m67}
+  68: {tema: "Política fiscal contracíclica", destino: m68}
+  69: {tema: "Austeridad fiscal", destino: m69}
+  70: {tema: "Multiplicadores fiscales", destino: m70}
+  71: {tema: "Crisis financiera", destino: m71}
+  72: {tema: "Burbuja de activos", destino: m72}
+  73: {tema: "Crisis bancaria", destino: m73}
+  74: {tema: "Crisis cambiaria", destino: m74}
+  75: {tema: "Sudden stop", destino: m75}
+  76: {tema: "Crisis de deuda", destino: m76}
+  77: {tema: "Crisis de balanza de pagos", destino: m77}
+  78: {tema: "Trampa de deuda", destino: m78}
+  79: {tema: "Recesión causada por shock financiero", destino: m79}
+  80: {tema: "Modelo de crisis sistémica", destino: m80}
+  81: {tema: "COVID-19 como shock macroeconómico", destino: m81}
+  82: {tema: "Shock petrolero", destino: m82}
+  83: {tema: "Shock de alimentos", destino: m83}
+  84: {tema: "Devaluación", destino: m84}
+  85: {tema: "Inflación importada", destino: m85}
+  86: {tema: "Aumento de tasas de la FED", destino: m86}
+  87: {tema: "Salida de capitales de un país emergente", destino: m87}
+  88: {tema: "Boom de materias primas", destino: m88}
+  89: {tema: "Caída del precio del cobre", destino: m89}
+  90: {tema: "Shock de productividad", destino: m90}
+  91: {tema: "Aumento masivo del gasto público", destino: m91}
+  92: {tema: "Recesión con inflación", destino: m92}
+  93: {tema: "Estanflación", destino: m93}
+  94: {tema: "Deflación", destino: m94}
+  95: {tema: "Trampa de liquidez", destino: m95}
+  96: {tema: "Crisis de deuda soberana", destino: m96}
+  97: {tema: "Modelo de crecimiento del Perú", destino: m97}
+  98: {tema: "PIB potencial vs. PIB observado del Perú", destino: m98}
+  99: {tema: "Inflación peruana", destino: m99}
+  100: {tema: "Regla de Taylor para el BCRP", destino: m100}
+  101: {tema: "Tasa de referencia del BCRP → inflación", destino: m101}
+  102: {tema: "Tipo de cambio PEN/USD", destino: m102}
+  103: {tema: "Precio del cobre → crecimiento peruano", destino: m103}
+  104: {tema: "Precio del cobre → tipo de cambio", destino: m104}
+  105: {tema: "Términos de intercambio → PIB", destino: m105}
+  106: {tema: "Inversión pública → crecimiento", destino: m106}
+  107: {tema: "Gasto público → multiplicador fiscal", destino: m107}
+  108: {tema: "Deuda pública peruana → sostenibilidad fiscal", destino: m108}
+  109: {tema: "Exportaciones → crecimiento", destino: m109}
+  110: {tema: "Shock externo sobre Perú", destino: m110}
+  111: {tema: "FED → flujo de capitales hacia Perú", destino: m111}
+  112: {tema: "Minería → empleo y crecimiento", destino: m112}
+  113: {tema: "Inflación importada", destino: m113}
+  114: {tema: "Shock climático → inflación y producción", destino: m114}
+  115: {tema: "Modelo macroeconómico simplificado del Perú", destino: m115}
+micro:
+  1: {tema: "Escasez, elección y costo de oportunidad", destino: u01}
+  2: {tema: "Frontera de posibilidades de producción", destino: u01}
+  3: {tema: "Ventaja absoluta y ventaja comparativa", destino: u01}
+  4: {tema: "Especialización e intercambio", destino: u01}
+  5: {tema: "Oferta y demanda", destino: u02}
+  6: {tema: "Equilibrio de mercado", destino: u02}
+  7: {tema: "Excedente del consumidor y productor", destino: u02}
+  8: {tema: "Elasticidad-precio de la demanda", destino: u02}
+  9: {tema: "Elasticidad-ingreso", destino: u07}
+  10: {tema: "Elasticidad cruzada", destino: u07}
+  11: {tema: "Impuestos y subsidios", destino: u02}
+  12: {tema: "Controles de precios", destino: u02}
+  13: {tema: "Aranceles y comercio", destino: u04}
+  14: {tema: "Preferencias y elección", destino: u05}
+  15: {tema: "Utilidad", destino: u05}
+  16: {tema: "Utilidad marginal", destino: u05}
+  17: {tema: "Ley de utilidad marginal decreciente", destino: u05}
+  18: {tema: "Curvas de indiferencia", destino: u05}
+  19: {tema: "Restricción presupuestaria", destino: u05}
+  20: {tema: "Elección óptima del consumidor", destino: u05}
+  21: {tema: "Tasa marginal de sustitución", destino: u05}
+  22: {tema: "Solución mediante optimización", destino: u05}
+  23: {tema: "Efecto ingreso", destino: u06}
+  24: {tema: "Efecto sustitución", destino: u06}
+  25: {tema: "Ecuación de Slutsky", destino: u06}
+  26: {tema: "Demanda individual", destino: u07}
+  27: {tema: "Demanda de mercado", destino: u07}
+  28: {tema: "Bienes normales e inferiores", destino: u07}
+  29: {tema: "Bienes Giffen", destino: u07}
+  30: {tema: "Bienes sustitutos y complementarios", destino: u07}
+  31: {tema: "Preferencias reveladas", destino: u08}
+  32: {tema: "Función de producción", destino: u10}
+  33: {tema: "Producto total, medio y marginal", destino: u10}
+  34: {tema: "Ley de rendimientos decrecientes", destino: u10}
+  35: {tema: "Isocuantas", destino: u11}
+  36: {tema: "Isocostos", destino: u11}
+  37: {tema: "Minimización de costos", destino: u11}
+  38: {tema: "Maximización de beneficios", destino: u13}
+  39: {tema: "Costos fijos y variables", destino: u12}
+  40: {tema: "Costo marginal", destino: u12}
+  41: {tema: "Costo medio", destino: u12}
+  42: {tema: "Economías y deseconomías de escala", destino: u12}
+  43: {tema: "Elasticidad de producción", destino: u10}
+  44: {tema: "Productividad", destino: u10}
+  45: {tema: "Cambio tecnológico", destino: u10}
+  46: {tema: "Competencia perfecta", destino: u13}
+  47: {tema: "Monopolio", destino: u14}
+  48: {tema: "Discriminación de precios", destino: u15}
+  49: {tema: "Competencia monopolística", destino: u16}
+  50: {tema: "Duopolio de Cournot", destino: u17}
+  51: {tema: "Modelo de Bertrand", destino: u18}
+  52: {tema: "Modelo de Stackelberg", destino: u19}
+  53: {tema: "Colusión", destino: u20}
+  54: {tema: "Carteles", destino: u20}
+  55: {tema: "Oligopolios", destino: u17}
+  56: {tema: "Entrada y salida de empresas", destino: u13}
+  57: {tema: "Barreras de entrada", destino: u19}
+  58: {tema: "Regulación de monopolios", destino: u14}
+  59: {tema: "Juego estático", destino: u21}
+  60: {tema: "Estrategias dominantes", destino: u21}
+  61: {tema: "Equilibrio de Nash", destino: u21}
+  62: {tema: "Dilema del prisionero", destino: u21}
+  63: {tema: "Juegos de coordinación", destino: u21}
+  64: {tema: "Juegos de suma cero", destino: u21}
+  65: {tema: "Juegos de negociación", destino: u22}
+  66: {tema: "Juegos repetidos", destino: u20}
+  67: {tema: "Cooperación y castigo", destino: u20}
+  68: {tema: "Juegos secuenciales", destino: u19}
+  69: {tema: "Inducción hacia atrás", destino: u19}
+  70: {tema: "Juegos con información imperfecta", destino: u23}
+  71: {tema: "Equilibrios mixtos", destino: u21}
+  72: {tema: "Aplicaciones a oligopolios", destino: u17}
+  73: {tema: "Información perfecta e imperfecta", motivo: "definición: la diferencia se ve al comparar u24 con su caso de información perfecta"}
+  74: {tema: "Información asimétrica", destino: u24}
+  75: {tema: "Selección adversa", destino: u24}
+  76: {tema: "Riesgo moral", destino: u27}
+  77: {tema: "Problema principal-agente", destino: u27}
+  78: {tema: "Señalización", destino: u25}
+  79: {tema: "Screening", destino: u26}
+  80: {tema: "Mercado de 'limones'", destino: u24}
+  81: {tema: "Contratos e incentivos", destino: u27}
+  82: {tema: "Elección bajo incertidumbre", destino: u28}
+  83: {tema: "Valor esperado", destino: u28}
+  84: {tema: "Utilidad esperada", destino: u28}
+  85: {tema: "Aversión al riesgo", destino: u28}
+  86: {tema: "Neutralidad frente al riesgo", destino: u28}
+  87: {tema: "Propensión al riesgo", destino: u28}
+  88: {tema: "Seguros", destino: u29}
+  89: {tema: "Loterías", destino: u28}
+  90: {tema: "Prima de riesgo", destino: u28}
+  91: {tema: "Teoría de la utilidad esperada", destino: u28}
+  92: {tema: "Economía de intercambio", destino: u30}
+  93: {tema: "Caja de Edgeworth", destino: u30}
+  94: {tema: "Equilibrio walrasiano", destino: u30}
+  95: {tema: "Ley de Walras", destino: u30}
+  96: {tema: "Equilibrio competitivo", destino: u30}
+  97: {tema: "Eficiencia de Pareto", destino: u30}
+  98: {tema: "Primer teorema del bienestar", destino: u30}
+  99: {tema: "Segundo teorema del bienestar", destino: u30}
+  100: {tema: "Fallas del mercado", destino: u32}
+  101: {tema: "Óptimo de Pareto", destino: u30}
+  102: {tema: "Frontera de posibilidades de utilidad", destino: u31}
+  103: {tema: "Funciones de bienestar social", destino: u31}
+  104: {tema: "Externalidades", destino: u32}
+  105: {tema: "Bienes públicos", destino: u33}
+  106: {tema: "Problema del free rider", destino: u33}
+  107: {tema: "Tragedia de los comunes", destino: u34}
+  108: {tema: "Impuestos pigouvianos", destino: u32}
+  109: {tema: "Coase", destino: u32}
+  110: {tema: "Análisis costo-beneficio", destino: mate/x14}
+  111: {tema: "Diseño de mecanismos", destino: u36}
+  112: {tema: "Teorema de revelación", destino: u36}
+  113: {tema: "Subastas", destino: u36}
+  114: {tema: "Subasta inglesa", destino: u36}
+  115: {tema: "Subasta holandesa", destino: u36}
+  116: {tema: "Subasta de primer precio", destino: u36}
+  117: {tema: "Subasta de segundo precio", destino: u36}
+  118: {tema: "Teorema de Myerson", destino: u36}
+  119: {tema: "Diseño de mercados", destino: u37}
+  120: {tema: "Oferta de trabajo", destino: u39}
+  121: {tema: "Demanda de trabajo", destino: u39}
+  122: {tema: "Equilibrio laboral", destino: u39}
+  123: {tema: "Capital humano", destino: u42}
+  124: {tema: "Salarios", destino: u39}
+  125: {tema: "Salario mínimo", destino: u40}
+  126: {tema: "Monopsonio", destino: u40}
+  127: {tema: "Discriminación laboral", destino: u51}
+  128: {tema: "Búsqueda y emparejamiento laboral", destino: u41}
+  129: {tema: "Racionalidad limitada", destino: u45}
+  130: {tema: "Heurísticas", motivo: "la biblioteca no trae un modelo de las heurísticas en general; u43 simula los sesgos que la teoría prospectiva formaliza"}
+  131: {tema: "Sesgos cognitivos", destino: u43}
+  132: {tema: "Prospect Theory", destino: u43}
+  133: {tema: "Aversión a las pérdidas", destino: u43}
+  134: {tema: "Efecto dotación", destino: u43}
+  135: {tema: "Preferencias sociales", destino: u44}
+  136: {tema: "Cooperación", destino: u44}
+  137: {tema: "Experimentos económicos", motivo: "es un método, no un modelo: u43 y u44 replican experimentos"}
+  138: {tema: "Economía experimental", motivo: "es un campo, no un modelo"}
+estadistica:
+  1: {tema: "Qué es la estadística", motivo: "definición del campo"}
+  2: {tema: "Población y muestra", destino: e02}
+  3: {tema: "Variables y observaciones", motivo: "definición"}
+  4: {tema: "Tipos de variables", motivo: "clasificación"}
+  5: {tema: "Escalas de medición", motivo: "clasificación"}
+  6: {tema: "Datos discretos y continuos", motivo: "clasificación"}
+  7: {tema: "Datos cualitativos y cuantitativos", motivo: "clasificación"}
+  8: {tema: "Organización de datos", destino: e14}
+  9: {tema: "Tablas de frecuencia", destino: e14}
+  10: {tema: "Frecuencias absolutas y relativas", destino: e14}
+  11: {tema: "Distribuciones acumuladas", destino: e14}
+  12: {tema: "Histogramas", destino: e14}
+  13: {tema: "Polígonos de frecuencia", destino: e14}
+  14: {tema: "Gráficos de barras", motivo: "un tipo de gráfico, no una relación que predecir"}
+  15: {tema: "Diagramas de caja", destino: e33}
+  16: {tema: "Diagramas de dispersión", destino: e125}
+  17: {tema: "Media aritmética", destino: e17}
+  18: {tema: "Mediana", destino: e18}
+  19: {tema: "Moda", destino: e19}
+  20: {tema: "Media ponderada", destino: e20}
+  21: {tema: "Media geométrica", destino: e21}
+  22: {tema: "Media armónica", destino: e22}
+  23: {tema: "Cuartiles", destino: e23}
+  24: {tema: "Percentiles", destino: e24}
+  25: {tema: "Deciles", destino: e25}
+  26: {tema: "Rango", destino: e26}
+  27: {tema: "Varianza", destino: e27}
+  28: {tema: "Desviación estándar", destino: e28}
+  29: {tema: "Coeficiente de variación", destino: e29}
+  30: {tema: "Asimetría", destino: e30}
+  31: {tema: "Curtosis", destino: e31}
+  32: {tema: "Medidas robustas", destino: e32}
+  33: {tema: "Detección de valores atípicos", destino: e33}
+  34: {tema: "Experimentos aleatorios", destino: e34}
+  35: {tema: "Espacio muestral", destino: e35}
+  36: {tema: "Eventos", destino: e36}
+  37: {tema: "Probabilidad clásica", destino: e37}
+  38: {tema: "Probabilidad frecuentista", destino: e38}
+  39: {tema: "Probabilidad condicional", destino: e39}
+  40: {tema: "Regla de Bayes", destino: e39}
+  41: {tema: "Independencia", destino: e39}
+  42: {tema: "Variables aleatorias", destino: e45}
+  43: {tema: "Esperanza matemática", destino: e45}
+  44: {tema: "Varianza de una variable aleatoria", destino: e45}
+  45: {tema: "Momentos", destino: e45}
+  46: {tema: "Función de masa", destino: e45}
+  47: {tema: "Función de densidad", destino: e45}
+  48: {tema: "Función de distribución acumulada", destino: e45}
+  49: {tema: "Bernoulli", destino: e50}
+  50: {tema: "Binomial", destino: e50}
+  51: {tema: "Geométrica", destino: e50}
+  52: {tema: "Binomial negativa", destino: e50}
+  53: {tema: "Poisson", destino: e50}
+  54: {tema: "Uniforme", destino: e45}
+  55: {tema: "Exponencial", destino: e55}
+  56: {tema: "Gamma", destino: e55}
+  57: {tema: "Beta", destino: e55}
+  58: {tema: "Normal", destino: e58}
+  59: {tema: "Lognormal", destino: e58}
+  60: {tema: "Weibull", destino: e55}
+  61: {tema: "Chi-cuadrado", destino: e61}
+  62: {tema: "t de Student", destino: e61}
+  63: {tema: "F de Fisher-Snedecor", destino: e61}
+  64: {tema: "Ley de los grandes números", destino: e64}
+  65: {tema: "Ley débil de los grandes números", destino: e64}
+  66: {tema: "Ley fuerte de los grandes números", destino: e64}
+  67: {tema: "Teorema central del límite", destino: e67}
+  68: {tema: "Ley de los promedios", destino: e64}
+  69: {tema: "Convergencia en probabilidad", destino: e64}
+  70: {tema: "Convergencia en distribución", destino: e64}
+  71: {tema: "Convergencia casi segura", destino: e64}
+  72: {tema: "Muestreo aleatorio simple", destino: e75}
+  73: {tema: "Muestreo sistemático", destino: e75}
+  74: {tema: "Muestreo estratificado", destino: e75}
+  75: {tema: "Muestreo por conglomerados", destino: e75}
+  76: {tema: "Muestreo multietápico", destino: e75}
+  77: {tema: "Tamaño de muestra", destino: e80}
+  78: {tema: "Error muestral", destino: e80}
+  79: {tema: "Sesgo de selección", destino: e79}
+  80: {tema: "No respuesta", destino: e79}
+  81: {tema: "Representatividad", destino: e02}
+  82: {tema: "Parámetros y estadísticos", destino: e86}
+  83: {tema: "Estimadores", destino: e86}
+  84: {tema: "Propiedades de los estimadores", destino: e86}
+  85: {tema: "Insesgadez", destino: e86}
+  86: {tema: "Consistencia", destino: e86}
+  87: {tema: "Eficiencia", destino: e86}
+  88: {tema: "Suficiencia", destino: e86}
+  89: {tema: "Error estándar", destino: e80}
+  90: {tema: "Distribución muestral", destino: e67}
+  91: {tema: "Estimación puntual", destino: e86}
+  92: {tema: "Intervalos de confianza", destino: e91}
+  93: {tema: "Intervalo para la media", destino: e91}
+  94: {tema: "Intervalo para proporciones", destino: e91}
+  95: {tema: "Intervalo para varianzas", destino: e91}
+  96: {tema: "Intervalos para diferencias de medias", destino: e91}
+  97: {tema: "Hipótesis nula", destino: e99}
+  98: {tema: "Hipótesis alternativa", destino: e99}
+  99: {tema: "Error tipo I", destino: e99}
+  100: {tema: "Error tipo II", destino: e99}
+  101: {tema: "Nivel de significancia", destino: e99}
+  102: {tema: "Potencia estadística", destino: e99}
+  103: {tema: "Valor-p", destino: e99}
+  104: {tema: "Prueba unilateral", destino: e99}
+  105: {tema: "Prueba bilateral", destino: e99}
+  106: {tema: "Prueba Z", destino: e99}
+  107: {tema: "Prueba t", destino: e99}
+  108: {tema: "Prueba de una media", destino: e99}
+  109: {tema: "Diferencia de medias", destino: e109}
+  110: {tema: "Datos pareados", destino: e109}
+  111: {tema: "Prueba de proporciones", destino: e99}
+  112: {tema: "Prueba de varianza", destino: e61}
+  113: {tema: "Chi-cuadrado", destino: e113}
+  114: {tema: "Independencia", destino: e113}
+  115: {tema: "Bondad de ajuste", destino: e113}
+  116: {tema: "Mann-Whitney", destino: e117}
+  117: {tema: "Wilcoxon", destino: e117}
+  118: {tema: "Kruskal-Wallis", destino: e117}
+  119: {tema: "Friedman", destino: e117}
+  120: {tema: "Kolmogorov-Smirnov", destino: e121}
+  121: {tema: "Anderson-Darling", destino: e121}
+  122: {tema: "Shapiro-Wilk", destino: e121}
+  123: {tema: "Covarianza", destino: e125}
+  124: {tema: "Correlación de Pearson", destino: e125}
+  125: {tema: "Spearman", destino: e125}
+  126: {tema: "Kendall", destino: e125}
+  127: {tema: "Correlación parcial", destino: econometria/r02}
+  128: {tema: "Matrices de correlación", destino: e125}
+  129: {tema: "Correlación espuria", destino: e125}
+  130: {tema: "Causalidad vs. correlación", destino: e217}
+  131: {tema: "Regresión lineal simple", destino: econometria/r01}
+  132: {tema: "Mínimos cuadrados ordinarios", destino: econometria/r01}
+  133: {tema: "Regresión múltiple", destino: econometria/r02}
+  134: {tema: "Interpretación de coeficientes", destino: econometria/r02}
+  135: {tema: "R^2", destino: econometria/r01}
+  136: {tema: "R^2 ajustado", destino: econometria/r09}
+  137: {tema: "Predicción", destino: e137}
+  138: {tema: "Intervalos de confianza", destino: e137}
+  139: {tema: "Intervalos de predicción", destino: e137}
+  140: {tema: "Variables dummy", destino: econometria/r11}
+  141: {tema: "Interacciones", destino: econometria/r11}
+  142: {tema: "Transformaciones", destino: econometria/r08}
+  143: {tema: "Polinomios", destino: econometria/r08}
+  144: {tema: "Normalidad de residuos", destino: e121}
+  145: {tema: "Heterocedasticidad", destino: econometria/r12}
+  146: {tema: "Autocorrelación", destino: econometria/r14}
+  147: {tema: "Multicolinealidad", destino: econometria/r10}
+  148: {tema: "Valores atípicos", destino: e150}
+  149: {tema: "Observaciones influyentes", destino: e150}
+  150: {tema: "Leverage", destino: e150}
+  151: {tema: "Distancia de Cook", destino: e150}
+  152: {tema: "Especificación incorrecta", destino: econometria/r08}
+  153: {tema: "Función de verosimilitud", destino: e153}
+  154: {tema: "Log-verosimilitud", destino: e153}
+  155: {tema: "Estimación por máxima verosimilitud", destino: e153}
+  156: {tema: "Score", destino: e153}
+  157: {tema: "Información de Fisher", destino: e153}
+  158: {tema: "Hessiano", destino: e153}
+  159: {tema: "Propiedades asintóticas del MLE", destino: e153}
+  160: {tema: "Razón de verosimilitudes", destino: econometria/r19}
+  161: {tema: "Probabilidad frecuentista vs. bayesiana", destino: e163}
+  162: {tema: "Priori", destino: e163}
+  163: {tema: "Verosimilitud", destino: e163}
+  164: {tema: "Posteriori", destino: e163}
+  165: {tema: "Teorema de Bayes", destino: e163}
+  166: {tema: "Distribuciones conjugadas", destino: e163}
+  167: {tema: "Inferencia bayesiana", destino: e163}
+  168: {tema: "Intervalos creíbles", destino: e163}
+  169: {tema: "Bayes empírico", destino: e163}
+  170: {tema: "MCMC", destino: e170}
+  171: {tema: "Metropolis-Hastings", destino: e170}
+  172: {tema: "Gibbs Sampling", destino: e170}
+  173: {tema: "Bootstrap paramétrico", destino: e174}
+  174: {tema: "Bootstrap no paramétrico", destino: e174}
+  175: {tema: "Jackknife", destino: e174}
+  176: {tema: "Monte Carlo", destino: mate/x25}
+  177: {tema: "Permutaciones", destino: e179}
+  178: {tema: "Randomization tests", destino: e179}
+  179: {tema: "Simulación de distribuciones muestrales", destino: e67}
+  180: {tema: "Métodos de remuestreo", destino: e174}
+  181: {tema: "Distribución normal multivariante", destino: e182}
+  182: {tema: "Covarianza multivariante", destino: e182}
+  183: {tema: "PCA", destino: e183}
+  184: {tema: "Análisis factorial", destino: e184}
+  185: {tema: "Clustering", destino: e186}
+  186: {tema: "K-means", destino: e186}
+  187: {tema: "Clustering jerárquico", destino: e186}
+  188: {tema: "Distancia de Mahalanobis", destino: e182}
+  189: {tema: "Análisis discriminante", destino: e189}
+  190: {tema: "MANOVA", destino: e112}
+  191: {tema: "Correspondencias", destino: e185}
+  192: {tema: "Análisis de conglomerados", destino: e186}
+  193: {tema: "Componentes de una serie temporal", destino: e193}
+  194: {tema: "Tendencia", destino: e193}
+  195: {tema: "Estacionalidad", destino: e193}
+  196: {tema: "Ciclos", destino: e193}
+  197: {tema: "Ruido", destino: e193}
+  198: {tema: "Media móvil", destino: e193}
+  199: {tema: "Suavizamiento exponencial", destino: e193}
+  200: {tema: "AR", destino: e199}
+  201: {tema: "MA", destino: e199}
+  202: {tema: "ARMA", destino: e199}
+  203: {tema: "ARIMA", destino: e202}
+  204: {tema: "SARIMA", destino: e202}
+  205: {tema: "VAR", destino: econometria/r28}
+  206: {tema: "Cointegración", destino: econometria/r27}
+  207: {tema: "Pronóstico", destino: econometria/r31}
+  208: {tema: "Autocorrelación espacial", destino: e209}
+  209: {tema: "Moran's I", destino: e209}
+  210: {tema: "Geary's C", destino: e211}
+  211: {tema: "LISA", destino: e209}
+  212: {tema: "Modelos espaciales", destino: econometria/r32}
+  213: {tema: "Dependencia espacial", destino: e209}
+  214: {tema: "Correlación vs causalidad", destino: e217}
+  215: {tema: "Experimentos aleatorizados", destino: econometria/r33}
+  216: {tema: "Contrafactuales", destino: econometria/r33}
+  217: {tema: "DAGs", destino: e217}
+  218: {tema: "Variables de confusión", destino: e217}
+  219: {tema: "Matching", destino: econometria/r34}
+  220: {tema: "Propensity Score", destino: econometria/r34}
+  221: {tema: "Diferencias en diferencias", destino: econometria/r35}
+  222: {tema: "Variables instrumentales", destino: econometria/r16}
+  223: {tema: "Regression Discontinuity", destino: econometria/r36}
+  224: {tema: "Synthetic Control", destino: econometria/r37}
+  225: {tema: "Simulación Monte Carlo", destino: mate/x25}
+  226: {tema: "Optimización numérica", destino: mate/x24}
+  227: {tema: "Regularización", destino: e229}
+  228: {tema: "Ridge", destino: e229}
+  229: {tema: "Lasso", destino: e229}
+  230: {tema: "Elastic Net", destino: e229}
+  231: {tema: "Árboles de decisión", destino: e233}
+  232: {tema: "Random Forest", destino: e233}
+  233: {tema: "Boosting", destino: e235}
+  234: {tema: "Validación cruzada", destino: e226}
+  235: {tema: "Bootstrap", destino: e174}
+  236: {tema: "Evaluación predictiva", destino: e237}
+  237: {tema: "Sesgo-varianza", destino: e226}
+  238: {tema: "Overfitting", destino: e226}
+  239: {tema: "Underfitting", destino: e226}
+econometria:
+  1: {tema: "¿Qué es la econometría?", motivo: "historia o concepto: va en el contexto de las fichas, no es un simulador"}
+  2: {tema: "Economía + matemática + estadística", motivo: "historia o concepto: va en el contexto de las fichas, no es un simulador"}
+  3: {tema: "Evolución histórica de la econometría", motivo: "historia o concepto: va en el contexto de las fichas, no es un simulador"}
+  4: {tema: "Tinbergen y los primeros modelos macroeconométricos", motivo: "historia o concepto: va en el contexto de las fichas, no es un simulador"}
+  5: {tema: "Frisch y la formalización de la econometría", motivo: "historia o concepto: va en el contexto de las fichas, no es un simulador"}
+  6: {tema: "Teoría económica vs. evidencia empírica", motivo: "historia o concepto: va en el contexto de las fichas, no es un simulador"}
+  7: {tema: "Modelo económico", motivo: "historia o concepto: va en el contexto de las fichas, no es un simulador"}
+  8: {tema: "Modelo matemático", motivo: "historia o concepto: va en el contexto de las fichas, no es un simulador"}
+  9: {tema: "Modelo estadístico", motivo: "historia o concepto: va en el contexto de las fichas, no es un simulador"}
+  10: {tema: "Modelo econométrico", motivo: "historia o concepto: va en el contexto de las fichas, no es un simulador"}
+  11: {tema: "Variables endógenas y exógenas", destino: r15}
+  12: {tema: "Parámetros y estimadores", destino: r03}
+  13: {tema: "Error aleatorio", destino: r01}
+  14: {tema: "Identificación", destino: r15}
+  15: {tema: "Regresión lineal simple", destino: r01}
+  16: {tema: "Interpretación económica de β₁", destino: r01}
+  17: {tema: "Regresión poblacional", destino: r01}
+  18: {tema: "Regresión muestral", destino: r01}
+  19: {tema: "Función de regresión poblacional", destino: r01}
+  20: {tema: "Función de regresión muestral", destino: r01}
+  21: {tema: "Método de Mínimos Cuadrados Ordinarios", destino: r01}
+  22: {tema: "Derivación matemática de MCO", destino: r01}
+  23: {tema: "Forma matricial", destino: r01}
+  24: {tema: "Solución MCO", destino: r01}
+  25: {tema: "Interpretación geométrica de MCO", destino: r01}
+  26: {tema: "Proyección ortogonal", destino: r01}
+  27: {tema: "Espacio columna de X", destino: r01}
+  28: {tema: "Residuos", destino: r01}
+  29: {tema: "Valores ajustados", destino: r01}
+  30: {tema: "Linealidad", destino: r08}
+  31: {tema: "Muestreo aleatorio", destino: r03}
+  32: {tema: "Ausencia de colinealidad perfecta", destino: r10}
+  33: {tema: "Media condicional cero", destino: r06}
+  34: {tema: "Homocedasticidad", destino: r12}
+  35: {tema: "No autocorrelación", destino: r14}
+  36: {tema: "Normalidad", destino: r04}
+  37: {tema: "Teorema de Gauss-Markov", destino: r03}
+  38: {tema: "BLUE", destino: r03}
+  39: {tema: "Insesgadez", destino: r03}
+  40: {tema: "Consistencia", destino: r04}
+  41: {tema: "Eficiencia", destino: r03}
+  42: {tema: "Varianza del estimador", destino: r03}
+  43: {tema: "Error estándar", destino: r03}
+  44: {tema: "Distribución de β̂", destino: r05}
+  45: {tema: "Teorema central del límite", destino: r04}
+  46: {tema: "Inferencia asintótica", destino: r04}
+  47: {tema: "Intervalos de confianza", destino: r05}
+  48: {tema: "Pruebas de hipótesis", destino: r05}
+  49: {tema: "Prueba t", destino: r05}
+  50: {tema: "Prueba F", destino: r05}
+  51: {tema: "Pruebas de restricciones lineales", destino: r05}
+  52: {tema: "Pruebas de significancia individual", destino: r05}
+  53: {tema: "Significancia conjunta", destino: r05}
+  54: {tema: "Valor-p", destino: r05}
+  55: {tema: "Potencia estadística", destino: r05}
+  56: {tema: "Modelo multivariado", destino: r02}
+  57: {tema: "Interpretación ceteris paribus", destino: r02}
+  58: {tema: "Variables de control", destino: r06}
+  59: {tema: "Variables dummy", destino: r11}
+  60: {tema: "Variables categóricas", destino: r11}
+  61: {tema: "Interacciones", destino: r11}
+  62: {tema: "Efectos no lineales", destino: r08}
+  63: {tema: "Polinomios", destino: r08}
+  64: {tema: "Logaritmos", destino: r08}
+  65: {tema: "Elasticidades", destino: r08}
+  66: {tema: "Modelos log-log", destino: r08}
+  67: {tema: "Modelos log-level", destino: r08}
+  68: {tema: "Modelos level-log", destino: r08}
+  69: {tema: "Variables omitidas", destino: r06}
+  70: {tema: "Forma funcional incorrecta", destino: r08}
+  71: {tema: "Variables irrelevantes", destino: r09}
+  72: {tema: "Sobreajuste", destino: r09}
+  73: {tema: "Subajuste", destino: r09}
+  74: {tema: "Error de medición", destino: r07}
+  75: {tema: "Sesgo de especificación", destino: r06}
+  76: {tema: "Prueba RESET", destino: r08}
+  77: {tema: "Comparación de modelos", destino: r09}
+  78: {tema: "Criterios AIC/BIC", destino: r09}
+  79: {tema: "Multicolinealidad perfecta", destino: r10}
+  80: {tema: "Multicolinealidad imperfecta", destino: r10}
+  81: {tema: "Consecuencias", destino: r10}
+  82: {tema: "VIF", destino: r10}
+  83: {tema: "Condición numérica", destino: r10}
+  84: {tema: "Diagnóstico", destino: r10}
+  85: {tema: "Soluciones", destino: r10}
+  86: {tema: "Concepto", destino: r12}
+  87: {tema: "Consecuencias para MCO", destino: r12}
+  88: {tema: "Breusch-Pagan", destino: r12}
+  89: {tema: "White", destino: r12}
+  90: {tema: "Goldfeld-Quandt", destino: r12}
+  91: {tema: "Errores estándar robustos", destino: r12}
+  92: {tema: "GLS", destino: r13}
+  93: {tema: "WLS", destino: r13}
+  94: {tema: "FGLS", destino: r13}
+  95: {tema: "Concepto", destino: r14}
+  96: {tema: "AR(1)", destino: r14}
+  97: {tema: "MA(1)", destino: r14}
+  98: {tema: "ARMA", destino: r14}
+  99: {tema: "Durbin-Watson", destino: r14}
+  100: {tema: "Breusch-Godfrey", destino: r14}
+  101: {tema: "Consecuencias", destino: r14}
+  102: {tema: "Errores estándar HAC", destino: r14}
+  103: {tema: "Newey-West", destino: r14}
+  104: {tema: "GLS", destino: r14}
+  105: {tema: "Cochrane-Orcutt", destino: r14}
+  106: {tema: "Exogeneidad", destino: r15}
+  107: {tema: "Endogeneidad", destino: r15}
+  108: {tema: "Variables omitidas", destino: r06}
+  109: {tema: "Causalidad inversa", destino: r15}
+  110: {tema: "Error de medición", destino: r07}
+  111: {tema: "Simultaneidad", destino: r15}
+  112: {tema: "Consecuencias para MCO", destino: r15}
+  113: {tema: "Sesgo y inconsistencia", destino: r15}
+  114: {tema: "Instrumentos", destino: r16}
+  115: {tema: "Relevancia", destino: r16}
+  116: {tema: "Exogeneidad", destino: r16}
+  117: {tema: "Exclusión", destino: r16}
+  118: {tema: "IV", destino: r16}
+  119: {tema: "2SLS", destino: r16}
+  120: {tema: "Weak instruments", destino: r17}
+  121: {tema: "Hausman", destino: r16}
+  122: {tema: "Durbin-Wu-Hausman", destino: r16}
+  123: {tema: "LATE", destino: r16}
+  124: {tema: "Interpretación causal", destino: r16}
+  125: {tema: "Instrumentos débiles", destino: r17}
+  126: {tema: "Anderson-Rubin", destino: r17}
+  127: {tema: "LIML", destino: r17}
+  128: {tema: "GMM", destino: r18}
+  129: {tema: "Momentos", destino: r18}
+  130: {tema: "Condiciones ortogonales", destino: r18}
+  131: {tema: "Sobreidentificación", destino: r18}
+  132: {tema: "Sargan", destino: r18}
+  133: {tema: "Hansen J", destino: r18}
+  134: {tema: "Verosimilitud", destino: r19}
+  135: {tema: "Log-verosimilitud", destino: r19}
+  136: {tema: "Score", destino: r19}
+  137: {tema: "Hessiano", destino: r19}
+  138: {tema: "Información de Fisher", destino: r19}
+  139: {tema: "MLE", destino: r19}
+  140: {tema: "Wald", destino: r19}
+  141: {tema: "Likelihood Ratio", destino: r19}
+  142: {tema: "Lagrange Multiplier", destino: r19}
+  143: {tema: "Modelo de probabilidad lineal", destino: r20}
+  144: {tema: "Logit", destino: r20}
+  145: {tema: "Probit", destino: r20}
+  146: {tema: "Odds ratio", destino: r20}
+  147: {tema: "Efectos marginales", destino: r20}
+  148: {tema: "Tobit", destino: r21}
+  149: {tema: "Censura", destino: r21}
+  150: {tema: "Truncamiento", destino: r21}
+  151: {tema: "Heckman", destino: r22}
+  152: {tema: "Selección muestral", destino: r22}
+  153: {tema: "Datos pooled", destino: r23}
+  154: {tema: "Panel balanceado", destino: r23}
+  155: {tema: "Panel no balanceado", destino: r23}
+  156: {tema: "Efectos fijos", destino: r23}
+  157: {tema: "Efectos aleatorios", destino: r23}
+  158: {tema: "Between estimator", destino: r23}
+  159: {tema: "Within estimator", destino: r23}
+  160: {tema: "Hausman", destino: r23}
+  161: {tema: "Clustered SE", destino: r24}
+  162: {tema: "Panel dinámico", destino: r25}
+  163: {tema: "Arellano-Bond", destino: r25}
+  164: {tema: "GMM para panel", destino: r25}
+  165: {tema: "Procesos estocásticos", destino: r26}
+  166: {tema: "Estacionariedad", destino: r26}
+  167: {tema: "Ruido blanco", destino: r26}
+  168: {tema: "Random walk", destino: r26}
+  169: {tema: "Tendencias", destino: r26}
+  170: {tema: "AR", destino: estadistica/e199}
+  171: {tema: "MA", destino: estadistica/e199}
+  172: {tema: "ARMA", destino: estadistica/e199}
+  173: {tema: "ARIMA", destino: estadistica/e202}
+  174: {tema: "SARIMA", destino: estadistica/e202}
+  175: {tema: "ADF", destino: r26}
+  176: {tema: "Phillips-Perron", destino: r26}
+  177: {tema: "KPSS", destino: r26}
+  178: {tema: "Cointegración", destino: r27}
+  179: {tema: "Engle-Granger", destino: r27}
+  180: {tema: "Johansen", destino: r27}
+  181: {tema: "ECM", destino: r27}
+  182: {tema: "VECM", destino: r27}
+  183: {tema: "VAR", destino: r28}
+  184: {tema: "SVAR", destino: r28}
+  185: {tema: "Causalidad de Granger", destino: r28}
+  186: {tema: "Raíces unitarias", destino: r26}
+  187: {tema: "Rupturas estructurales", destino: r29}
+  188: {tema: "Zivot-Andrews", destino: r29}
+  189: {tema: "Bai-Perron", destino: r29}
+  190: {tema: "Heterocedasticidad condicional", destino: r30}
+  191: {tema: "ARCH", destino: r30}
+  192: {tema: "GARCH", destino: r30}
+  193: {tema: "EGARCH", destino: r30}
+  194: {tema: "TGARCH", destino: r30}
+  195: {tema: "Volatilidad", destino: r30}
+  196: {tema: "Pronóstico", destino: r31}
+  197: {tema: "Forecast evaluation", destino: r31}
+  198: {tema: "Dependencia espacial", destino: r32}
+  199: {tema: "Autocorrelación espacial", destino: estadistica/e209}
+  200: {tema: "Moran's I", destino: estadistica/e209}
+  201: {tema: "SAR", destino: r32}
+  202: {tema: "SEM", destino: r32}
+  203: {tema: "SDM", destino: r32}
+  204: {tema: "Spatial Durbin", destino: r32}
+  205: {tema: "Spillovers", destino: r32}
+  206: {tema: "Efectos directos e indirectos", destino: r32}
+  207: {tema: "Contrafactual", destino: r33}
+  208: {tema: "Resultados potenciales", destino: r33}
+  209: {tema: "Rubin Causal Model", destino: r33}
+  210: {tema: "DAGs", destino: estadistica/e217}
+  211: {tema: "Tratamiento y control", destino: r33}
+  212: {tema: "ATT", destino: r33}
+  213: {tema: "ATE", destino: r33}
+  214: {tema: "ATU", destino: r33}
+  215: {tema: "Propensity Score", destino: r34}
+  216: {tema: "Matching", destino: r34}
+  217: {tema: "Inverse Probability Weighting", destino: r34}
+  218: {tema: "Doubly Robust Estimation", destino: r34}
+  219: {tema: "Diferencias en diferencias", destino: r35}
+  220: {tema: "Parallel trends", destino: r35}
+  221: {tema: "Event studies", destino: r35}
+  222: {tema: "Triple differences", destino: r35}
+  223: {tema: "Regression Discontinuity", destino: r36}
+  224: {tema: "Sharp RD", destino: r36}
+  225: {tema: "Fuzzy RD", destino: r36}
+  226: {tema: "Variables instrumentales", destino: r16}
+  227: {tema: "Synthetic Control", destino: r37}
+  228: {tema: "Predicción vs. causalidad", destino: r38}
+  229: {tema: "Regularización", destino: estadistica/e229}
+  230: {tema: "Ridge", destino: estadistica/e229}
+  231: {tema: "Lasso", destino: estadistica/e229}
+  232: {tema: "Elastic Net", destino: estadistica/e229}
+  233: {tema: "Random Forest", destino: estadistica/e233}
+  234: {tema: "Boosting", destino: estadistica/e235}
+  235: {tema: "Causal Forest", destino: r38}
+  236: {tema: "Double Machine Learning", destino: r38}
+  237: {tema: "Cross-fitting", destino: r38}
+  238: {tema: "Heterogeneous Treatment Effects", destino: r38}
+  239: {tema: "Modelos bayesianos", destino: r39}
+  240: {tema: "Priori económica", destino: r39}
+  241: {tema: "Posteriori", destino: r39}
+  242: {tema: "MCMC", destino: estadistica/e170}
+  243: {tema: "Bayesian VAR", destino: r40}
+  244: {tema: "Bayesian regression", destino: r39}
+  245: {tema: "Bayesian panel models", motivo: "falta obra con un panel jerárquico y sus ecuaciones; r40 cubre el VAR"}
+  246: {tema: "PIB", destino: macro/m97}
+  247: {tema: "Inflación", destino: macro/m99}
+  248: {tema: "Desempleo", destino: r41}
+  249: {tema: "Pobreza", motivo: "falta obra: la biblioteca no trae para el Perú un ejercicio econométrico con sus datos que se pueda replicar; el de Okun en Lima es r41"}
+  250: {tema: "Educación", motivo: "falta obra: la biblioteca no trae para el Perú un ejercicio econométrico con sus datos que se pueda replicar; el de Okun en Lima es r41"}
+  251: {tema: "Inversión pública", destino: macro/m106}
+  252: {tema: "Empleo", motivo: "falta obra: la biblioteca no trae para el Perú un ejercicio econométrico con sus datos que se pueda replicar; el de Okun en Lima es r41"}
+  253: {tema: "Productividad", motivo: "falta obra: la biblioteca no trae para el Perú un ejercicio econométrico con sus datos que se pueda replicar; el de Okun en Lima es r41"}
+  254: {tema: "Tipo de cambio", destino: macro/m102}
+  255: {tema: "Tasas de interés", destino: macro/m101}
+  256: {tema: "Exportaciones", destino: macro/m109}
+  257: {tema: "Importaciones", motivo: "falta obra: la biblioteca no trae para el Perú un ejercicio econométrico con sus datos que se pueda replicar; el de Okun en Lima es r41"}
+  258: {tema: "Minería", destino: macro/m112}
+  259: {tema: "Agricultura", motivo: "falta obra: la biblioteca no trae para el Perú un ejercicio econométrico con sus datos que se pueda replicar; el de Okun en Lima es r41"}
+  260: {tema: "Gasto público", destino: macro/m107}
+  261: {tema: "Deuda pública", destino: macro/m108}
+  262: {tema: "Desigualdad", motivo: "falta obra: la biblioteca no trae para el Perú un ejercicio econométrico con sus datos que se pueda replicar; el de Okun en Lima es r41"}
+  263: {tema: "Desarrollo regional", motivo: "falta obra: la biblioteca no trae para el Perú un ejercicio econométrico con sus datos que se pueda replicar; el de Okun en Lima es r41"}
+mate:
+  1: {tema: "Números reales", motivo: "álgebra elemental: es ejercicio, no un modelo con algo que predecir"}
+  2: {tema: "Intervalos", motivo: "álgebra elemental: es ejercicio, no un modelo con algo que predecir"}
+  3: {tema: "Valor absoluto", motivo: "álgebra elemental: es ejercicio, no un modelo con algo que predecir"}
+  4: {tema: "Potencias", motivo: "álgebra elemental: es ejercicio, no un modelo con algo que predecir"}
+  5: {tema: "Radicales", motivo: "álgebra elemental: es ejercicio, no un modelo con algo que predecir"}
+  6: {tema: "Logaritmos", destino: x20}
+  7: {tema: "Exponenciales", destino: x20}
+  8: {tema: "Razones y proporciones", motivo: "álgebra elemental: es ejercicio, no un modelo con algo que predecir"}
+  9: {tema: "Porcentajes", motivo: "álgebra elemental: es ejercicio, no un modelo con algo que predecir"}
+  10: {tema: "Tasas de crecimiento", destino: estadistica/e242}
+  11: {tema: "Tasas de variación", destino: estadistica/e242}
+  12: {tema: "Notación matemática", motivo: "álgebra elemental: es ejercicio, no un modelo con algo que predecir"}
+  13: {tema: "Sumatorias", motivo: "álgebra elemental: es ejercicio, no un modelo con algo que predecir"}
+  14: {tema: "Productorias", motivo: "álgebra elemental: es ejercicio, no un modelo con algo que predecir"}
+  15: {tema: "Manipulación algebraica", motivo: "álgebra elemental: es ejercicio, no un modelo con algo que predecir"}
+  16: {tema: "Ecuaciones", motivo: "álgebra elemental: es ejercicio, no un modelo con algo que predecir"}
+  17: {tema: "Inecuaciones", motivo: "álgebra elemental: es ejercicio, no un modelo con algo que predecir"}
+  18: {tema: "Sistemas de ecuaciones", destino: x08}
+  19: {tema: "Concepto de función", destino: x20}
+  20: {tema: "Dominio y rango", destino: x20}
+  21: {tema: "Funciones lineales", destino: x20}
+  22: {tema: "Funciones cuadráticas", destino: x20}
+  23: {tema: "Polinómicas", destino: x26}
+  24: {tema: "Racionales", destino: x20}
+  25: {tema: "Exponenciales", destino: x20}
+  26: {tema: "Logarítmicas", destino: x20}
+  27: {tema: "Funciones por partes", destino: x26}
+  28: {tema: "Funciones inversas", destino: x20}
+  29: {tema: "Composición de funciones", destino: x20}
+  30: {tema: "Función de demanda", destino: micro/u02}
+  31: {tema: "Función de oferta", destino: micro/u02}
+  32: {tema: "Función de costos", destino: micro/u12}
+  33: {tema: "Función de producción", destino: micro/u10}
+  34: {tema: "Función de utilidad", destino: micro/u05}
+  35: {tema: "Función de consumo", destino: macro/m03}
+  36: {tema: "Función de inversión", destino: macro/m06}
+  37: {tema: "Plano cartesiano", destino: x20}
+  38: {tema: "Pendiente", destino: x20}
+  39: {tema: "Rectas", destino: x20}
+  40: {tema: "Intersecciones", destino: x20}
+  41: {tema: "Distancias", destino: x20}
+  42: {tema: "Curvas", destino: x20}
+  43: {tema: "Convexidad", destino: x04}
+  44: {tema: "Concavidad", destino: x04}
+  45: {tema: "Transformaciones", destino: x20}
+  46: {tema: "Desplazamientos", destino: x20}
+  47: {tema: "Límite", destino: x01}
+  48: {tema: "Continuidad", destino: x01}
+  49: {tema: "Derivada", destino: x01}
+  50: {tema: "Interpretación geométrica", destino: x01}
+  51: {tema: "Interpretación económica", destino: x01}
+  52: {tema: "Reglas de derivación", motivo: "técnica de cálculo: es ejercicio; su uso está en x01 a x04"}
+  53: {tema: "Derivadas de funciones exponenciales", motivo: "técnica de cálculo: es ejercicio; su uso está en x01 a x04"}
+  54: {tema: "Derivadas logarítmicas", motivo: "técnica de cálculo: es ejercicio; su uso está en x01 a x04"}
+  55: {tema: "Derivadas de productos", motivo: "técnica de cálculo: es ejercicio; su uso está en x01 a x04"}
+  56: {tema: "Regla de la cadena", motivo: "técnica de cálculo: es ejercicio; su uso está en x01 a x04"}
+  57: {tema: "Derivadas de orden superior", destino: x03}
+  58: {tema: "Producto marginal", destino: micro/u10}
+  59: {tema: "Costo marginal", destino: x01}
+  60: {tema: "Ingreso marginal", destino: x01}
+  61: {tema: "Utilidad marginal", destino: micro/u05}
+  62: {tema: "Propensión marginal a consumir", destino: macro/m03}
+  63: {tema: "Elasticidad", destino: x02}
+  64: {tema: "Máximos y mínimos", destino: x04}
+  65: {tema: "Condiciones de primer orden", destino: x04}
+  66: {tema: "Condiciones de segundo orden", destino: x04}
+  67: {tema: "Optimización sin restricciones", destino: x04}
+  68: {tema: "Convexidad", destino: x04}
+  69: {tema: "Concavidad", destino: x04}
+  70: {tema: "Optimización económica", destino: x04}
+  71: {tema: "Maximización de beneficios", destino: micro/u13}
+  72: {tema: "Minimización de costos", destino: micro/u11}
+  73: {tema: "Maximización de utilidad", destino: micro/u05}
+  74: {tema: "Optimización de producción", destino: micro/u10}
+  75: {tema: "Elección intertemporal", destino: micro/u09}
+  76: {tema: "Restricciones de igualdad", destino: x05}
+  77: {tema: "Multiplicadores de Lagrange", destino: x05}
+  78: {tema: "Interpretación económica del multiplicador", destino: x05}
+  79: {tema: "Condiciones de Kuhn-Tucker", destino: x06}
+  80: {tema: "Restricciones de desigualdad", destino: x06}
+  81: {tema: "Problemas de programación no lineal", destino: x06}
+  82: {tema: "Funciones de varias variables", destino: x07}
+  83: {tema: "Derivadas parciales", destino: x07}
+  84: {tema: "Gradiente", destino: x07}
+  85: {tema: "Derivada total", destino: x07}
+  86: {tema: "Diferencial total", destino: x07}
+  87: {tema: "Hessiano", destino: x07}
+  88: {tema: "Jacobiano", destino: x11}
+  89: {tema: "Convexidad multivariable", destino: x07}
+  90: {tema: "Concavidad multivariable", destino: x07}
+  91: {tema: "Vectores", destino: x08}
+  92: {tema: "Matrices", destino: x08}
+  93: {tema: "Operaciones matriciales", destino: x08}
+  94: {tema: "Matriz identidad", motivo: "definición"}
+  95: {tema: "Inversa", destino: x09}
+  96: {tema: "Determinantes", destino: x08}
+  97: {tema: "Rango", destino: x08}
+  98: {tema: "Sistemas lineales", destino: x08}
+  99: {tema: "Eliminación de Gauss", destino: x08}
+  100: {tema: "Espacios vectoriales", destino: x08}
+  101: {tema: "Independencia lineal", destino: x08}
+  102: {tema: "Eigenvalores", destino: x10}
+  103: {tema: "Eigenvectores", destino: x10}
+  104: {tema: "Formas cuadráticas", destino: x07}
+  105: {tema: "Equilibrio", destino: x11}
+  106: {tema: "Sistemas de ecuaciones", destino: x08}
+  107: {tema: "Cambios en parámetros", destino: x11}
+  108: {tema: "Derivadas implícitas", destino: x11}
+  109: {tema: "Teorema de la función implícita", destino: x11}
+  110: {tema: "Teorema de la función inversa", destino: x11}
+  111: {tema: "Estática comparativa", destino: x11}
+  112: {tema: "Integral indefinida", destino: x12}
+  113: {tema: "Integral definida", destino: x12}
+  114: {tema: "Área bajo la curva", destino: x12}
+  115: {tema: "Integración por partes", motivo: "técnica de cálculo: es ejercicio"}
+  116: {tema: "Integrales múltiples", destino: estadistica/e57}
+  117: {tema: "Excedente del consumidor", destino: x12}
+  118: {tema: "Excedente del productor", destino: x12}
+  119: {tema: "Valor presente", destino: x13}
+  120: {tema: "Probabilidad", destino: estadistica/e45}
+  121: {tema: "Funciones de densidad", destino: estadistica/e45}
+  122: {tema: "Bienestar económico", destino: x12}
+  123: {tema: "Interés simple", destino: x13}
+  124: {tema: "Interés compuesto", destino: x13}
+  125: {tema: "Valor presente", destino: x13}
+  126: {tema: "Valor futuro", destino: x13}
+  127: {tema: "Anualidades", destino: x13}
+  128: {tema: "Descuento", destino: x13}
+  129: {tema: "Tasas efectivas", destino: x13}
+  130: {tema: "Tasas nominales", destino: x13}
+  131: {tema: "Capitalización", destino: x13}
+  132: {tema: "Flujos de caja", destino: x14}
+  133: {tema: "Valor presente neto", destino: x14}
+  134: {tema: "Tasa interna de retorno", destino: x14}
+  135: {tema: "Secuencias", destino: x16}
+  136: {tema: "Recurrencias", destino: x16}
+  137: {tema: "Ecuaciones en diferencias de primer orden", destino: x16}
+  138: {tema: "Ecuaciones lineales", destino: x17}
+  139: {tema: "Estabilidad", destino: x16}
+  140: {tema: "Equilibrio dinámico", destino: x16}
+  141: {tema: "Convergencia", destino: x16}
+  142: {tema: "Divergencia", destino: x16}
+  143: {tema: "Ecuaciones diferenciales", destino: x18}
+  144: {tema: "Primer orden", destino: x18}
+  145: {tema: "Separables", destino: x18}
+  146: {tema: "Lineales", destino: x18}
+  147: {tema: "Sistemas dinámicos", destino: x19}
+  148: {tema: "Equilibrios", destino: x18}
+  149: {tema: "Estabilidad", destino: x18}
+  150: {tema: "Diagramas de fase", destino: x18}
+  151: {tema: "Sistemas de ecuaciones", destino: x19}
+  152: {tema: "Matrices dinámicas", destino: x19}
+  153: {tema: "Eigenvalores", destino: x19}
+  154: {tema: "Estabilidad local", destino: x19}
+  155: {tema: "Estabilidad global", destino: x19}
+  156: {tema: "Puntos fijos", destino: x16}
+  157: {tema: "Saddle paths", destino: x19}
+  158: {tema: "Diagramas de fase", destino: x19}
+  159: {tema: "Dinámica no lineal", destino: x19}
+  160: {tema: "Elección intertemporal", destino: micro/u09}
+  161: {tema: "Valor presente", destino: x13}
+  162: {tema: "Programación dinámica", destino: x21}
+  163: {tema: "Principio de optimalidad", destino: x21}
+  164: {tema: "Ecuación de Bellman", destino: x21}
+  165: {tema: "Hamiltoniano", destino: x22}
+  166: {tema: "Control óptimo", destino: x22}
+  167: {tema: "Condiciones de Euler", destino: x22}
+  168: {tema: "Condiciones de transversalidad", destino: x22}
+  169: {tema: "Espacios de probabilidad", destino: estadistica/e36}
+  170: {tema: "Variables aleatorias", destino: estadistica/e45}
+  171: {tema: "Distribuciones", destino: estadistica/e45}
+  172: {tema: "Esperanza", destino: estadistica/e45}
+  173: {tema: "Varianza", destino: estadistica/e45}
+  174: {tema: "Covarianza", destino: estadistica/e125}
+  175: {tema: "Distribuciones conjuntas", destino: estadistica/e57}
+  176: {tema: "Probabilidad condicional", destino: estadistica/e39}
+  177: {tema: "Teorema de Bayes", destino: estadistica/e39}
+  178: {tema: "Ley de los grandes números", destino: estadistica/e64}
+  179: {tema: "Teorema central del límite", destino: estadistica/e67}
+  180: {tema: "Aproximación numérica", destino: x03}
+  181: {tema: "Bisección", destino: x23}
+  182: {tema: "Newton-Raphson", destino: x23}
+  183: {tema: "Iteración de punto fijo", destino: x23}
+  184: {tema: "Optimización numérica", destino: x24}
+  185: {tema: "Gradiente", destino: x24}
+  186: {tema: "Descenso de gradiente", destino: x24}
+  187: {tema: "Integración numérica", destino: x25}
+  188: {tema: "Diferencias finitas", destino: x03}
+  189: {tema: "Monte Carlo", destino: x25}
+  190: {tema: "Consumidor", destino: micro/u05}
+  191: {tema: "Productor", destino: micro/u11}
+  192: {tema: "Equilibrio de mercado", destino: micro/u02}
+  193: {tema: "Monopolio", destino: micro/u14}
+  194: {tema: "Oligopolio", destino: micro/u17}
+  195: {tema: "Equilibrio general", destino: micro/u30}
+  196: {tema: "Juegos", destino: micro/u21}
+  197: {tema: "Bienestar", destino: micro/u31}
+  198: {tema: "Externalidades", destino: micro/u32}
+  199: {tema: "Bienes públicos", destino: micro/u33}
+  200: {tema: "Modelo keynesiano", destino: macro/m04}
+  201: {tema: "IS-LM", destino: macro/m10}
+  202: {tema: "AD-AS", destino: macro/m23}
+  203: {tema: "Solow", destino: macro/m26}
+  204: {tema: "Ramsey", destino: x22}
+  205: {tema: "Modelos de crecimiento", destino: macro/m32}
+  206: {tema: "Modelos dinámicos", destino: macro/m56}
+  207: {tema: "Expectativas", destino: macro/m42}
+  208: {tema: "Regla de Taylor", destino: macro/m38}
+  209: {tema: "Modelos Nuevo Keynesianos", destino: macro/m56}
+  210: {tema: "RBC", destino: macro/m57}
+  211: {tema: "Regresión matricial", destino: econometria/r01}
+  212: {tema: "Proyección", destino: econometria/r01}
+  213: {tema: "Optimización de MCO", destino: econometria/r01}
+  214: {tema: "Máxima verosimilitud", destino: econometria/r19}
+  215: {tema: "GMM", destino: econometria/r18}
+  216: {tema: "Variables instrumentales", destino: econometria/r16}
+  217: {tema: "Sistemas de ecuaciones", destino: econometria/r15}
+  218: {tema: "Modelos dinámicos", destino: estadistica/e199}
+  219: {tema: "Series temporales", destino: econometria/r26}
+  220: {tema: "Panel", destino: econometria/r23}

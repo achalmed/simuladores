@@ -24,7 +24,7 @@ from pathlib import Path
 AQUI = Path(__file__).resolve().parent
 REPO = AQUI.parent
 MOTOR = ("base.py", "navegador.py", "graficos.py", "laboratorio.py", "reporte.py", "fuentes.py", "app.py", "main.py",
-         "pedagogia.py")
+         "pedagogia.py", "mathtexto.py", "auditoria.py", "pasajes.py", "disciplina.py", "estilo.py")
 
 CONFIG = '''"""demo/config.py — la disciplina de muestra de Simuladores Studio (sin matplotlib: correr y verificar bastan)."""
 from pathlib import Path

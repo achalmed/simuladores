@@ -1,27 +1,20 @@
 """simuladores/macro/modelos/nivel_12/m110_shock_externo.py — el shock externo sobre el Perú (síntesis, nivel 12).
 
-Integra el bloque externo (m103-m105, m109) en un solo termómetro: un ÍNDICE DE
-CONDICIONES EXTERNAS que promedia las variaciones estandarizadas del precio del
-cobre (m103), los términos de intercambio (m105) y las exportaciones (m109). La
-tesis de m86-m89 —el ciclo peruano lo marca el mundo— se vuelve medible: el
-índice correlaciona +0.58 con el crecimiento. Los años de mejores condiciones
-externas (2006, 2010, 2021) fueron los de mayor crecimiento; los de peores
-(2009 la crisis global, 2015 el fin del superciclo del cobre) los de freno. Es
-el canal REAL/comercial del exterior (el financiero —FED, capitales— es m111).
-Pero el modelo es honesto sobre su límite: explica MUCHO, no todo. 2020 es la
-excepción reveladora —el peor año de crecimiento (−10.9%) NO fue un shock
-externo comercial (el cobre y los términos de intercambio hasta subieron) sino
-un shock DOMÉSTICO de oferta (el confinamiento)—: no todo lo malo viene de afuera.
+Integra el bloque externo (m103-m105, m109) en un índice de condiciones externas: el promedio de las variaciones
+estandarizadas del precio del cobre (m103), los términos de intercambio (m105) y las exportaciones (m109). El índice
+correlaciona +0.58 con el crecimiento (R² = 0.33). Sus tres mejores años (2006, 2010 y 2021) crecieron 10.6% en
+promedio; el peor, 2020, cayó 10.9%, y lo sigue 2009 (+1.1%). Pero en 2020 el precio de fuera no bajó: el cobre y los
+términos de intercambio subieron, y lo que cayó fue el volumen exportado, el año de los confinamientos. Es el canal
+real o comercial del exterior (el financiero es m111).
 
-Procedencia: datos BCRP PN01652XM (cobre), PN38923BM (términos de intercambio),
-PM04933AA (exportaciones) y PN01728AM (PBI), muestra 2004-2024. El índice es
-una síntesis del laboratorio (promedio de variaciones estandarizadas), no un
-indicador oficial del BCRP. Los canales: m86-m89 (conocimiento general).
+Procedencia: datos BCRP PN01652XM (cobre), PN38923BM (términos de intercambio), PM04933AA (exportaciones) y PN01728AM
+(PBI), muestra 2004-2024. El índice es una síntesis del laboratorio, no un indicador oficial del BCRP. El choque
+externo: Dancourt (2016) y Dancourt y Mendoza (2016).
 """
 
 import numpy as np
 
-from base import Ecuacion, Escenario, Ficha, Modelo, Parametro, Verificacion
+from base import Ecuacion, Escenario, Ficha, Fuente, FuenteGrafica, Modelo, Parametro, Verificacion
 from modelos.nivel_12 import _datos_bcrp
 import config
 
@@ -56,10 +49,10 @@ def _curvas(p):
     return {"lineas": {"condiciones externas (índice, estandarizado)": (ax, idx, config.DORADO),
                        "crecimiento del PBI (estandarizado)": (ax, gz, config.AZUL2)},
             "puntos": [(2009.0, float(idx[ax == 2009][0]), "2009: shock externo (crisis global)"),
-                       (2020.0, float(idx[ax == 2020][0]), "2020: volumen ↓ (parte doméstica)")],
+                       (2020.0, float(idx[ax == 2020][0]), "2020: cae el volumen exportado")],
             "anotacion": (f"índice externo (cobre+TdI+exportaciones) vs PBI\n"
-                          f"corr $= {_datos_bcrp.correlacion(idx, g):+.2f}$ ($R^2\\approx{_datos_bcrp.correlacion(idx, g)**2:.2f}$): el mundo marca gran parte del ciclo (m86-m89)\n"
-                          "pero ~2/3 es doméstico: 2020 precio↑ / volumen↓ (minas cerradas)")}
+                          f"corr $= {_datos_bcrp.correlacion(idx, g):+.2f}$ ($R^2\\approx{_datos_bcrp.correlacion(idx, g)**2:.2f}$): el resto no lo explica el índice\n"
+                          "2020: suben los precios de fuera, cae el volumen")}
 
 
 def _resultados(p):
@@ -68,17 +61,17 @@ def _resultados(p):
     order = np.argsort(idx)
     return {"corr(índice externo, crecimiento)": float(_datos_bcrp.correlacion(idx, g)),
             "peor año de condiciones externas": float(ax[order[0]]),
-            "crecimiento ese año (%)": float(g[order[0]]),
+            "crecimiento del peor año externo (%)": float(g[order[0]]),
             "mejor año de condiciones externas": float(ax[order[-1]]),
-            "crecimiento ese año (%)": float(g[order[-1]]),
-            f"índice externo {int(ax[i])}": float(idx[i]),
-            f"crecimiento {int(ax[i])} (%)": float(g[i])}
+            "crecimiento del mejor año externo (%)": float(g[order[-1]]),
+            "índice externo del año elegido": float(idx[i]),
+            "crecimiento del año elegido (%)": float(g[i])}
 
 
 def _ecuaciones_calibradas(p):
     ax, idx, g = _series()
     return [f"índice externo $= \\frac{{1}}{{3}}(z_{{cobre}} + z_{{TdI}} + z_{{export}})$ (síntesis m103/m105/m109)",
-            f"corr(índice, crecimiento) $= {_datos_bcrp.correlacion(idx, g):+.2f}$: el ciclo peruano es, en gran parte, externo (m86-m89)"]
+            f"corr(índice, crecimiento) $r = {_datos_bcrp.correlacion(idx, g):+.2f}$, $r^2 = {_datos_bcrp.correlacion(idx, g)**2:.2f}$"]
 
 
 _P0 = {"anio_foco": 2009.0}
@@ -89,14 +82,14 @@ def _v_indice_correlaciona():
     c = _datos_bcrp.correlacion(idx, g)
     return c > 0.45, \
         (f"el índice de condiciones externas correlaciona {c:+.2f} con el crecimiento: el ciclo peruano "
-         "está marcado, en gran parte, por el mundo (m86-m89) — cobre, términos de intercambio y exportaciones juntos")
+         f"acompaña al cobre, los términos de intercambio y las exportaciones juntos (r² = {c * c:.2f})")
 
 
 def _v_shock_2009():
     ax, idx, g = _series()
     return float(idx[ax == 2009][0]) < -0.5, \
-        (f"2009 fue un shock externo puro (índice {float(idx[ax == 2009][0]):+.2f}): la crisis global hundió el cobre "
-         "y las exportaciones, y el crecimiento cayó de 9% a 1% — la transmisión de m86-m89 en acción")
+        (f"2009 fue un shock externo (índice {float(idx[ax == 2009][0]):+.2f}): el cobre cayó 26% y las exportaciones, 1%, "
+         "y el crecimiento pasó de 9% a 1% (m89)")
 
 
 def _v_boom_externo():
@@ -106,7 +99,7 @@ def _v_boom_externo():
     g_mejores = g[order[-3:]].mean()
     return g_mejores > 8, \
         (f"los años de mejores condiciones externas ({', '.join(str(int(a)) for a in sorted(mejores))}) "
-         f"crecieron {g_mejores:.1f}% en promedio: el superciclo fue, en el fondo, un viento de cola externo (m88)")
+         f"crecieron {g_mejores:.1f}% en promedio: los precios altos de fuera son épocas de auge (m88)")
 
 
 def _v_no_todo_externo():
@@ -115,8 +108,8 @@ def _v_no_todo_externo():
     _, xpo = _datos_bcrp.serie("exportaciones", anual=True)
     i19, i20 = list(anos).index(2019), list(anos).index(2020)
     return tdi[i20] > tdi[i19] and xpo[i20] < xpo[i19], \
-        ("2020 es la excepción honesta: el PRECIO externo (términos de intercambio) SUBIÓ pero el VOLUMEN exportado "
-         "CAYÓ porque el confinamiento cerró las minas — parte del 'shock externo' de 2020 fue en realidad DOMÉSTICO (oferta): no todo lo malo viene de afuera")
+        ("2020 es la excepción honesta: el PRECIO externo (términos de intercambio) SUBIÓ y el VOLUMEN exportado "
+         "CAYÓ, el año de los confinamientos (Jiménez, 2024): el índice baja por el volumen, no por los precios de fuera")
 
 
 MODELO = Modelo(
@@ -125,143 +118,161 @@ MODELO = Modelo(
     xlabel="Año", ylabel="Estandarizado (media 0)",
     parametros=[
         Parametro("anio_foco", _P0["anio_foco"], 2005, 2024, 1, "Año a destacar (condiciones externas)",
-                  grupo="análisis", definicion="año a inspeccionar; 2009 shock externo, 2020 shock doméstico"),
+                  grupo="análisis", definicion="año a inspeccionar; 2009: cae el cobre; 2020: cae el volumen exportado",
+                  unidad="año"),
     ],
     curvas=_curvas,
     resultados=_resultados,
     ecuaciones_calibradas=_ecuaciones_calibradas,
     ficha=Ficha(
-        pregunta="¿Cuánto del ciclo económico peruano viene de afuera — y todo lo malo es culpa del mundo?",
-        variables=[("índice externo", "promedio estandarizado de Δcobre, Δtérminos de intercambio, Δexportaciones"),
-                   ("g_t", "crecimiento del PBI (BCRP PN01728AM)"),
-                   ("2009 vs 2020", "shock externo (crisis global) vs shock doméstico (COVID)")],
-        derivacion=["índice_t = \\tfrac{1}{3}(z_{\\Delta cobre} + z_{\\Delta TdI} + z_{\\Delta export})",
-                    "corr(índice, g) \\approx +0.58, \\;R^2 \\approx 0.34 \\;(el\\;mundo\\;marca\\;gran\\;parte, m86\\text{-}89)",
-                    "\\sim 2/3\\;es\\;doméstico; \\;2020: \\;TdI\\uparrow\\;pero\\;volumen\\downarrow \\;(minas\\;cerradas)"],
-        contexto=("Este modelo integra todo el bloque externo del laboratorio "
-                  "—el cobre (m103), los términos de intercambio (m105) y las "
-                  "exportaciones (m109)— en un solo termómetro: un índice de "
-                  "condiciones externas que promedia las variaciones estandarizadas "
-                  "de las tres. La idea es convertir en algo medible la tesis de "
-                  "m86-m89: que el ciclo de una economía pequeña, abierta y "
-                  "dependiente de commodities como la peruana lo marca, en buena "
-                  "parte, el mundo. Y los datos la confirman: el índice de "
-                  "condiciones externas correlaciona +0.58 con el crecimiento. Los "
-                  "años de mejores condiciones externas —2006, 2010, 2021, con el "
-                  "cobre y las exportaciones al alza— fueron los de mayor "
-                  "crecimiento; los de peores —2009, cuando la crisis financiera "
-                  "global hundió el cobre y las exportaciones, y 2015, el fin del "
-                  "superciclo— fueron los de freno. El superciclo entero puede "
-                  "leerse como un largo viento de cola externo (m88), y su "
-                  "reversión (m89) como el fin de esa suerte. Este es el canal REAL "
-                  "o comercial del exterior; el canal FINANCIERO —la Fed, los flujos "
-                  "de capital— es m111, y juntos completan la dimensión externa. "
-                  "Pero el modelo incluye, deliberadamente, su propia advertencia. "
-                  "El índice explica mucho, no todo (su R² es solo ~0.34: dos "
-                  "tercios del ciclo son domésticos), y 2020 es la excepción que lo "
-                  "prueba: fue el PEOR año de crecimiento de la serie (−10.9%), y su "
-                  "índice externo aparece bajo solo porque las EXPORTACIONES "
-                  "cayeron —pero el PRECIO externo, los términos de intercambio, "
-                  "SUBIÓ, empujado por el oro refugio (m105)—. El volumen exportado "
-                  "se hundió no porque el mundo dejara de comprar, sino porque el "
-                  "confinamiento cerró las minas peruanas: un shock DOMÉSTICO "
-                  "de oferta disfrazado de externo, no un shock externo de demanda. "
-                  "La lección es doble: el Perú está "
-                  "profundamente expuesto al ciclo mundial (y debe protegerse de él, "
-                  "m66, m112), pero atribuir todo lo malo al exterior es un error —a "
-                  "veces el shock es propio, y confundirlos lleva a políticas "
-                  "equivocadas."),
-        autores=("Datos: BCRP (PN01652XM cobre, PN38923BM términos de intercambio, "
-                 "PM04933AA exportaciones, PN01728AM PBI); los canales de "
-                 "transmisión externa: m86-m89; el índice compuesto es una síntesis "
-                 "del laboratorio (conocimiento general), no un indicador oficial."),
+        pregunta=("¿Cuánto del ciclo económico peruano acompaña a las condiciones externas — y "
+                  "todo lo malo viene de fuera?"),
+        variables=[
+                      ("índice externo", "promedio estandarizado de Δcobre, Δtérminos de intercambio, Δexportaciones"),
+                      ("g_t", "crecimiento del PBI (BCRP PN01728AM)"),
+                      ("2009 vs 2020", "2009: cae el precio de fuera; 2020: cae el volumen con los precios en alza"),
+                  ],
+        derivacion=[
+                       "z = (x-\\mu)/\\sigma",
+                       "índice_t = \\frac{z_{cobre,t} + z_{TdI,t} + z_{X,t}}{3}",
+                       "r(índice, g) = 0.58 \\;\\Rightarrow\\; r^2 = 0.33",
+                   ],
+        contexto=("Este modelo integra el bloque externo del laboratorio —el cobre (m103), los "
+                  "términos de intercambio (m105) y las exportaciones (m109)— en un índice: el "
+                  "promedio de las variaciones estandarizadas de las tres. Convierte en algo "
+                  "medible la tesis de m86-m89: el ciclo de una economía pequeña, abierta y "
+                  "exportadora de materias primas lo marca, en buena parte, el mundo. El "
+                  "índice correlaciona +0.58 con el crecimiento. Sus mejores años fueron 2006, "
+                  "2010 y 2021, que crecieron 7.6%, 8.3% y 16.1%; los peores, 2020, 2009, "
+                  "2013, 2014 y 2015, con crecimientos de −10.9, 1.1, 5.8, 2.5 y 3.2%. "
+                  "Dancourt (2016) describe el mismo patrón: la caída del precio de los "
+                  "metales es un choque de demanda negativo. Este es el canal real o "
+                  "comercial; el financiero —la Fed, los flujos de capital— es m111. El índice "
+                  "acompaña, no explica todo: r² es 0.33, y los dos tercios restantes no "
+                  "vienen de estas tres series. 2020 enseña a leerlo: fue el peor año del "
+                  "crecimiento (−10.9%) y el peor del índice, pero solo porque las "
+                  "exportaciones cayeron 20%; el precio del cobre subió 3% y los términos de "
+                  "intercambio, 11%. El volumen cayó con los confinamientos de la pandemia "
+                  "(Jiménez, 2024): una caída de la producción propia que el índice registra "
+                  "como externa. La lección es doble: el Perú está expuesto al ciclo mundial, "
+                  "y atribuirle todo es un error."),
+        autores=("Datos: BCRP (PN01652XM cobre, PN38923BM términos de intercambio, PM04933AA "
+                 "exportaciones, PN01728AM PBI); el choque externo: Dancourt (2016) y Dancourt "
+                 "y Mendoza (2016); 2020: Jiménez (2024); el índice compuesto es una síntesis "
+                 "del laboratorio, no un indicador oficial."),
         supuestos=[
-            "El índice de condiciones externas es una SÍNTESIS del laboratorio (promedio de tres variaciones estandarizadas): ilustrativo, no un indicador oficial del BCRP.",
-            "El cobre y los términos de intercambio están muy correlacionados (m105), así que el índice pesa fuerte hacia el canal minero: refleja la estructura real de la economía peruana, no un sesgo.",
-            "Correlación descriptiva (+0.58): mide co-movimiento del canal externo con el ciclo, no un efecto causal aislado (aunque el exterior es largamente exógeno, m109).",
-        ],
+                      ("El índice de condiciones externas es una SÍNTESIS del laboratorio "
+                       "(promedio de tres variaciones estandarizadas): ilustrativo, no un "
+                       "indicador oficial del BCRP."),
+                      ("El cobre y los términos de intercambio están muy correlacionados "
+                       "(+0.85 en niveles, m105): el índice pesa hacia el canal minero."),
+                      ("Correlación descriptiva (+0.58): mide co-movimiento del canal externo "
+                       "con el ciclo, no un efecto causal; el volumen exportado es además "
+                       "parte del PBI."),
+                  ],
         ecuaciones=[
-            Ecuacion("índice_t = \\tfrac{1}{3}(z_{\\Delta cobre} + z_{\\Delta TdI} + z_{\\Delta export})", "el termómetro externo",
-                     "un solo número que resume las condiciones externas del Perú, sintetizando m103, "
-                     "m105 y m109 — el canal comercial del mundo hacia el Perú."),
-            Ecuacion("corr(índice, \\; g) \\approx +0.58", "el mundo marca el ciclo (m86-m89)",
-                     "más de la mitad del pulso del crecimiento peruano se mueve con las condiciones "
-                     "externas: el superciclo fue viento de cola (m88), su fin fue el freno (m89)."),
-            Ecuacion("2020: \\;TdI\\uparrow \\;pero\\;exportaciones\\downarrow \\;\\Rightarrow\\; parte\\;doméstica", "no todo viene de afuera",
-                     "en 2020 el precio externo (términos de intercambio) subió, pero el volumen exportado "
-                     "cayó porque el confinamiento cerró las minas — parte del shock fue interno, no del mundo."),
+            Ecuacion("z = \\frac{x-\\mu}{\\sigma}",
+                     "el valor estandarizado",
+                     "pone en la misma unidad tres series distintas: cuántas desviaciones se aparta cada "
+                     "año de su promedio.",
+                     fuente=Fuente(1208, "657", 681, "subtracting off its mean",
+                                   "Z = (X − μ)/σ"), numero="[B.25]",
+                     relacion="literal"),
+            Ecuacion("índice_t = \\frac{z_{cobre,t} + z_{TdI,t} + z_{X,t}}{3}",
+                     "el termómetro externo",
+                     "un promedio de los tres vientos de fuera: precios, términos de intercambio y volumen "
+                     "exportado.",
+                     fuente=Fuente(715, "50", 74, "Si el conjunto de datos procede de una muestra, entonces la media muestral",
+                                   "x̄ = Σxi/n"), numero="(3.2)",
+                     relacion="algebra",
+                     pasos="la media (3.2) de los tres valores estandarizados de cada año"),
+            Ecuacion("r = \\frac{\\sum (x_i-\\bar x)(y_i-\\bar y)}{\\sqrt{\\sum (x_i-\\bar x)^2 \\sum (y_i-\\bar y)^2}}",
+                     "el coeficiente de correlación",
+                     "el índice acompaña al ciclo: gran parte del crecimiento peruano viene de fuera.",
+                     fuente=Fuente(715, "70", 94, "El coeficiente de correlación muestral nos da una medida estandarizada de la relación",
+                                   "r = Cov(x, y)/(sx·sy)"), numero="(3.20)",
+                     relacion="algebra",
+                     pasos="r = Cov(x, y)/(sx·sy) (3.20) con la covarianza de (3.18) y las desviaciones típicas "
+                           "de (3.8): los n − 1 se cancelan",
+                     notacion="x → índice; y → g"),
         ],
-        intuicion=("La imagen es la de dos líneas que bailan casi juntas: cuando las "
-                   "condiciones externas suben, el Perú crece; cuando caen, se "
-                   "frena. Es el retrato de una economía profundamente abierta y "
-                   "dependiente de sus materias primas, cuyo destino de corto plazo "
-                   "se decide en buena medida en Shanghái y Chicago, no en Lima. "
-                   "Entender esto es entender por qué el Perú necesita colchones "
-                   "—el fondo de estabilización (m66, m108), reservas, "
-                   "diversificación (m112)—: para no quedar a merced de un ciclo que "
-                   "no controla. Pero la segunda línea de la lección es igual de "
-                   "importante y más difícil de aceptar políticamente: no todo lo "
-                   "malo viene de afuera. 2020 lo grita —el peor año en dos décadas, "
-                   "y los PRECIOS externos estaban altos (el volumen cayó porque se "
-                   "cerraron las minas, no porque el mundo dejara de comprar)—; fue "
-                   "un shock doméstico. Un gobierno "
-                   "que atribuye cada recesión al mundo evita mirar sus propios "
-                   "errores (una mala política, una crisis institucional, un shock "
-                   "de oferta interno). El índice externo, con su +0.58 (un R² de "
-                   "solo ~0.34), dice exactamente eso: el mundo explica cerca de un "
-                   "tercio del ciclo, y deja dos tercios a lo doméstico. Saber cuál "
-                   "shock es cuál —externo o propio— es la "
-                   "diferencia entre la política correcta y el chivo expiatorio."),
-        equilibrio=("No hay equilibrio que resolver: es la síntesis empírica del "
-                    "canal externo. El índice de condiciones externas correlaciona "
-                    "+0.58 con el crecimiento (el mundo marca gran parte del ciclo, "
-                    "m86-m89), con 2020 como excepción doméstica que acota la tesis."),
+        intuicion=("La imagen es la de dos líneas parecidas: cuando las condiciones externas "
+                   "mejoran, el Perú suele crecer más; cuando empeoran, menos. Es el retrato "
+                   "de una economía abierta que exporta materias primas, y la razón de los "
+                   "colchones (m66, m108) y de diversificar (m112). Pero no todo lo malo viene "
+                   "de fuera. En 2020, el peor año de la serie, los precios de fuera subieron "
+                   "y el volumen cayó con los confinamientos. Y hay años que van al revés: en "
+                   "2008 el índice fue −0.50 y el PBI creció 9.2%; en 2013, −0.75 y 5.8%. Con "
+                   "r² de 0.33, el índice acompaña un tercio de la variación del crecimiento y "
+                   "deja el resto a otras causas. Saber cuál shock es cuál —externo o propio— "
+                   "cambia la política que conviene."),
+        equilibrio=("No hay equilibrio que resolver: es la síntesis empírica del canal "
+                    "externo. El índice correlaciona +0.58 con el crecimiento, con 2020 como "
+                    "caso que obliga a separar el precio de fuera del volumen propio."),
         limitaciones=[
-            "Índice ad hoc: promedio simple de tres variables estandarizadas; ponderaciones distintas darían un índice algo distinto (aunque la conclusión —fuerte peso externo— es robusta).",
-            "Solo el canal comercial: el índice omite el canal financiero (Fed, flujos de capital, m111), que es la otra mitad de la dimensión externa — juntos explicarían más.",
-            "Correlación, no causalidad aislada: aunque el exterior es largamente exógeno (m109), el índice co-mueve con factores internos (inversión) que también responden al ciclo global.",
-        ],
-        evolucion=("Sintetiza el canal externo REAL (m103-m105, m109) en un "
-                   "termómetro y acota su alcance con 2020 (shock doméstico). Su "
-                   "complemento es m111, el canal FINANCIERO externo (Fed → flujos "
-                   "de capital → tipo de cambio), que explica episodios como 2021 "
-                   "(m104) que el canal comercial no capta. Juntos motivan m112 "
-                   "(diversificar para depender menos del mundo) y toda la lógica de "
-                   "colchones fiscales (m66, m108)."),
+                         ("Índice ad hoc: promedio simple de tres variables estandarizadas; "
+                          "otras ponderaciones darían un índice distinto."),
+                         ("Solo el canal comercial: el índice omite el canal financiero (Fed, "
+                          "flujos de capital, m111)."),
+                         ("Correlación, no causalidad: el índice se mueve junto con factores "
+                          "internos (inversión) que también responden al ciclo global, y 2020 "
+                          "y 2021 pesan mucho (sin ellos, +0.41)."),
+                     ],
+        evolucion=("Sintetiza el canal externo REAL (m103-m105, m109) en un índice y acota su "
+                   "alcance con 2020. Su complemento es m111, el canal FINANCIERO externo, que "
+                   "trata episodios como 2021 (m104) que el canal comercial no capta. Juntos "
+                   "motivan m112 (diversificar) y los colchones fiscales (m66, m108)."),
+        fuentes=[Fuente(1145, "11", 16, "caída de los precios de los metales o una salida de capitales constituyen un choque",
+                        "el choque externo adverso"),
+                 Fuente(1159, "17", 22, "alzas de la tasa de interés externa son",
+                        "los choques externos en el modelo de Mendoza y Dancourt"),
+                 Fuente(11060, "31", 34, "ocasionado por los confinamientos obligados por la pandemia",
+                        "la caída de 2020 la atribuye a los confinamientos")],
+        graficos=[FuenteGrafica("deriva", Fuente(11066, "1", 4, "cambios en la demanda global, los precios de distintos commodities y a las condiciones financieras",
+                                       "los choques externos"),
+                                "z = (x − media)/desviación",
+                                ejes="año en abscisas; valor estandarizado en ordenadas",
+                                como="Promedio de los tres valores estandarizados y crecimiento estandarizado, con "
+                                     "las series del BCRP; ninguna obra leída arma este índice.",
+                                busqueda=[1145, 11066, 10175, 1159])],
     ),
     escenarios=[
-        Escenario("shock_2009", "shock externo puro (crisis global 2009)",
-                  {"anio_foco": 2009.0},
-                  "2009: la crisis financiera global hunde el cobre y las "
-                  "exportaciones; el índice externo se desploma y el crecimiento cae "
-                  "de 9% a 1%. El shock externo de manual (m86-m89) — el mundo se "
-                  "frena y el Perú con él.",
-                  cadena=["crisis financiera global (2009)", "cobre −26%, exportaciones caen (m88→m89)",
-                          "el índice de condiciones externas se desploma", "el crecimiento cae de 9% a 1%",
-                          "shock externo puro: el mundo marca el ciclo"]),
-        Escenario("boom_externo", "viento de cola (superciclo)",
+        Escenario("boom_externo", "viento de cola (2010)",
                   {"anio_foco": 2010.0},
-                  "2010 (y 2006, 2021): condiciones externas inmejorables —cobre y "
-                  "exportaciones disparados— y crecimiento de 8-16%. El superciclo "
-                  "leído como lo que fue: un largo viento de cola externo (m88).",
-                  cadena=["demanda mundial fuerte (China, m88)", "cobre, términos de intercambio y exportaciones al alza",
-                          "el índice externo en máximos", "el Perú crece 8-16% — el superciclo como suerte externa"]),
-        Escenario("domestico_2020", "shock DOMÉSTICO (COVID 2020)",
+                  ("2010: el índice es +0.92 —el cobre subió 46% y los términos de "
+                   "intercambio, 20%— y el PBI creció 8.3%. En los tres mejores años del "
+                   "índice (2006, 2010 y 2021) creció de 7.6 a 16.1%."),
+                  cadena=[
+                            "sube el precio del cobre (m88)",
+                            "mejoran los términos de intercambio",
+                            "el índice externo sube a +0.92",
+                            "el Perú crece 8.3%",
+                        ],
+                  fuente=Fuente(1145, "1", 6, "son también épocas de precios altos de las materias",
+                                "las vacas gordas")),
+        Escenario("domestico_2020", "2020: cae el volumen, no el precio de fuera",
                   {"anio_foco": 2020.0},
-                  "2020: el peor año de crecimiento (−10.9%). El índice externo baja "
-                  "solo porque el VOLUMEN exportado cayó, pero el PRECIO externo "
-                  "(términos de intercambio) SUBIÓ: las minas cerraron por el "
-                  "confinamiento, no porque el mundo dejara de comprar — un shock de "
-                  "oferta interno disfrazado de externo. No todo lo malo viene de afuera.",
-                  cadena=["2020: peor crecimiento de la serie (−10.9%)", "precio externo (términos de intercambio) SUBE (oro refugio, m105)",
-                          "pero el volumen exportado cae: las minas cerraron (confinamiento)", "el shock fue DOMÉSTICO (oferta), no del mundo",
-                          "no todo lo malo viene de afuera — honestidad analítica"]),
+                  ("2020: el peor año de crecimiento (−10.9%) y del índice (−0.95). El índice "
+                   "baja solo por el VOLUMEN exportado (−20%); el cobre subió 3% y los "
+                   "términos de intercambio, 11%. Los confinamientos frenaron la producción: "
+                   "no todo lo malo viene de fuera."),
+                  cadena=[
+                            "2020: el peor crecimiento de la serie (−10.9%)",
+                            "los términos de intercambio suben 11%",
+                            "el volumen exportado cae 20% (confinamientos)",
+                            "el índice baja por la producción propia",
+                            "no todo lo malo viene de fuera",
+                        ],
+                  fuente=Fuente(11066, "15", 18, "sanitarias y la disrupción económica, de aquellos derivados de los fundamentos macroeconómicos",
+                                "restricciones sanitarias")),
     ],
     verificaciones=[
-        Verificacion("el ciclo peruano es en gran parte externo (m86-m89)", _v_indice_correlaciona),
-        Verificacion("2009: shock externo puro (crisis global)", _v_shock_2009),
-        Verificacion("el superciclo fue viento de cola externo (m88)", _v_boom_externo),
-        Verificacion("pero no todo es externo: 2020 fue doméstico", _v_no_todo_externo),
+        Verificacion("el índice externo acompaña al ciclo", _v_indice_correlaciona),
+        Verificacion("2009: shock externo (cae el cobre)", _v_shock_2009),
+        Verificacion("los mejores años externos fueron de auge (m88)", _v_boom_externo),
+        Verificacion("2020: suben los precios de fuera y cae el volumen", _v_no_todo_externo),
     ],
-    notas="Índice de condiciones externas (cobre+TdI+exportaciones) corr +0.58 con el crecimiento: el mundo marca gran parte del ciclo (m86-m89). Pero 2020 (peor año) fue DOMÉSTICO — no todo lo malo viene de afuera. Canal financiero = m111.",
+    notas=("Índice de condiciones externas (cobre+TdI+exportaciones): corr +0.58 con el "
+           "crecimiento (r² = 0.33). En 2020, el peor año, subieron los precios de fuera y "
+           "cayó el volumen. Canal financiero = m111."),
 )

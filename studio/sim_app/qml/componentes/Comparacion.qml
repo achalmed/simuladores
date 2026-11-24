@@ -12,7 +12,13 @@ ColumnLayout {
     readonly property var m: studio.modelos
     readonly property var v: m.validez
     readonly property string marca: m.hayCorrida && v.valido !== true ? (v.titulo || "") : ""
+    // los datos llegan un instante después de verse: un Canvas pintado mientras estaba oculto quedaba borroso y con el
+    // color de texto de antes (Qt 6.10), y solo se repinta cuando sus datos cambian
+    property bool listo: false
     spacing: 0
+    onVisibleChanged: { listo = false; if (visible) espera.restart() }
+    Component.onCompleted: if (visible) espera.restart()
+    Timer { id: espera; interval: 80; onTriggered: raiz.listo = true }
 
     GridLayout {
         Layout.fillWidth: true
@@ -26,10 +32,10 @@ ColumnLayout {
             Layout.fillWidth: true
             Layout.fillHeight: true
             Kirigami.Heading { level: 4; type: Kirigami.Heading.Type.Primary; text: "Base"; Layout.leftMargin: Kirigami.Units.smallSpacing }
-            GraficoXY {
+            GraficoModelo {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
-                datos: raiz.m.graficoBase
+                datos: raiz.listo ? Object.assign({}, raiz.m.graficoBase, { anotacion: "" }) : ({})
                 limites: raiz.m.limitesComunes
                 invalido: raiz.marca
                 nivelInvalido: raiz.v.nivel || "negativo"
@@ -37,15 +43,16 @@ ColumnLayout {
                 mensajeVacio: raiz.m.hayActual ? "Sin corrida" : "Elige un modelo del catálogo"
                 nombreAccesible: "Gráfico de la base"
             }
+            NotaGrafico { datos: raiz.m.graficoBase }
         }
         ColumnLayout {
             Layout.fillWidth: true
             Layout.fillHeight: true
             Kirigami.Heading { level: 4; type: Kirigami.Heading.Type.Primary; text: "Escenario «" + raiz.m.escenario + "»"; Layout.leftMargin: Kirigami.Units.smallSpacing }
-            GraficoXY {
+            GraficoModelo {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
-                datos: raiz.m.grafico
+                datos: raiz.listo ? Object.assign({}, raiz.m.grafico, { anotacion: "" }) : ({})
                 limites: raiz.m.limitesComunes
                 invalido: raiz.marca
                 nivelInvalido: raiz.v.nivel || "negativo"
@@ -53,6 +60,7 @@ ColumnLayout {
                 mensajeVacio: raiz.m.hayActual ? "Sin corrida" : "Elige un modelo del catálogo"
                 nombreAccesible: "Gráfico del escenario"
             }
+            NotaGrafico { datos: raiz.m.grafico }
         }
     }
     Kirigami.Separator { Layout.fillWidth: true }
@@ -64,7 +72,7 @@ ColumnLayout {
             Layout.fillWidth: true
             Layout.fillHeight: true
             Layout.preferredWidth: 2
-            texto: raiz.m.lecturaEscenario
+            texto: raiz.m.lecturaEscenario + (raiz.visible && raiz.m.politicas !== "" ? "\n\n" + raiz.m.politicas : "")
             markdown: true
             mensajeVacio: "La base no cambia nada: elige un escenario o mueve un parámetro"
             iconoVacio: "view-split-left-right"

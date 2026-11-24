@@ -4,18 +4,15 @@ El gobierno que emite recauda un "impuesto inflación" sobre los saldos reales:
   s(π) = (π/100) · L(π),   con demanda de dinero tipo Cagan  L(π) = a·e^{−bπ}
 La base del impuesto HUYE cuando la tasa sube (la gente escapa del dinero):
 s(π) tiene forma de Laffer con máximo en π* = 1/b. Más allá del pico, MÁS
-inflación recauda MENOS — la aritmética de toda hiperinflación, incluida la
-peruana de 1988-1990 (episodio histórico; los datos exactos, vía BCRP en el
-nivel 12).
+inflación recauda MENOS (en el estado estacionario).
 
-Procedencia: demanda de Cagan (1956, mención); análisis del impuesto
-inflación: Bailey/Friedman (menciones) — conocimiento general. Calibración
-didáctica (decisión de diseño).
+Procedencia: Romer (pp. 569-572), con la demanda de Cagan (1956), en la
+biblioteca (las citas, en la ficha); calibración ilustrativa.
 """
 
 import numpy as np
 
-from base import Ecuacion, Escenario, Ficha, Modelo, Parametro, Verificacion
+from base import Ecuacion, Escenario, Ficha, Fuente, FuenteGrafica, Modelo, Parametro, Verificacion
 import config
 
 
@@ -74,9 +71,13 @@ def _v_extremos():
 
 
 def _v_base_huye():
-    L30, L90 = 15 * np.exp(-0.025 * 30), 15 * np.exp(-0.025 * 90)
-    return L90 < L30 / 2, (f"triplicar π (30→90%) reduce los saldos reales de {L30:.1f}% a "
-                           f"{L90:.1f}% del PIB: la fuga del dinero es la esencia del fenómeno")
+    """La base cae con elasticidad −b·π (Cagan): la exponencial contra la derivada numérica del señoreaje."""
+    L = [_resultados(dict(_P0, pi=x))["saldos reales L(π) (% del PIB)"] for x in (30.0, 90.0)]
+    h = 1e-4
+    elast = [(np.log(_s(x + h, _P0)) - np.log(_s(x - h, _P0))) / (np.log(x + h) - np.log(x - h)) for x in (30.0, 90.0)]
+    ok = L[1] < L[0] / 2 and all(abs(e - (1 - _P0["b"] * x)) < 1e-6 for e, x in zip(elast, (30.0, 90.0)))
+    return bool(ok), (f"triplicar π (30→90%) reduce los saldos reales de {L[0]:.1f}% a {L[1]:.1f}% del PIB; la elasticidad "
+                      f"del señoreaje es 1 − bπ: {elast[0]:.2f} y {elast[1]:.2f}, negativa pasado el pico")
 
 
 MODELO = Modelo(
@@ -85,93 +86,105 @@ MODELO = Modelo(
     xlabel="Inflación $\\pi$ (%)", ylabel="Señoreaje (% del PIB)",
     parametros=[
         Parametro("pi", _P0["pi"], 0, 150, 5, "Inflación elegida π (%)", grupo="política",
-                  definicion="la 'tasa' del impuesto inflación"),
+                  definicion="la 'tasa' del impuesto inflación", unidad="%"),
         Parametro("a", _P0["a"], 5, 30, 1, "Saldos reales con π=0 (% del PIB)", grupo="estructura",
-                  definicion="cuánto dinero sostiene la economía sin inflación"),
+                  definicion="cuánto dinero sostiene la economía sin inflación", unidad="% del PIB"),
         Parametro("b", _P0["b"], 0.005, 0.06, 0.005, "Semielasticidad b (fuga)", grupo="estructura",
-                  definicion="cuán rápido huye la gente del dinero al subir π"),
+                  definicion="cuán rápido huye la gente del dinero al subir π", unidad="por pp"),
     ],
     curvas=_curvas,
     resultados=_resultados,
     ecuaciones_calibradas=_ecuaciones_calibradas,
     ficha=Ficha(
-        pregunta="¿Cuánto puede financiarse un gobierno imprimiendo — y por qué toda hiperinflación termina recaudando casi nada?",
+        pregunta="¿Cuánto puede financiarse un gobierno imprimiendo — y por qué, desde cierto punto, más inflación "
+                 "recauda menos?",
         variables=[("s(π)", "recaudación por emisión — la Laffer del dinero"),
                    ("L(π)", "saldos reales — la BASE del impuesto, que huye"),
-                   ("π", "la tasa del impuesto — elegida por el fisco desesperado")],
-        derivacion=["s = \\frac{\\Delta M}{P} = g_M \\cdot \\frac{M}{P} \\;\\;(en\\;EE:\\;g_M = \\pi)",
-                    "L(\\pi) = a\\,e^{-b\\pi} \\;\\;(Cagan)",
+                   ("π", "la tasa del impuesto — igual al crecimiento del dinero en el estado estacionario")],
+        derivacion=["s(\\pi) = \\frac{\\pi}{100}\\,L(\\pi), \\quad L(\\pi) = a\\,e^{-b\\pi}",
+                    "\\frac{ds}{d\\pi} = \\frac{a}{100}\\,(1 - b\\,\\pi)\\,e^{-b\\pi}",
                     "\\frac{ds}{d\\pi} = 0 \\;\\Rightarrow\\; \\pi^{max} = \\frac{1}{b}"],
-        contexto=("Cuando un gobierno no puede cobrar impuestos ni endeudarse, queda "
-                  "la imprenta: emitir es transferir recursos de quienes sostienen "
-                  "dinero hacia el fisco. Cagan (1956) estudió las grandes "
-                  "hiperinflaciones y encontró la mecánica: la demanda de dinero cae "
-                  "exponencialmente con la inflación esperada, así que el impuesto "
-                  "tiene curva de Laffer. Los finales de los 80 en América Latina — "
-                  "el Perú de 1988-1990 entre ellos — recorrieron la curva hasta el "
-                  "lado malo: inflaciones astronómicas recaudando migajas."),
-        autores=("Cagan (1956, The Monetary Dynamics of Hyperinflation — mención); "
-                 "el 'impuesto inflación' como concepto: Bailey (1956), Friedman — "
-                 "menciones."),
+        contexto=("Cuando un gobierno no cubre su gasto con impuestos ni deuda, queda la imprenta: emitir es cobrar "
+                  "un impuesto a quienes sostienen dinero (Mankiw, p. 183). Con la demanda de dinero de Cagan "
+                  "(1956), que cae exponencialmente con la inflación, el impuesto tiene curva de Laffer: pasado el "
+                  "pico, más inflación recauda menos (Romer, pp. 569-570)."),
+        autores=("Cagan (1956), por Romer (pp. 569-572)."),
         supuestos=["Demanda de Cagan: L(π)=a·e^{−bπ} con expectativas cumplidas (π esperada = efectiva).",
                    "Estado estacionario: gM = π (todo el crecimiento del dinero es inflación, m34 con gY=0).",
-                   "El fisco es el ÚNICO motivo de la emisión: este modelo es teoría fiscal de la inflación."],
+                   "La única razón para emitir es financiar el gasto."],
         ecuaciones=[
             Ecuacion("s(\\pi) = \\frac{\\pi}{100}\\,a\\,e^{-b\\pi}", "la Laffer del dinero",
-                     "tasa (π) por base (L): la base se encoge exponencialmente — a diferencia de "
-                     "casi cualquier otro impuesto, aquí la fuga es comprarse cualquier cosa."),
+                     "tasa (π) por base (L): la base se encoge exponencialmente — a diferencia de casi cualquier "
+                     "otro impuesto, aquí la fuga es comprarse cualquier cosa.",
+                     fuente=Fuente(378, "570", 592, "Converting (11.67) from logs to levels and substituting the resulting",
+                                   "S = C·gM·e^(−b·gM)"), numero="(11.68)",
+                     relacion="literal",
+                     notacion="gM → π; C → a; π en puntos porcentuales"),
             Ecuacion("\\pi^{max} = \\frac{1}{b}", "el pico",
-                     "pasada esa inflación, cada punto adicional DESTRUYE recaudación: los últimos "
-                     "meses de toda hiperinflación viven en esa pendiente."),
+                     "pasada esa inflación, cada punto adicional DESTRUYE recaudación: los últimos meses de toda "
+                     "hiperinflación viven en esa pendiente.",
+                     fuente=Fuente(378, "570", 592, "This expression is positive for",
+                                   "dS/dgM = 0 en gM = 1/b"), numero="(11.69)",
+                     relacion="algebra", pasos="(11.69), dS/dgM = (1 − bgM)Ce^{−bgM}, igualada a cero",
+                     notacion="gM → π"),
         ],
-        intuicion=("El impuesto inflación es el único que se recauda sin SUNAT: basta "
-                   "imprimir. Pero su base — la disposición a sostener dinero — es la "
-                   "más volátil de todas: al primer indicio la gente huye a bienes y "
-                   "dólares. Por eso el señoreaje sostenible es pequeño (2-3% del PIB "
-                   "en el pico) y por eso los finales hiperinflacionarios son "
-                   "espirales: recaudar lo mismo exige acelerar, acelerar encoge la "
-                   "base, y así hasta el colapso o la reforma."),
-        equilibrio=("Cada π define un EE con s(π); el máximo interior π*=1/b "
-                    "(verificado numéricamente). La dinámica inestable más allá del "
-                    "pico — perseguir recaudación acelerando — es la espiral "
-                    "hiperinflacionaria."),
+        intuicion=("El impuesto inflación se recauda sin recaudador: basta imprimir. Pero su base — la disposición a "
+                   "sostener dinero — se encoge al subir la tasa. Por eso el señoreaje sostenible tiene un techo "
+                   "(2.2% del PIB con esta calibración). Romer (p. 572) explica las hiperinflaciones como el intento "
+                   "de obtener más que ese techo: mientras la gente no ajusta de inmediato sus saldos, emitir más "
+                   "rápido recauda más por un tiempo."),
+        equilibrio=("Cada π define un EE con s(π); el máximo interior es 1/b (verificado numéricamente). La espiral "
+                    "hiperinflacionaria es dinámica y queda fuera: aquí se comparan estados estacionarios."),
         limitaciones=[
-            "Estático entre EEs: la transición (expectativas persiguiendo a la emisión) es lo que vuelve EXPLOSIVO el lado malo — Cagan la modela, aquí es lectura.",
-            "b no es constante en la vida real: la propia hiperinflación acelera la fuga (dolarización) y encoge a — el Perú quedó dolarizado por décadas (mención).",
-            "La salida no está en el modelo: reforma fiscal + prohibición de financiamiento monetario (la Constitución de 1993 se la prohíbe al BCRP — mención) + ancla nueva (m40).",
+            "Estático entre EEs: el ajuste gradual de los saldos o de las expectativas, que vuelve explosivo el "
+            "proceso (Romer, p. 572), no está en el modelo.",
+            "b y a son constantes; una fuga duradera a otra moneda los cambiaría (escenario fuga_facil).",
+            "La salida no está en el modelo: el fin de una hiperinflación suele ser también fiscal (Mankiw, p. 202).",
         ],
-        evolucion=("Es el puente dinero-fisco del currículo: adelanta la restricción "
-                   "presupuestaria del nivel 9 (m62-m63: cuando la deuda no cierra, "
-                   "aparece la imprenta) y explica el DISEÑO institucional del nivel: "
-                   "independencia del banco central y metas (m40-m41) existen para "
-                   "clausurar esta máquina."),
+        evolucion=("Es el puente dinero-fisco del currículo: adelanta la restricción presupuestaria del nivel 9 "
+                   "(m62-m63: cuando la deuda no cierra, aparece la imprenta) y da una razón para las metas y la "
+                   "credibilidad (m40-m41)."),
+        fuentes=[Fuente(378, "570", 592, "This implies that the peak of the inflation-tax Laffer curve occurs when",
+                        "el máximo del impuesto inflación en 1/b con la demanda de Cagan"),
+                 Fuente(378, "569", 591, "further increases in the rate reduce revenue",
+                        "por qué hay una curva de Laffer del dinero")],
+        graficos=[FuenteGrafica("reproduce", Fuente(378, "570", 592, "The inflation-tax Laffer curve",
+                                       "S frente a gM"),
+                                "FIGURE 11.7",
+                                ejes="crecimiento del dinero (= π en el estado estacionario) en abscisas; "
+                                     "señoreaje en ordenadas",
+                                como="La curva con su máximo en 1/b, con la demanda de Cagan de (11.67).")],
     ),
     escenarios=[
         Escenario("financiamiento_moderado", "π = 10%: el impuesto discreto",
                   {"pi": 10.0},
-                  "recauda ~1.2% del PIB: tentadoramente 'barato' — así empiezan "
-                  "todas las historias que terminan en el pico.",
+                  "recauda ~1.2% del PIB, algo más de la mitad del techo, con saldos reales de 11.7% del PIB.",
                   cadena=["déficit sin financiamiento", "emisión moderada", "π = 10%",
-                          "s ≈ 1.2% del PIB", "la tentación queda sembrada"]),
+                          "s ≈ 1.2% del PIB", "queda margen hasta el pico"],
+                  fuente=Fuente(378, "569", 591, "at low tax rates, seignorage is increasing in the tax rate",
+                                "el tramo creciente")),
         Escenario("en_el_pico", "π = 40% = 1/b: el máximo teórico",
                   {"pi": 40.0},
-                  "≈2.2% del PIB, el TECHO del impuesto inflación: todo lo que un "
-                  "fisco puede extraer de la imprenta en régimen sostenido.",
+                  "≈2.2% del PIB, el TECHO del impuesto inflación en el estado estacionario.",
                   cadena=["π = 1/b", "tasa y fuga se equilibran al margen",
-                          "s máximo ≈ 2.2% PIB", "de aquí en adelante todo es pérdida"]),
+                          "s máximo ≈ 2.2% PIB", "de aquí en adelante todo es pérdida"],
+                  fuente=Fuente(378, "570", 592, "This implies that the peak of the inflation-tax Laffer curve occurs when",
+                                "π = 1/b")),
         Escenario("lado_malo_de_la_laffer", "π = 120%: la zona hiperinflacionaria",
                   {"pi": 120.0},
-                  "recauda MENOS que con 40%: la base huyó — la aritmética del Perú "
-                  "de 1989, cuando ni la inflación de tres dígitos cerraba la caja.",
-                  cadena=["π ≫ 1/b", "fuga masiva del dinero (dolarización)",
+                  "recauda 0.9% del PIB, MENOS que con 40% (2.2%): los saldos reales caen de 15% a 0.7% del PIB.",
+                  cadena=["π ≫ 1/b", "fuga del dinero",
                           "la base se evapora", "s cae pese a π creciente",
-                          "espiral: acelerar para recaudar lo mismo"]),
-        Escenario("fuga_facil", "economía ya dolarizada: b sube a 0.045",
+                          "en el estado estacionario, más π ya no ayuda"],
+                  fuente=Fuente(378, "569", 591, "further increases in the rate reduce revenue",
+                                "el tramo decreciente")),
+        Escenario("fuga_facil", "la gente huye más fácil del dinero: b sube a 0.045",
                   {"b": 0.045},
-                  "el pico baja a π=22% y el techo de recaudación se hunde: la "
-                  "memoria inflacionaria (dolarización) desarma la imprenta para siempre.",
-                  cadena=["experiencia hiperinflacionaria previa", "↑b (fuga fácil al dólar)",
-                          "pico más bajo y más pobre", "el impuesto inflación queda inutilizado"]),
+                  "el pico baja a π=22% y el techo de recaudación cae de 2.2% a 1.2% del PIB.",
+                  cadena=["otra moneda o activos a mano", "↑b (fuga más fácil)",
+                          "pico más bajo y más pobre", "el impuesto inflación recauda menos"],
+                  fuente=Fuente(378, "570", 592, "This implies that the peak of the inflation-tax Laffer curve occurs when",
+                                "b mayor, pico 1/b menor")),
     ],
     verificaciones=[
         Verificacion("pico numérico = 1/b (Laffer verificada)", _v_laffer),
@@ -179,5 +192,5 @@ MODELO = Modelo(
         Verificacion("extremos: s(0)=0 y s(∞)→0", _v_extremos),
         Verificacion("la base huye exponencialmente", _v_base_huye),
     ],
-    notas="El único impuesto sin recaudador — y con la base más fugitiva de todas. Perú 1988-90 vive en esta curva.",
+    notas="El impuesto sin recaudador: su base se encoge al subir la tasa.",
 )

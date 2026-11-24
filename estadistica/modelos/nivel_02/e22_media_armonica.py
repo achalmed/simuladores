@@ -10,7 +10,7 @@ familia de promedios y la desigualdad completa: HM ≤ GM ≤ AM.
 
 import numpy as np
 
-from base import Ecuacion, Escenario, Ficha, Modelo, Parametro, Verificacion
+from base import Ecuacion, Escenario, Ficha, Fuente, FuenteGrafica, Modelo, Parametro, Verificacion
 import config
 
 _A = 30.0                                             # primera velocidad (fija), km/h
@@ -85,9 +85,14 @@ def _v_ejemplo_velocidad():
 
 
 def _v_correcta_para_tasas():
-    return True, \
-        ("la media armónica es la correcta para promediar TASAS con numerador común (km/tiempo con distancia "
-         "fija, precio/cantidad, PER de acciones): promediar tasas con la aritmética sobrestima; la armónica pondera bien el denominador")
+    # el viaje hecho cuenta: distancia total / tiempo total con tramos iguales; y con TIEMPOS iguales, la aritmética
+    v = np.array([30.0, 60.0, 90.0])
+    por_distancia = 3 * 60.0 / np.sum(60.0 / v)
+    por_tiempo = float(np.sum(v * 2.0) / (3 * 2.0))
+    hm, am = len(v) / np.sum(1 / v), float(v.mean())
+    return abs(por_distancia - hm) < 1e-12 and abs(por_tiempo - am) < 1e-12, \
+        (f"tres tramos de igual DISTANCIA a 30, 60 y 90 km/h: distancia/tiempo = {por_distancia:.2f} = HM; tres tramos de "
+         f"igual TIEMPO: {por_tiempo:.0f} = AM — la media correcta depende de qué se mantiene constante")
 
 
 MODELO = Modelo(
@@ -106,10 +111,10 @@ MODELO = Modelo(
         variables=[("xᵢ", "las tasas o razones (velocidades, precios por unidad)"),
                    ("HM", "media armónica = n / Σ(1/xᵢ)"),
                    ("HM ≤ GM ≤ AM", "la cadena completa de las medias")],
-        derivacion=["\\text{a tasa } x \\text{ sobre cantidad fija } d,\\ \\text{el 'costo' es } d/x \\;(\\text{tiempo})",
-                    "\\text{promedio real} = \\frac{\\text{total cantidad}}{\\text{total costo}} = \\frac{n\\,d}{\\sum d/x_i}",
-                    "= \\frac{n}{\\sum 1/x_i} = \\mathrm{HM} \\quad(\\text{recíproco de la media de recíprocos})",
-                    "\\text{siempre } \\mathrm{HM} \\le \\mathrm{GM} \\le \\mathrm{AM}"],
+        derivacion=["\\frac{1}{\\mathrm{HM}} = \\frac{1}{n}\\sum \\frac{1}{x_i} \\;\\Rightarrow\\; \\mathrm{HM} = \\frac{n}{\\sum 1/x_i}",
+                    "\\text{tramos de igual distancia } d \\text{ a velocidades } x_i: \\text{ el tiempo de cada uno es } d/x_i",
+                    "\\text{velocidad media} = \\frac{\\text{distancia total}}{\\text{tiempo total}} = \\frac{n\\,d}{\\sum d/x_i} = \\frac{n}{\\sum 1/x_i} = \\mathrm{HM}",
+                    "\\mathrm{HM} \\leq \\mathrm{GM} \\leq \\mathrm{AM}"],
         contexto=("La media armónica es la tercera y menos conocida de las medias "
                   "clásicas, y la que atrapa a casi todos con el problema de la "
                   "velocidad promedio. Si recorres 60 km a 30 km/h y vuelves los "
@@ -125,9 +130,8 @@ MODELO = Modelo(
                   "se mantiene constante es el NUMERADOR (la distancia, no el "
                   "tiempo). Aparece en muchos lugares: el precio promedio por unidad "
                   "cuando compras cantidades iguales de dinero (no de producto), el "
-                  "PER promedio de una cartera de acciones, densidades, resistencias "
-                  "eléctricas en paralelo, el F1-score que combina precisión y "
-                  "exhaustividad (e236). Y completa la desigualdad de las medias en "
+                  "promedio de productividades, rendimientos o tipos de cambio (Pérez López) y el "
+                  "F1, que combina precisión y exhaustividad (e236). Y completa la desigualdad de las medias en "
                   "su forma total: HM ≤ GM ≤ AM, siempre, con igualdad solo si todos "
                   "los valores coinciden. Las tres son promedios legítimos, pero "
                   "cada uno es el correcto para un tipo distinto de dato: la "
@@ -135,25 +139,22 @@ MODELO = Modelo(
                   "factores que se multiplican, la armónica para tasas sobre un "
                   "numerador común. Usar la que no toca no es un error menor: da la "
                   "respuesta equivocada, como los 45 km/h que no fueron."),
-        autores=("Las tres medias (aritmética, geométrica, armónica) vienen de los "
-                 "pitagóricos (teoría musical); la desigualdad HM≤GM≤AM es clásica "
-                 "— menciones. Conocimiento estadístico general."),
+        autores=("Las obras citadas: Pérez López, para la definición y la relación entre los promedios "
+                 "(fórmula de Foster), y Martínez Bencardino (2012), para la velocidad media."),
         supuestos=[
-            "Datos POSITIVOS: la media armónica exige valores positivos (hay recíprocos); un cero la manda a cero, un negativo la rompe.",
+            "Datos POSITIVOS: la media armónica exige valores positivos (hay recíprocos).",
             "Apropiada para TASAS/razones con numerador común constante (distancia fija, dinero fijo): si lo constante es el denominador, la correcta es la aritmética.",
             "Es la más sensible a los valores PEQUEÑOS (los recíprocos grandes dominan): un valor cercano a cero la arrastra hacia abajo.",
         ],
         ecuaciones=[
-            Ecuacion("\\mathrm{HM} = \\frac{n}{\\sum_{i=1}^n 1/x_i}", "media armónica",
-                     "n sobre la suma de los recíprocos: el promedio correcto de tasas cuando el numerador "
-                     "(distancia, dinero) es fijo — se promedia 'al revés'."),
-            Ecuacion("\\mathrm{HM} = \\frac{1}{\\overline{1/x}}", "recíproco de la media de recíprocos",
-                     "invertir cada dato, promediar, e invertir el resultado: refleja que la magnitud "
-                     "conservada (el tiempo) es inversa a la tasa (la velocidad)."),
-            Ecuacion("\\mathrm{HM} \\le \\mathrm{GM} \\le \\mathrm{AM}", "la cadena completa de las medias",
-                     "la armónica nunca supera a la geométrica, que nunca supera a la aritmética; iguales solo "
-                     "si todos los datos coinciden — tres promedios ordenados."),
-        ],
+            Ecuacion("\\frac{1}{\\mathrm{HM}} = \\frac{1}{n}\\sum_{i=1}^n \\frac{1}{x_i}", "media armónica",
+                     "su inversa es la media aritmética de los inversos",
+                     Fuente(608, "77", 85, "la inversa de la media armónica es la media aritmética de los inversos", "definición"), "s. n.", relacion="literal",
+                     notacion="H → HM; con frecuencias n_i = 1 y N = n; la obra imprime H = N/Σ(n_i/x_i) y lo dice al revés con palabras"),
+            Ecuacion("\\mathrm{HM} \\leq \\mathrm{GM} \\leq \\mathrm{AM}", "la cadena de las medias",
+                     "se demuestra para una misma distribución; iguales solo si los datos coinciden",
+                     Fuente(608, "80", 88, "Relación entre promedios y fórmula de Foster", "H ≤ G ≤ X̄"), "s. n.", relacion="literal",
+                     notacion="H, G, X̄ → HM, GM, AM")],
         intuicion=("La media armónica es la que 'sabe' que a velocidad lenta se "
                    "tarda más, y por eso le da más peso —no porque haya más datos "
                    "lentos, sino porque cada dato lento ocupa más de la magnitud que "
@@ -163,15 +164,12 @@ MODELO = Modelo(
                    "'¿qué se mantiene constante?': si sumo cosas (notas, ingresos), "
                    "aritmética; si multiplico factores (tasas de crecimiento), "
                    "geométrica; si promedio tasas sobre algo fijo (velocidad sobre "
-                   "distancia, precio sobre dinero), armónica. El error de los 45 "
-                   "km/h es tan común que tiene nombre propio en didáctica, y su "
-                   "moraleja excede a la velocidad: cada vez que promedias razones "
-                   "—rendimientos por dólar, casos por cada mil, precios por "
-                   "unidad—, la aritmética casi siempre te dará un número demasiado "
-                   "optimista, y la armónica el correcto. En machine learning, el "
-                   "F1-score usa exactamente esto: combina precisión y recall con "
-                   "media armónica para castigar el desequilibrio entre ambas "
-                   "(e236)."),
+                   "distancia, precio sobre dinero), armónica. La "
+                   "moraleja del error de los 45 km/h excede a la velocidad: al promediar razones "
+                   "con el mismo numerador, la aritmética nunca da menos que la armónica, "
+                   "y solo coinciden si todas las razones son iguales. El F1 (e236) "
+                   "combina precisión y exhaustividad con media armónica: si una de las "
+                   "dos es baja, el promedio es bajo."),
         equilibrio=("La media armónica es única (para datos positivos), la más "
                     "pequeña de las tres (HM ≤ GM ≤ AM), con igualdad solo si todos "
                     "los valores coinciden. Es la más sensible a los valores "
@@ -185,27 +183,40 @@ MODELO = Modelo(
         evolucion=("Cierra la familia de promedios —aritmética (e17), geométrica "
                    "(e21), armónica (e22)— y la desigualdad completa HM ≤ GM ≤ AM, "
                    "cada una óptima para su tipo de dato (sumas, factores, tasas). "
-                   "Reaparece en el F1-score (e236, media armónica de precisión y "
-                   "recall) y en cualquier promedio de razones. Con la moda (e19) y "
-                   "las cuatro medias, la tendencia central queda completa; sigue la "
+                   "Reaparece en el F1 (e236, media armónica de precisión y "
+                   "exhaustividad) y en cualquier promedio de razones. Con la mediana (e18), la "
+                   "moda (e19) y las cuatro medias, la tendencia central queda completa; sigue la "
                    "DISPERSIÓN (cuartiles e23, rango e26, varianza e27)."),
+        fuentes=[Fuente(608, "77", 85, "la inversa de la media armónica es la media aritmética de los inversos",
+                        "definición y uso (velocidades, tiempos, rendimientos)"),
+                 Fuente(608, "80", 88, "Media armónica :s Media geométrica :s Media aritmética",
+                        "H ≤ G ≤ A (el texto de la hoja lee «:s» por ≤)"),
+                 Fuente(716, "116", 138, "En este caso en particular, debe aplicarse la media armónica",
+                        "el ejemplo de la velocidad media")],
+        graficos=[FuenteGrafica("deriva", Fuente(608, "80", 88, "Media armónica :s Media geométrica :s Media aritmética",
+                                           "las tres medias y su orden"),
+                                "fórmula de Foster", ejes="segunda velocidad (x) y media (y)",
+                                como="las medias M(−1), M(0) y M(1) de la fórmula de Foster para 30 y v₂ km/h",
+                                busqueda=[715, 896, 723, 11084, 11085, 608, 716, 9578])],
     ),
     escenarios=[
-        Escenario("iguales", "velocidades iguales (v₂ = 30): las tres medias coinciden",
-                  {"v2": 30.0},
-                  "si ambas velocidades son 30, no hay nada que promediar: HM = GM "
-                  "= AM = 30. La cadena de desigualdades se vuelve igualdad cuando "
-                  "los datos son idénticos.",
-                  cadena=["v₂ = 30 = v₁ (velocidades iguales)", "no hay dispersión",
-                          "HM = GM = AM = 30", "las tres medias coinciden"]),
+        Escenario("valor_pequeno", "un valor pequeño (v₂ = 10)",
+                  {"v2": 10.0},
+                  "con un tramo a 10 km/h la armónica cae a 15, muy por debajo de la "
+                  "aritmética (20): los recíprocos de los valores pequeños dominan, y por eso "
+                  "no se aconseja con datos cercanos a cero.",
+                  cadena=["v₂ = 10 (muy lenta)", "su recíproco domina la suma", "HM = 15",
+                          "lejos de AM = 20"],
+                  fuente=Fuente(608, "77", 85, "No es aconsejable en distribuciones de variables con valores pequeños", "los valores pequeños")),
         Escenario("muy_distintas", "velocidades muy distintas (v₂ = 90)",
                   {"v2": 90.0},
                   "con 30 y 90 km/h, la aritmética diría 60, pero la velocidad "
-                  "media real es la armónica ≈45: el tiempo a 30 (mucho) pesa más "
+                  "media real es la armónica, 45: el tiempo a 30 (mucho) pesa más "
                   "que el tiempo a 90 (poco). Cuanto más distintas las tasas, mayor "
                   "el error de la aritmética.",
                   cadena=["v₂ = 90 (muy distinta de 30)", "se tarda 3× más a 30 que a 90",
-                          "el tiempo total pesa hacia la lenta", "HM ≈ 45 (no 60): la armónica acierta"]),
+                          "el tiempo total pesa hacia la lenta", "HM = 45 (no 60): la armónica acierta"],
+                  fuente=Fuente(716, "116", 138, "En este caso en particular, debe aplicarse la media armónica", "la velocidad media no es la aritmética")),
     ],
     verificaciones=[
         Verificacion("HM = 1/media(1/x) (recíproco de recíprocos)", _v_formula_reciproca),
@@ -213,5 +224,5 @@ MODELO = Modelo(
         Verificacion("velocidad 30/60: media 40 (armónica), no 45", _v_ejemplo_velocidad),
         Verificacion("es la correcta para tasas sobre numerador común", _v_correcta_para_tasas),
     ],
-    notas="Media armónica HM = n/Σ(1/xᵢ): el promedio de TASAS sobre numerador común. Ir a 30 y volver a 60 da 40 km/h (no 45): más tiempo a la lenta. Cierra HM ≤ GM ≤ AM. Solo datos positivos; sensible a valores pequeños. En ML es el F1-score (e236).",
+    notas="Media armónica HM = n/Σ(1/xᵢ): el promedio de TASAS sobre numerador común. Ir a 30 y volver a 60 da 40 km/h (no 45): más tiempo a la lenta. Cierra HM ≤ GM ≤ AM. Solo datos positivos; sensible a valores pequeños. También el F1 (e236).",
 )

@@ -6,13 +6,13 @@ El anti-Solow: aquí el ahorro SÍ compra crecimiento permanente y no hay
 convergencia alguna. El precio: α=1 es un filo de navaja, y la evidencia
 de convergencia condicional (m30) lo castiga.
 
-Procedencia: Rebelo (1991, mención); la lectura del capital "amplio" con
-externalidades viene de Romer (1986, mención) — conocimiento general.
+Procedencia: Barro y Sala-i-Martin (pp. 63-65) y Jiménez, en la biblioteca
+(las citas, en la ficha); calibración ilustrativa.
 """
 
 import numpy as np
 
-from base import Ecuacion, Escenario, Ficha, Modelo, Parametro, Verificacion
+from base import Ecuacion, Escenario, Ficha, Fuente, FuenteGrafica, Modelo, Parametro, Verificacion
 import config
 
 
@@ -28,17 +28,17 @@ def _tray(p, T=None, k0=None):
 
 
 def _curvas(p):
-    t, k = _tray(p)
     g = _gamma(p)
+    k = np.linspace(0.5 * p["k0"], 8 * p["k0"], 200)
     # contraste: un Solow (α=0.33) con el mismo arranque, para ver el aplanamiento
     from modelos.nivel_05 import _solow
     A_solow = p["A"] * p["k0"] ** (1 - 0.33)          # mismo y inicial
-    k_solow = _solow.trayectoria(p["k0"], p["s"], A_solow, 0.33, p["n"] + p["delta"], int(p["T"]))
-    return {"lineas": {"AK: $k_t = k_0(1+\\gamma)^t$": (t, k, config.AZUL2),
-                       "Solow ($\\alpha=0.33$) mismo arranque": (t, k_solow, config.GRIS)},
+    return {"lineas": {"AK: $sA$": (k, np.full_like(k, p["s"] * p["A"]), config.AZUL2),
+                       "$n + \\delta$": (k, np.full_like(k, p["n"] + p["delta"]), config.ROJO),
+                       "Solow ($\\alpha=0.33$): $s\\,f(k)/k$": (k, p["s"] * _solow.f(k, A_solow, 0.33) / k, config.GRIS)},
             "anotacion": (f"$\\gamma = sA - (n{{+}}\\delta) = {p['s']:.2f}\\times{p['A']:.2f} - "
                           f"{p['n'] + p['delta']:.2f} = {100 * g:.2f}\\%$\n"
-                          "AK no se aplana jamás; Solow sí — esa es TODA la diferencia")}
+                          "$sA$ no baja con $k$; la curva de Solow sí: esa es TODA la diferencia")}
 
 
 def _resultados(p):
@@ -46,10 +46,10 @@ def _resultados(p):
     t, k = _tray(p)
     return {"γ = sA − (n+δ) (%)": 100 * g,
             "crecimiento en t=1 (%)": 100 * (k[1] / k[0] - 1),
-            f"crecimiento en t={int(p['T'])} (%)": 100 * (k[-1] / k[-2] - 1),
-            f"k en t={int(p['T'])}": float(k[-1]),
+            "crecimiento en el último período (%)": 100 * (k[-1] / k[-2] - 1),
+            "k al final": float(k[-1]),
             "¿existe k*?": 0.0,
-            "años para duplicar y": float(np.log(2) / np.log(1 + g)) if g > 0 else float("inf")}
+            "duplicaciones de y por siglo": 100 * float(np.log2(1 + g))}
 
 
 def _ecuaciones_calibradas(p):
@@ -93,16 +93,22 @@ def _v_decadencia():
 MODELO = Modelo(
     id="m32", nivel=5,
     nombre="Crecimiento endógeno (modelo AK)",
-    xlabel="Período $t$", ylabel="Capital por trabajador ($k_t$)",
+    xlabel="Capital por trabajador ($k$)", ylabel="$s\\,f(k)/k$  y  $n + \\delta$",
     parametros=[
         Parametro("s", _P0["s"], 0.05, 0.5, 0.01, "Tasa de ahorro s", grupo="conducta",
                   definicion="aquí SÍ compra crecimiento permanente"),
         Parametro("A", _P0["A"], 0.1, 0.6, 0.01, "Productividad A", grupo="tecnología",
                   definicion="rendimiento constante del capital amplio"),
-        Parametro("n", _P0["n"], 0.0, 0.04, 0.005, "Crecimiento poblacional n", grupo="filtraciones"),
-        Parametro("delta", _P0["delta"], 0.02, 0.10, 0.005, "Depreciación δ", grupo="filtraciones"),
-        Parametro("k0", _P0["k0"], 0.5, 10.0, 0.5, "Capital inicial k0", grupo="historia"),
-        Parametro("T", _P0["T"], 20, 150, 5, "Períodos simulados", grupo="historia"),
+        Parametro("n", _P0["n"], 0.0, 0.04, 0.005, "Crecimiento poblacional n", grupo="filtraciones",
+                  unidad="por período",
+                  definicion="crecimiento de la población, que diluye el capital por trabajador"),
+        Parametro("delta", _P0["delta"], 0.02, 0.10, 0.005, "Depreciación δ", grupo="filtraciones",
+                  unidad="por período",
+                  definicion="fracción del capital que se desgasta cada período"),
+        Parametro("k0", _P0["k0"], 0.5, 10.0, 0.5, "Capital inicial k0", grupo="historia",
+                  definicion="capital por trabajador con que parte la economía"),
+        Parametro("T", _P0["T"], 20, 150, 5, "Períodos simulados", grupo="historia", unidad="períodos",
+                  definicion="cuántos períodos se simulan"),
     ],
     curvas=_curvas,
     resultados=_resultados,
@@ -112,53 +118,61 @@ MODELO = Modelo(
         variables=[("k", "capital AMPLIO (físico+humano+conocimiento) — endógena"),
                    ("γ", "tasa de crecimiento — por fin ENDÓGENA (función de s)"),
                    ("k*", "no existe: el sistema nunca se detiene")],
-        derivacion=["y = A\\,k \\;\\;(\\alpha = 1)",
-                    "\\Delta k = s\\,A\\,k - (n+\\delta)\\,k",
-                    "\\frac{\\Delta k}{k} = s\\,A - (n+\\delta) = \\gamma \\;\\;(constante)"],
-        contexto=("El residuo de Solow (m29) dejó el crecimiento sin teoría: g caía "
-                  "del cielo. La primera respuesta de la 'nueva teoría del "
-                  "crecimiento' (años 80-90) fue quirúrgica: si el capital se "
-                  "entiende AMPLIO — máquinas más conocimiento más capital humano, "
-                  "con externalidades que compensan los rendimientos decrecientes "
-                  "privados (Romer 1986) — entonces α efectivo puede ser 1, y la "
-                  "acumulación misma sostiene el crecimiento sin maná exógeno "
-                  "(Rebelo 1991). El modelo AK es esa idea en su esqueleto."),
-        autores=("Rebelo (1991) como formulación canónica; Romer (1986, "
-                 "externalidades del conocimiento) y Lucas (1988, capital humano) "
-                 "como fundamento del capital 'amplio' — menciones."),
+        derivacion=["y = A\\,k \\;\\Rightarrow\\; \\frac{y}{k} = A",
+                    "\\gamma = \\frac{\\Delta k}{k} = s\\,\\frac{y}{k} - (n+\\delta) = s\\,A - (n+\\delta)",
+                    "k_t = k_0\\,(1+\\gamma)^t, \\quad y_t = y_0\\,(1+\\gamma)^t"],
+        contexto=("m29 dejó el crecimiento sin teoría: g era exógeno. La primera ola de modelos de crecimiento "
+                  "endógeno (Romer 1986, Lucas 1988, Rebelo 1991; Barro y Sala-i-Martin, p. 19) respondió así: si el "
+                  "capital se entiende AMPLIO — físico y humano —, sus rendimientos pueden no decrecer y la "
+                  "acumulación misma sostiene el crecimiento. El modelo AK es esa idea en su esqueleto."),
+        autores=("Romer (1986), Lucas (1988) y Rebelo (1991), la primera ola del crecimiento endógeno, citados por "
+                 "Barro y Sala-i-Martin (p. 19)."),
         supuestos=[
-            "α = 1 EXACTO: el capital amplio no sufre rendimientos decrecientes (externalidades compensan) — el filo de navaja del modelo.",
-            "s exógena (Rebelo la deriva de preferencias; aquí se hereda de Solow).",
+            "α = 1 EXACTO: el capital amplio no sufre rendimientos decrecientes — el filo de navaja del modelo.",
+            "s exógena, como en Solow.",
             "Sin transición: el modelo vive permanentemente en su senda de crecimiento.",
         ],
         ecuaciones=[
             Ecuacion("y = A\\,k", "producción lineal en el capital amplio",
-                     "duplicar el capital (máquinas + saberes + organización) duplica el producto: "
-                     "las ideas que acompañan a las máquinas no se agotan."),
+                     "duplicar el capital (máquinas + saberes + organización) duplica el producto: las ideas que "
+                     "acompañan a las máquinas no se agotan.",
+                     fuente=Fuente(150, "63", 82, "The simplest version of a production function without diminishing returns",
+                                   "Y = AK; por trabajador, y = Ak"), numero="(1.59)",
+                     relacion="literal"),
             Ecuacion("\\gamma = s\\,A - (n+\\delta)", "crecimiento endógeno",
-                     "la tasa de crecimiento es una DECISIÓN social: más ahorro, mejor A "
-                     "institucional, menos filtraciones — todo mueve γ permanentemente."),
+                     "la tasa de crecimiento es una DECISIÓN social: más ahorro, mejor A institucional, menos "
+                     "filtraciones — todo mueve γ permanentemente.",
+                     fuente=Fuente(150, "64", 83, "all the per capita variables in the model always grow at the same",
+                                   "γ* = sA − (n + δ)"), numero="(1.60)",
+                     relacion="literal",
+                     notacion="γ* → γ"),
         ],
-        intuicion=("Solow y AK difieren en UNA letra (α<1 vs α=1) y en todo lo demás: "
-                   "en Solow el ahorro compra nivel y la política de crecimiento es "
-                   "impotente a largo plazo; en AK compra crecimiento y la política lo "
-                   "es todo. La figura lo muestra: mismo arranque, Solow se aplana, AK "
-                   "no — y a 80 períodos la diferencia es un mundo. La pregunta "
-                   "empírica decisiva es cuál α describe al capital amplio."),
+        intuicion=("Solow y AK difieren en UNA letra (α<1 vs α=1) y en todo lo demás: en Solow el ahorro compra "
+                   "nivel; en AK compra crecimiento. La figura lo muestra: con el mismo k0 las dos economías ahorran "
+                   "lo mismo por unidad de capital; al crecer k, la curva de Solow baja hasta cortar n+δ y la recta "
+                   "sA no. La pregunta empírica decisiva es cuál α describe al capital amplio."),
         equilibrio=("No hay k*: el 'equilibrio' es la propia senda exponencial "
                     "(verificado: γ exacto todos los períodos). Sin fuerza "
                     "estabilizadora, γ<0 significa decadencia perpetua — AK no tiene "
                     "piso ni techo."),
         limitaciones=[
             "Filo de navaja: con α=0.99 vuelve Solow (a largo plazo); con α=1.01 el crecimiento EXPLOTA — la linealidad exacta es increíblemente exigente.",
-            "Predice CERO convergencia (ratio constante, verificado) — pero m30 documenta convergencia condicional: la evidencia favorece α<1.",
-            "Efectos de escala incómodos en las versiones con ideas (países grandes crecerían más — Jones 1995, mención, lo refuta).",
+            "Predice CERO convergencia (razón constante, verificado), en contra de la evidencia de convergencia "
+            "condicional (Barro y Sala-i-Martin, p. 226).",
+            "Con A constante no dice de dónde sale la productividad del capital amplio.",
         ],
-        evolucion=("AK es el extremo puro; el término medio empíricamente viable es "
-                   "m33 (capital humano: α+β≈2/3, convergencia lenta pero real). La "
-                   "endogeneización seria del progreso técnico — ideas no rivales, "
-                   "I+D con poder de mercado (Romer 1990, mención) — espera en el "
-                   "nivel 8+."),
+        evolucion=("AK es el extremo puro; el término medio es m33 (capital humano: α+β≈2/3, convergencia lenta pero "
+                   "real). Las ideas no rivales y la I+D quedan fuera del nivel."),
+        fuentes=[Fuente(150, "63", 82, "The key property of this class of endogenous-growth models is the absence of diminishing returns",
+                        "Y = AK y la ausencia de rendimientos decrecientes"),
+                 Fuente(995, "442", 436, "esta tasa es constante independientemente del valor del stock de capital",
+                        "γ = sA − (n + δ)")],
+        graficos=[FuenteGrafica("reproduce", Fuente(150, "64", 83, "The AK Model",
+                                       "la recta sA y la recta n + δ"),
+                                "Figure 1.12",
+                                ejes="k en abscisas; sA y n + δ en ordenadas",
+                                como="Las dos rectas horizontales; se añade la curva s·f(k)/k de Solow (figura "
+                                     "1.4) como contraste.")],
     ),
     escenarios=[
         Escenario("mas_ahorro_mas_crecimiento", "s: 0.20 → 0.30",
@@ -166,19 +180,25 @@ MODELO = Modelo(
                   "γ salta de 1.0% a 4.5% PARA SIEMPRE: en AK la política de ahorro "
                   "es política de crecimiento — el anti-m26.",
                   cadena=["↑s", "más inversión en capital amplio", "sin rendimientos decrecientes que frenen",
-                          "↑γ permanente", "el nivel Y la pendiente suben"]),
+                          "↑γ permanente", "el nivel Y la pendiente suben"],
+                  fuente=Fuente(150, "65", 84, "a higher saving rate, s, leads to a higher rate of long-run per capita growth",
+                                "s mayor, γ mayor para siempre")),
         Escenario("decadencia", "economía que ahorra poco (s = 0.15)",
                   {"s": 0.15},
                   "γ = −0.75%: se encoge por siempre — sin k* no hay red de "
                   "seguridad; el estancamiento es acumulativo.",
                   cadena=["s·A < n+δ", "la inversión no repone el capital amplio",
-                          "γ < 0", "decadencia perpetua (sin piso de equilibrio)"]),
-        Escenario("mejora_institucional", "A sube de 0.35 a 0.42 (instituciones, difusión)",
+                          "γ < 0", "decadencia perpetua (sin piso de equilibrio)"],
+                  fuente=Fuente(150, "64", 83, "is a horizontal line at the level",
+                                "si sA < n + δ, k̇/k < 0 para todo k")),
+        Escenario("mejora_institucional", "A sube de 0.35 a 0.42",
                   {"A": 0.42},
                   "γ pasa de 1.0% a 2.4%: en AK cualquier mejora de eficiencia es "
                   "crecimiento permanente, no un salto de nivel.",
                   cadena=["↑A", "cada unidad de capital amplio rinde más",
-                          "↑γ = sA−(n+δ)", "crecimiento permanente (vs salto de nivel en m26)"]),
+                          "↑γ = sA−(n+δ)", "crecimiento permanente (vs salto de nivel en m26)"],
+                  fuente=Fuente(150, "65", 84, "raises A), then the long-run growth rate is higher",
+                                "A mayor, γ mayor")),
     ],
     verificaciones=[
         Verificacion("crecimiento exactamente constante (γ, sin freno)", _v_crecimiento_constante),

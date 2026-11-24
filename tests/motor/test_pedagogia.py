@@ -227,4 +227,4 @@ def test_el_fundamento_se_comprueba_contra_calibre():
         pytest.skip("la biblioteca Calibre no está en esta máquina")
     for cid, pagina, estado, detalle in filas:
         assert estado in ("verificada", "aviso"), (cid, pagina, detalle)   # aviso: la página web no tiene folio
-    assert {cid for cid, *_ in filas} == {11175, 11161, 10516}
+    assert {cid for cid, *_ in filas} == {11175, 11161, 10516, 11176}

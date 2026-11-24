@@ -49,6 +49,11 @@ class Ecuacion:
     latex: str          # p.ej. "C = C_0 + c \\, Y_d"
     nombre: str         # p.ej. "función de consumo"
     significado: str    # de dónde surge y qué representa cada término
+    fuente: object = None   # Fuente — la hoja donde está ESTA ecuación (pasaje del texto que la presenta)
+    numero: str = ""        # su número impreso en la obra, «(4.15)», o «s. n.» si la obra no la numera
+    relacion: str = ""      # "literal" (es la de la obra, salvo símbolos) | "algebra" (se deduce de ella: `pasos`) | "propia"
+    pasos: str = ""         # con "algebra": qué ecuación de la obra y qué pasos llevan a esta
+    notacion: str = ""      # qué símbolo de la obra es cuál aquí, si difieren («J → n; q̄ → q*»)
 
 
 @dataclass
@@ -69,6 +74,7 @@ class Ficha:
     procedencia: str = ""            # vacío = la de la disciplina (config.PROCEDENCIA_POR_DEFECTO)
     referencias: list = field(default_factory=list)    # list[str] — menciones libres (heredado de macro)
     fuentes: list = field(default_factory=list)        # list[Fuente] — citas verificables (fuentes.py)
+    graficos: list = field(default_factory=list)       # list[FuenteGrafica] — de qué figura publicada sale el gráfico
     pedagogia: object = None         # Pedagogia — resultados de aprendizaje y ejercicios del alumno (pedagogia.py)
 
 
@@ -137,6 +143,23 @@ class Fuente:
 
 
 @dataclass
+class FuenteGrafica:
+    """De dónde sale el gráfico del modelo: no se inventa (encargo del autor, 2026-11-24).
+
+    `modo` «reproduce»: la figura existe en la obra y el modelo dibuja las MISMAS curvas en los MISMOS ejes; `figura` es
+    su rótulo impreso («Figure 13.3») y `fuente`, la hoja donde está, con un pasaje de su pie o del texto que la explica.
+    `modo` «deriva»: ninguna obra consultada trae la figura; cada curva sale de una ecuación publicada (`fuente`, con su
+    número en `figura`, p. ej. «(10.7)») y `busqueda` dice en qué obras se buscó la figura y no estaba.
+    `fuentes.comprobar_grafico` comprueba la hoja, el pasaje y que el rótulo esté impreso en ella."""
+    modo: str                        # "reproduce" | "deriva"
+    fuente: object                   # Fuente
+    figura: str = ""                 # rótulo impreso de la figura, o número de la ecuación
+    ejes: str = ""                   # qué va en cada eje en la obra (y en el modelo, si el nombre cambia)
+    como: str = ""                   # qué curvas de la figura se dibujan, o qué curva sale de qué ecuación
+    busqueda: list = field(default_factory=list)   # modo «deriva»: [calibre_id…] donde se buscó la figura
+
+
+@dataclass
 class Escenario:
     nombre: str         # clave para la CLI (sin espacios)
     descripcion: str    # qué experimento es ("aumento del gasto público en 100")
@@ -144,6 +167,7 @@ class Escenario:
     lectura: str = ""   # interpretación económica del resultado ("¿por qué?")
     cadena: list = field(default_factory=list)  # mecanismo de transmisión paso a paso
                                                 #   ["↑G", "↑DA", "IS→derecha", "↑Y", …]
+    fuente: object = None   # Fuente — la hoja que respalda el experimento y su mecanismo
 
 
 @dataclass

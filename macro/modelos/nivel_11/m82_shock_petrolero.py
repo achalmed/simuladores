@@ -1,20 +1,16 @@
 """simuladores/macro/modelos/nivel_11/m82_shock_petrolero.py — shock petrolero (nivel 11).
 
-El shock de oferta arquetípico: un salto del precio del petróleo encarece
-producir TODO (energía es insumo universal). Aplica m19/m24 con el dilema
-de política en su forma más pura. Distingue países IMPORTADORES (el shock
-es puro costo: estanflación) de EXPORTADORES (el shock es ingreso: booms —
-el ángulo peruano NO es petrolero pero sí cobre/gas, m88-m89).
-Compara las tres respuestas históricas (acomodar/resistir/nada) sobre el
-motor de m52.
+Un salto del precio del petróleo encarece producir: una perturbación de la oferta
+(m19, m24). El país es importador; para un exportador el alza es ingreso (m88).
+Compara tres respuestas (acomodar, resistir, nada) sobre el modelo DA-OA
+dinámico (m52).
 
-Procedencia: OPEP 1973/1979 (mención) sobre AD-AS dinámico (m52); Hamilton
-sobre petróleo y recesiones (mención) — conocimiento general.
+Procedencia: Mankiw (1052, pp. 426-429 y cap. 15), en la biblioteca; calibración ilustrativa.
 """
 
 import numpy as np
 
-from base import Ecuacion, Escenario, Ficha, Modelo, Parametro, Verificacion
+from base import Ecuacion, Escenario, Ficha, Fuente, FuenteGrafica, Modelo, Parametro, Verificacion
 from modelos.nivel_11 import _episodio
 import config
 
@@ -31,9 +27,9 @@ def _episodio_petroleo(p):
 
 def _curvas(p):
     t, pi, Y, d, s = _episodio_petroleo(p)
-    return {"lineas": {"producto $Y_t$ (índice)": (t, Y, config.AZUL2),
+    return {"lineas": {"brecha $Y_t - Y^*$ (%)": (t, Y - 100.0, config.AZUL2),
                        "inflación $\\pi_t$ (%)": (t, pi, config.ROJO),
-                       "potencial / meta": (t, np.full(len(t), 100.0), config.GRIS)},
+                       "cero": (t, np.zeros(len(t)), config.GRIS)},
             "anotacion": (f"shock de precio {p['shock_precio']:+.1f} desde $t{{=}}2$\n"
                           f"respuesta {p['respuesta']:+.1f} "
                           f"({'acomodar' if p['respuesta'] > 0 else 'resistir' if p['respuesta'] < 0 else 'pasiva'})\n"
@@ -75,8 +71,8 @@ def _v_acomodar_infla():
     Y_acom = float(_episodio_petroleo(p_acom)[2].mean())
     Y_nada = float(_episodio_petroleo(p_nada)[2].mean())
     return pi_acom > pi_nada and Y_acom > Y_nada, \
-        (f"acomodar eleva el producto (media {Y_nada:.1f}→{Y_acom:.1f}) pero infla más "
-         f"(π {pi_nada:.1f}→{pi_acom:.1f}%): la Fed de Burns — convalidar el shock")
+        (f"acomodar casi no eleva el producto medio ({Y_nada:.2f}→{Y_acom:.2f}): solo retrasa la caída; y la "
+         f"inflación sube (π {pi_nada:.1f}→{pi_acom:.1f}%)")
 
 
 def _v_resistir_recesa():
@@ -85,32 +81,35 @@ def _v_resistir_recesa():
     Y_nada = float(_episodio_petroleo(_P0)[2].mean())
     pi_res = float(_episodio_petroleo(p_res)[1].max())
     return Y_res < Y_nada and pi_res < float(_episodio_petroleo(_P0)[1].max()), \
-        (f"resistir contiene la inflación profundizando la recesión (Y medio {Y_nada:.1f}→{Y_res:.1f}): "
-         "Volcker — no hay respuesta gratis")
+        (f"resistir contiene la inflación (pico {pi_res:.1f}%) y adelanta la recesión (Y medio "
+         f"{Y_nada:.2f}→{Y_res:.2f}): no hay respuesta gratis")
 
 
 def _v_transitorio_vs_persistente():
     pi_trans = float(_episodio_petroleo(dict(_P0, decae=0.6))[1].sum())
     pi_pers = float(_episodio_petroleo(dict(_P0, decae=0.1))[1].sum())
     return pi_pers > pi_trans, \
-        (f"un shock persistente cuesta mucho más en inflación acumulada que uno "
-         "transitorio: la persistencia del precio es lo que ancla o desancla expectativas")
+        (f"la inflación, sumada en los 17 trimestres, es {pi_pers:.0f} puntos si el choque persiste (decae 0.1) y "
+         f"{pi_trans:.0f} si se apaga pronto (0.6)")
 
 
 MODELO = Modelo(
     id="m82", nivel=11,
     nombre="Shock petrolero",
-    xlabel="Período $t$ (trimestres)", ylabel="Índices y tasas",
+    xlabel="Período $t$ (trimestres)", ylabel="Brecha e inflación (%)",
     parametros=[
         Parametro("shock_precio", _P0["shock_precio"], 0, 6, 0.5, "Salto del precio (costos)",
-                  grupo="shock", definicion="energía es insumo universal: encarece TODO (m19)"),
+                  grupo="shock", definicion="alza de costos desde el trimestre 2 (m19)", unidad="pp"),
         Parametro("respuesta", _P0["respuesta"], -4, 4, 0.5, "Respuesta de política",
-                  grupo="política", definicion=">0 acomodar (Burns); <0 resistir (Volcker)"),
+                  grupo="política", definicion=">0 acomodar (sube la demanda); <0 resistir (la baja)", unidad="u. de índice"),
         Parametro("decae", _P0["decae"], 0.05, 0.7, 0.05, "Velocidad de reversión del shock",
                   grupo="shock", definicion="transitorio (alto) vs persistente (bajo)"),
-        Parametro("alpha", _P0["alpha"], 0.3, 2, 0.1, "Dureza de la regla α", grupo="estructura"),
-        Parametro("lam", _P0["lam"], 0.2, 1, 0.05, "Pendiente de Phillips λ", grupo="estructura"),
-        Parametro("T", _P0["T"], 10, 24, 1, "Trimestres simulados", grupo="experimento"),
+        Parametro("alpha", _P0["alpha"], 0.3, 2, 0.1, "Dureza de la regla α", grupo="estructura",
+                  definicion="cuánto baja la demanda por cada punto de inflación sobre la meta"),
+        Parametro("lam", _P0["lam"], 0.2, 1, 0.05, "Pendiente de Phillips λ", grupo="estructura",
+                  definicion="puntos de inflación por cada punto de brecha"),
+        Parametro("T", _P0["T"], 10, 24, 1, "Trimestres simulados", grupo="experimento", unidad="trimestres",
+                  definicion="cuántos trimestres se simulan"),
     ],
     curvas=_curvas,
     resultados=_resultados,
@@ -119,96 +118,128 @@ MODELO = Modelo(
         pregunta="¿Por qué un salto del petróleo sube la inflación Y hunde el producto a la vez — y qué puede hacer la política?",
         variables=[("s_t", "shock de costos energéticos — el insumo universal"),
                    ("Y, π", "estanflación: caen y suben juntos (m24)"),
-                   ("respuesta", "acomodar (Burns) o resistir (Volcker): el dilema")],
-        derivacion=["petróleo\\uparrow \\Rightarrow costos\\;de\\;TODO\\uparrow \\Rightarrow s_t > 0",
-                    "SRAS\\;se\\;desplaza: \\;\\pi\\uparrow, Y\\downarrow \\;(m19)",
-                    "respuesta: \\;acomodar\\;(d>0)\\;o\\;resistir\\;(d<0)"],
-        contexto=("El shock petrolero es el shock de oferta arquetípico y el que "
-                  "definió la macroeconomía de los 70. La energía es un insumo "
-                  "universal: cuando su precio salta, producir cualquier cosa "
-                  "cuesta más, la oferta agregada se desplaza (m19) y llega la "
-                  "estanflación — inflación con recesión, la combinación que la "
-                  "Phillips original (m13) declaraba imposible. Los shocks de 1973 "
-                  "(OPEP) y 1979 (Irán) enseñaron el dilema de política en carne "
-                  "propia: acomodar (bajar tasas para sostener el empleo) "
-                  "convalidaba la inflación (la Fed de Burns), mientras resistir "
-                  "(subir tasas para domar precios) profundizaba la recesión "
-                  "(Volcker, 1979-82). Hamilton (mención) documentó que casi todas "
-                  "las recesiones de EE.UU. de posguerra fueron precedidas por "
-                  "shocks petroleros. Para el Perú el análogo no es el petróleo "
-                  "(importador neto modesto) sino los términos de intercambio del "
-                  "cobre (m88-m89, m105)."),
-        autores=("OPEP 1973/1979 (menciones); Hamilton sobre petróleo y recesiones; "
-                 "el dilema Burns/Volcker es de m24 — conocimiento general."),
+                   ("respuesta", "acomodar (d>0) o resistir (d<0): el dilema")],
+        derivacion=["Y_t = Y^* - \\alpha(\\pi_t-\\pi^*) + d_t, \\qquad \\pi_t = \\pi_{t-1} + \\lambda(Y_t-Y^*) + s_t",
+                    "\\pi_t = \\frac{\\pi_{t-1} + \\lambda\\alpha\\pi^* + \\lambda d_t + s_t}{1+\\lambda\\alpha}",
+                    "impacto\\;(\\pi_{t-1}=\\pi^*):\\;\\; \\pi_t-\\pi^* = \\frac{s_t + \\lambda d_t}{1+\\lambda\\alpha},"
+                    "\\quad Y_t-Y^* = \\frac{d_t - \\alpha s_t}{1+\\lambda\\alpha}"],
+        contexto=("El choque petrolero es el ejemplo de perturbación de la oferta "
+                  "de los manuales: sube los costos, la oferta agregada se "
+                  "desplaza (m19) y llega la estanflación — inflación con "
+                  "recesión. Mankiw (1052, pp. 428-429) da los datos de Estados "
+                  "Unidos: con el alza del petróleo de 68 % en 1974, la inflación "
+                  "pasó de 6.2 a 11.0 % y el paro, de 4.9 % en 1973 a 8.5 % en "
+                  "1975; las subidas de 1979 a 1981 repitieron la historia. El "
+                  "dilema: acomodar (subir la demanda para sostener el empleo) "
+                  "deja más inflación, y resistir profundiza la recesión. Antes "
+                  "de Volcker la Fed no subió lo suficiente la tasa (p. 630)."),
+        autores=("Mankiw (el modelo DA-OA dinámico y el caso de la OPEP)."),
         supuestos=[
             "El país es IMPORTADOR neto de energía: el shock es puro costo (para exportadores es ingreso, m88).",
-            "El shock entra por la oferta (m19); su persistencia (decae) decide si contamina expectativas.",
+            "El shock entra por la oferta (m19); `decae` es cuánto se apaga cada trimestre.",
             "La respuesta de política se resume en un shock de demanda (acomodar/resistir) — el detalle es m56.",
         ],
         ecuaciones=[
-            Ecuacion("s_t > 0 \\Rightarrow \\pi\\uparrow \\land Y\\downarrow", "la estanflación",
-                     "el shock de costos sube precios y baja producto a la vez: la firma que "
-                     "separa oferta de demanda (m18 vs m19), verificada."),
-            Ecuacion("acomodar: Y\\uparrow, \\pi\\uparrow\\uparrow \\;;\\; resistir: \\pi\\downarrow, Y\\downarrow\\downarrow",
-                     "el menú sin salida gratis",
-                     "ninguna respuesta recupera producto Y precios: el shock de oferta solo se "
-                     "REPARTE entre inflación y recesión (verificado en ambas ramas)."),
+            Ecuacion("Y_t = \\bar Y - \\frac{\\alpha\\theta_\\pi}{1+\\alpha\\theta_Y}(\\pi_t-\\pi^*) + \\frac{1}{1+\\alpha\\theta_Y}\\,\\varepsilon_t",
+                     "la demanda agregada dinámica",
+                     "más inflación lleva al banco central a subir la tasa real y la demanda baja; ε es el "
+                     "choque de demanda.",
+                     fuente=Fuente(1052, "606", 607, "En palabras, establece que la produc",
+                                   "(DAD)"), numero="(DAD)",
+                     relacion="literal",
+                     notacion="αθπ/(1 + αθY) → α; ε/(1 + αθY) → d"),
+            Ecuacion("\\pi_t = \\pi_{t-1} + \\phi\\,(Y_t-\\bar Y) + v_t",
+                     "la oferta agregada dinámica",
+                     "la inflación de ayer se hereda; la brecha y el choque de costos la mueven.",
+                     fuente=Fuente(1052, "608", 609, "En cualquier periodo t, estas ecuaciones determinan conjuntamente dos varia",
+                                   "(OAD)"), numero="(OAD)",
+                     relacion="literal",
+                     notacion="φ → λ; v → s"),
+            Ecuacion("\\pi_t = \\frac{\\pi_{t-1} + \\lambda\\alpha\\pi^* + \\lambda d_t + s_t}{1+\\lambda\\alpha}",
+                     "la inflación del período",
+                     "cada período salen juntas la inflación y la producción: los costos suben π y bajan "
+                     "Y; la demanda las mueve en el mismo sentido.",
+                     fuente=Fuente(1052, "608", 609, "En cualquier periodo t, estas ecuaciones determinan conjuntamente dos varia",
+                                   "(DAD) y (OAD) juntas"), numero="(OAD)",
+                     relacion="algebra",
+                     pasos="se lleva (DAD) a (OAD): π = π(−1) − λα(π − π*) + λd + s, y se despeja π"),
+            Ecuacion("u_t - u_{t-1} = -\\beta\\,(g_{yt}-\\bar g_y)",
+                     "la ley de Okun",
+                     "si el producto crece menos de lo normal, el desempleo sube.",
+                     fuente=Fuente(1093, "230", 263, "Un crecimiento de la producción mayor de lo normal provoca una disminución de la",
+                                   "ley de Okun"), numero="[10.3]",
+                     relacion="literal",
+                     notacion="aquí, en niveles: Δu = −β·brecha, sumando [10.3] desde el potencial, β = 0,4"),
         ],
-        intuicion=("El shock petrolero es una transferencia de riqueza forzada "
-                   "hacia los productores de energía: el país importador es más "
-                   "pobre, y la política solo decide en qué moneda paga — inflación "
-                   "o desempleo. La lección de los 70, cara: sin ancla de "
-                   "expectativas (m40), acomodar repetidamente desancla la "
-                   "inflación y hace falta una recesión brutal (Volcker) para "
-                   "re-anclarla. Con ancla creíble (metas, m40), un shock petrolero "
-                   "transitorio se puede 'mirar pasar' — la respuesta moderna, que "
-                   "el Perú aplicó a los shocks de alimentos (m83, m113)."),
+        intuicion=("El choque encarece producir y la política solo elige entre "
+                   "más inflación o menos producto. Como la inflación esperada es "
+                   "la de ayer, acomodar solo gana un trimestre: la caída llega "
+                   "después, igual de honda (−3.0), y con 6.5 % de inflación en vez "
+                   "de 5.0 %. Resistir la deja en 3.5 % y la caída llega a −4.0."),
         equilibrio=("Trayectoria de estanflación que revierte al disiparse el "
-                    "shock; la persistencia (decae) decide el costo acumulado "
-                    "(verificado). La respuesta óptima depende de la credibilidad "
-                    "del ancla (m40-m41)."),
+                    "choque; la persistencia (decae) decide la inflación acumulada "
+                    "(verificado)."),
         limitaciones=[
-            "Importador puro: no captura el efecto ingreso de los exportadores (Rusia, Arabia, y el análogo cobre para Perú — m88).",
+            "Importador puro: no captura el efecto ingreso de los exportadores (m88).",
             "Un solo canal: el petróleo también afecta vía tipo de cambio y balanza comercial (m43-m46), aquí resumidos en el costo.",
-            "Sin efectos de segunda ronda explícitos: la indexación salarial (los 70) amplifica — aquí vive en λ y la persistencia.",
+            "Sin efectos de segunda ronda explícitos: la indexación salarial queda resumida en π(t−1) y λ.",
         ],
-        evolucion=("Es el shock de oferta puro del nivel. m83 lo repite con "
-                   "alimentos (más relevante para emergentes), m85 añade el canal "
+        evolucion=("Es el choque de oferta puro del nivel. m83 lo repite con "
+                   "alimentos, m85 añade el canal "
                    "cambiario (inflación importada), y m88-m89 muestran la cara "
-                   "EXPORTADORA (el cobre peruano). El episodio de los 70 completo "
+                   "exportadora. El episodio de los 70 completo "
                    "es m93."),
+        fuentes=[Fuente(1052, "428", 429, "provocó tanto un aumento de la inflación como un aumento del paro",
+                        "el episodio de 1973-1975"),
+                 Fuente(1052, "428", 429, "se dice que el banco central acomoda la perturbación de la oferta",
+                        "las respuestas de política")],
+        graficos=[FuenteGrafica("reproduce", Fuente(1052, "613", 614, "La respuesta dinámica a una perturbación de la oferta",
+                                       "paneles b) y d)"),
+                                "Figura 15.7",
+                                ejes="tiempo en abscisas; producción e inflación en ordenadas",
+                                como="La producción que cae y la inflación que sube y vuelven, en un eje y con la "
+                                     "producción como brecha.")],
     ),
     escenarios=[
-        Escenario("opep_1973", "shock de 3 sin respuesta (política pasiva)",
-                  {"shock_precio": 3.0, "respuesta": 0.0},
-                  "estanflación limpia: π sube y Y cae, la economía absorbe el golpe "
-                  "sin que la política elija bando.",
+        Escenario("opep_1973", "shock mayor, de 4, sin respuesta (política pasiva)",
+                  {"shock_precio": 4.0, "respuesta": 0.0},
+                  "estanflación: la inflación llega a 6.0 % y el producto cae 4.0 %, sin que la "
+                  "política elija bando.",
                   cadena=["precio del petróleo salta", "costos de todo suben (m19)",
-                          "SRAS a la izquierda", "π↑ con Y↓", "estanflación"]),
-        Escenario("acomodar_burns", "la Fed baja tasas para salvar el empleo",
+                          "SRAS a la izquierda", "π↑ con Y↓", "estanflación"],
+                  fuente=Fuente(1052, "428", 429, "La subida del precio del petróleo de un 68 por ciento registrada en 1974 fue",
+                                "más inflación y más paro")),
+        Escenario("acomodar_burns", "el banco central sube la demanda para sostener el empleo",
                   {"shock_precio": 3.0, "respuesta": 3.0},
-                  "el producto se recupera pero la inflación se duplica: convalidar "
-                  "el shock — el camino que enquistó la inflación de los 70.",
-                  cadena=["shock + acomodo monetario", "la demanda sube",
-                          "Y recupera", "π se convalida y sube más", "inflación persistente"]),
-        Escenario("resistir_volcker", "la Fed sube tasas para domar precios",
+                  "el producto aguanta el impacto (la caída llega un trimestre después, igual "
+                  "de honda) y la inflación sube de 5.0% a 6.5%: acomodar "
+                  "deja más inflación.",
+                  cadena=["choque + acomodo monetario", "la demanda sube",
+                          "Y no cae ese trimestre", "π sube más", "Y cae un trimestre después"],
+                  fuente=Fuente(1052, "428", 429, "se dice que el banco central acomoda la perturbación de la oferta",
+                                "sube la demanda para sostener el empleo")),
+        Escenario("resistir_volcker", "el banco central baja la demanda para frenar los precios",
                   {"shock_precio": 3.0, "respuesta": -3.0},
-                  "la inflación cede al precio de una recesión más honda: la doctrina "
-                  "Volcker — restaurar la credibilidad cuesta producto.",
+                  "la inflación llega solo a 3.5 % (5.0 % en la base) al precio de una caída de 4.0 % "
+                  "en vez de 3.0 %.",
                   cadena=["shock + apretón monetario", "la demanda se contrae",
-                          "π contenida", "Y↓↓ recesión más honda", "el precio de la credibilidad"]),
+                          "π contenida", "Y cae más y antes", "el precio de frenar la inflación"],
+                  fuente=Fuente(746, "137", 165, "una política monetaria rígida para combatir la inflación",
+                                "la respuesta de 1980-1982")),
         Escenario("shock_transitorio", "salto que revierte rápido (decae 0.6)",
                   {"decae": 0.6},
-                  "con ancla creíble, un shock transitorio se puede mirar pasar: la "
-                  "inflación acumulada es mucho menor — la respuesta moderna (m40).",
-                  cadena=["shock transitorio", "expectativas ancladas no se mueven (m40)",
-                          "π sube y baja rápido", "sin desanclaje", "mirar pasar el shock"]),
+                  "si el choque se apaga pronto, la inflación sube a 4.1 % en vez de 5.0 % y vuelve antes "
+                  "a la meta, sin respuesta de política.",
+                  cadena=["choque que se apaga 60 % por trimestre", "los costos bajan enseguida",
+                          "π sube menos", "Y cae 2.1 % en vez de 3.0 %", "la regla devuelve π a la meta"],
+                  fuente=Fuente(1052, "614", 615, "t y retorna a cero en los periodos posteriores",
+                                "un choque de un período y la vuelta a la meta")),
     ],
     verificaciones=[
         Verificacion("estanflación: π↑ y Y↓ juntos", _v_estanflacion),
-        Verificacion("acomodar recupera Y pagando inflación (Burns)", _v_acomodar_infla),
-        Verificacion("resistir contiene π profundizando recesión (Volcker)", _v_resistir_recesa),
+        Verificacion("acomodar sube algo Y pagando inflación", _v_acomodar_infla),
+        Verificacion("resistir contiene π con menos producto", _v_resistir_recesa),
         Verificacion("persistente cuesta más que transitorio", _v_transitorio_vs_persistente),
     ],
-    notas="El shock de oferta arquetípico: una transferencia forzada. La política solo elige la moneda del pago.",
+    notas="La perturbación de la oferta de manual: la política solo elige entre inflación y producto.",
 )

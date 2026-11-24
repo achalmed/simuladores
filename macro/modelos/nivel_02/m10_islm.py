@@ -6,13 +6,14 @@ Mercado de dinero (LM):  M/P = k·Y − h·r
   → r_LM(Y) = (k·Y − M/P) / h
 Equilibrio: intersección. Política fiscal mueve G/T (IS); monetaria mueve M/P (LM).
 
-Referencia teórica: modelo IS-LM estándar (Hicks 1937; cualquier manual de
-macro intermedia). Procedencia: conocimiento macroeconómico general.
+Procedencia: De Gregorio (Calibre 182), Dornbusch, Fischer y Startz (746) y Mankiw (1052); las citas
+comprobadas están en la ficha.
 """
 
 import numpy as np
 
-from base import Ecuacion, Ejercicio, Escenario, Ficha, Modelo, Parametro, Pedagogia, Resultado, Verificacion
+from base import (Ecuacion, Ejercicio, Escenario, Ficha, Fuente, FuenteGrafica, Modelo, Parametro, Pedagogia,
+                  Resultado, Verificacion)
 import config
 
 
@@ -25,12 +26,13 @@ def _equilibrio(p):
 
 
 def _curvas(p):
-    Y = np.linspace(0, 1000, 400)
-    r_is = (p["c0"] - p["c1"] * p["T"] + p["I0"] + p["G"] - (1 - p["c1"]) * Y) / p["b"]
-    r_lm = (p["k"] * Y - p["MP"]) / p["h"]
     Y_eq, r_eq, _ = _equilibrio(p)
-    return {"lineas": {"IS (bienes)": (Y, r_is, config.AZUL2),
-                       "LM (dinero)": (Y, r_lm, config.ROJO)},
+    r = np.linspace(min(0.0, 1.5 * r_eq), max(2.2 * r_eq, 2.0), 400)      # el cuadrante de la obra: r ≥ 0 si el cruce lo es
+    F = p["c0"] - p["c1"] * p["T"] + p["I0"] + p["G"]
+    y_is = (F - p["b"] * r) / (1 - p["c1"])
+    y_lm = (p["MP"] + p["h"] * r) / p["k"]
+    return {"lineas": {"IS (bienes)": (y_is[y_is >= 0], r[y_is >= 0], config.AZUL2),
+                       "LM (dinero)": (y_lm[y_lm >= 0], r[y_lm >= 0], config.ROJO)},
             "equilibrio": (Y_eq, r_eq)}
 
 
@@ -115,7 +117,7 @@ MODELO = Modelo(
     ecuaciones_calibradas=_ecuaciones_calibradas,
     ficha=Ficha(
         pregunta=("¿Qué ocurre con el producto y la tasa de interés cuando el gobierno "
-                  "aumenta el gasto público — y quién termina financiándolo?"),
+                  "aumenta el gasto público, y qué parte se pierde en inversión privada?"),
         variables=[("Y", "producto/ingreso — endógena"),
                    ("r", "tasa de interés — endógena"),
                    ("C, I", "consumo e inversión — endógenas (derivadas de Y y r)"),
@@ -132,29 +134,47 @@ MODELO = Modelo(
         contexto=("Un año después de la Teoría General, John Hicks ('Mr. Keynes and the "
                   "Classics', 1937) tradujo el libro a un sistema de dos ecuaciones y dos "
                   "incógnitas (Y, r) que se volvió el lenguaje común de la macroeconomía "
-                  "de posguerra. Corrige la carencia central del nivel 1: la inversión ya "
+                  "keynesiana. Corrige la carencia central del nivel 1: la inversión ya "
                   "no es exógena — depende de una tasa de interés que se determina en el "
                   "mercado de dinero, simultáneamente con el ingreso."),
-        autores=("Hicks (1937); difundido y ampliado por Hansen (síntesis neoclásica, "
-                 "años 40-50). Fue el caballo de batalla de la política macro hasta los 70."),
+        autores=("Hicks (1937), ampliado por Alvin Hansen (Blanchard y otros, Calibre 1093, cap. "
+                 "5). Fue el enfoque estándar de la macroeconomía keynesiana (De Gregorio, 182, "
+                 "p. 5)."),
         supuestos=[
             "Precios fijos (corto plazo estricto): todo ajuste es por cantidades y tasa de interés.",
             "Economía cerrada: sin tipo de cambio ni flujos de capital (los añade Mundell-Fleming, m49).",
             "La inversión responde negativamente a r; la demanda de dinero sube con Y y baja con r.",
-            "Oferta monetaria exógena controlada por el banco central (los bancos centrales modernos fijan r: ver IS-MP, m51).",
+            "Oferta monetaria exógena controlada por el banco central (si fija r en vez de M: IS-MP, m51).",
             "Sin expectativas de inflación: r nominal = r real.",
         ],
         ecuaciones=[
             Ecuacion("Y = c_0 + c_1(Y-T) + I_0 - b\\,r + G", "curva IS",
-                     "equilibrio del mercado de bienes para cada r: hereda el consumo keynesiano "
-                     "(m03) y el multiplicador (m04), pero ahora la inversión cae cuando r sube."),
+                     "equilibrio del mercado de bienes para cada r: hereda el consumo keynesiano (m03) y el "
+                     "multiplicador (m04), pero ahora la inversión cae cuando r sube.",
+                     fuente=Fuente(182, "507", 528, "la IS estará definida por la siguiente",
+                                   "Y = C̄ + c(Y − T) + I(r) + G"), numero="(19.8)",
+                     relacion="algebra",
+                     pasos="de (19.8), Y = C̄ + c(Y − T) + I(r) + G, con I(r) = I0 − br, la inversión lineal de "
+                           "Mankiw (2014, p. 498)",
+                     notacion="C̄ → c0; c → c1"),
             Ecuacion("\\frac{M}{P} = k\\,Y - h\\,r", "curva LM",
-                     "equilibrio del mercado de dinero: la demanda de saldos reales sube con las "
-                     "transacciones (k·Y) y baja con el costo de oportunidad de tener dinero (h·r)."),
+                     "equilibrio del mercado de dinero: la demanda de saldos reales sube con las transacciones (k·Y) "
+                     "y baja con el costo de oportunidad de tener dinero (h·r).",
+                     fuente=Fuente(746, "235", 263, "la demanda tiene que ser igual a la oferta",
+                                   "M/P = kY − hi"), numero="(7)",
+                     relacion="literal",
+                     notacion="i → r"),
             Ecuacion("Y^* = \\frac{c_0 - c_1 T + I_0 + G + \\frac{b}{h}\\,\\frac{M}{P}}{(1-c_1) + \\frac{b\\,k}{h}}",
                      "equilibrio general del sistema",
-                     "resolver ambas curvas a la vez: el denominador muestra POR QUÉ el multiplicador "
-                     "IS-LM es menor que el simple — el término bk/h es el freno de la tasa de interés."),
+                     "resolver ambas curvas a la vez: el denominador muestra POR QUÉ el multiplicador IS-LM es menor "
+                     "que el simple — el término bk/h es el freno de la tasa de interés.",
+                     fuente=Fuente(746, "243", 271, "al despejar el nivel de ingreso de equilibrio",
+                                   "Y = hαG/(h + kbαG)·A + bαG/(h + kbαG)·M/P"), numero="(8)",
+                     relacion="algebra",
+                     pasos="de (8) con t = 0 y TR = −T (un impuesto de suma fija es una transferencia negativa), de "
+                           "modo que Ā = c0 − c1T + I0 + G y αG = 1/(1 − c1); se dividen numerador y denominador "
+                           "entre hαG",
+                     notacion="c → c1"),
         ],
         intuicion=("Dos mercados se disciplinan mutuamente. Una expansión fiscal eleva el "
                    "ingreso, pero el mayor ingreso eleva la demanda de dinero y con ella "
@@ -166,9 +186,9 @@ MODELO = Modelo(
                     "exceso de demanda/oferta en algún mercado empuja hacia él."),
         limitaciones=[
             "Sin nivel de precios: no puede hablar de inflación — su extensión natural es AD-AS (m20-m23).",
-            "Sin expectativas: vulnerable a la crítica de Lucas (1976) — los parámetros no son invariantes a la política.",
-            "Economía cerrada: inútil para economías abiertas pequeñas como Perú sin la extensión Mundell-Fleming (m49).",
-            "Trata la política monetaria como control de M, cuando los bancos centrales modernos fijan la tasa (BCRP incluido): versión moderna en IS-MP (m51).",
+            "Sin expectativas: vulnerable a la crítica de Lucas: los parámetros no son invariantes a la política.",
+            "Economía cerrada: una economía abierta pequeña pide la extensión Mundell-Fleming (m49).",
+            "Trata la política monetaria como control de M; si el banco central fija la tasa, la versión es IS-MP (m51).",
             "Estático: describe equilibrios, no la trayectoria temporal entre ellos.",
         ],
         evolucion=("Del IS-LM salen tres caminos del currículo: el efecto expulsión (m11) "
@@ -176,6 +196,16 @@ MODELO = Modelo(
                    "endogenizar precios; y Mundell-Fleming (m49) al abrir la economía. "
                    "Su versión moderna con regla de tasa de interés es IS-MP (m51) y el "
                    "modelo nuevo keynesiano (m53-m56)."),
+        fuentes=[Fuente(1052, "498", 499, "En este problema se le pide que analice el modelo IS-LM algebraicamente",
+                        "las mismas IS y LM lineales del modelo"),
+                 Fuente(182, "515", 536, "las que reflejan los distintos estados de excesos de oferta o demanda",
+                        "la estabilidad: exceso de oferta o demanda fuera del cruce")],
+        graficos=[FuenteGrafica("reproduce", Fuente(1052, "457", 458, "El equilibrio en el modelo IS-LM",
+                                       "el cruce de IS y LM"),
+                                "Figura 11.13",
+                                ejes="renta Y en abscisas; tipo de interés r en ordenadas",
+                                como="Las curvas IS y LM de la figura y su cruce (Y*, r*), en el cuadrante de r ≥ "
+                                     "0 cuando el cruce está en él.")],
         pedagogia=Pedagogia(
             resultados=[
                 Resultado("r1", "relacional",
@@ -295,27 +325,35 @@ MODELO = Modelo(
                   "del modelo, no economía.",
                   cadena=["↑G", "↑ demanda de bienes", "IS → derecha", "↑Y (multiplicador)",
                           "↑ demanda de dinero k·Y", "M/P fija ⇒ ↑r", "↓I = −b·Δr",
-                          "expulsión parcial (m11)"]),
+                          "expulsión parcial (m11)"],
+                  fuente=Fuente(182, "519", 540, "gasto agregado será mayor, pero el aumento del gasto de gobierno será compensado en",
+                                "suben Y y la tasa; cae la inversión: crowding out")),
         Escenario("expansion_monetaria", "la oferta real de dinero sube de 300 a 400",
                   {"MP": 400.0},
                   "LM se desplaza a la derecha: Y sube con r MENOR — estimula la "
                   "inversión en vez de expulsarla.",
                   cadena=["↑M/P", "exceso de liquidez", "compra de bonos ⇒ ↑ precio",
-                          "↓r", "LM → derecha", "↑I", "↑Y (multiplicador)"]),
+                          "↓r", "LM → derecha", "↑I", "↑Y (multiplicador)"],
+                  fuente=Fuente(182, "517", 538, "Este aumento en M provoca un desplazamiento de la LM hacia la derecha",
+                                "más dinero: producto mayor y tasa menor")),
         Escenario("contraccion_monetaria", "el banco central retira liquidez (M/P: 300→200)",
                   {"MP": 200.0},
-                  "LM a la izquierda: r sube y el producto cae — la receta clásica "
-                  "contra el sobrecalentamiento.",
+                  "LM a la izquierda: r sube de 5.36 a 8.21 y el producto cae de 707 a 564. La "
+                  "inversión sale negativa (−14.3): artefacto de la forma lineal.",
                   cadena=["↓M/P", "escasez de liquidez", "venta de bonos", "↑r",
-                          "LM → izquierda", "↓I", "↓Y"]),
+                          "LM → izquierda", "↓I", "↓Y"],
+                  fuente=Fuente(182, "512", 533, "en la cantidad real de dinero implica un desplazamiento de la LM hacia la",
+                                "menos dinero real: LM a la izquierda, tasa mayor")),
         Escenario("politica_mixta", "expansión fiscal CON acomodo monetario",
                   {"G": 300.0, "MP": 400.0},
-                  "si el banco central acomoda, la tasa casi no sube y el multiplicador "
-                  "se acerca al del nivel 1: la mezcla de políticas importa tanto como "
-                  "cada política.",
+                  "si el banco central acomoda, la tasa sube poco (5.36 → 6.07) y Y sube 214, "
+                  "cerca de los 250 del multiplicador simple: la mezcla de políticas importa "
+                  "tanto como cada política.",
                   cadena=["↑G (IS → derecha)", "↑M/P (LM → derecha)",
                           "las presiones sobre r se compensan", "Δr pequeño",
-                          "casi sin expulsión", "ΔY cercano a k·ΔG (m04)"]),
+                          "poca expulsión", "ΔY cercano a ΔG/(1−c1) (m04)"],
+                  fuente=Fuente(746, "263", 291, "pueden acomodar la expansión fiscal elevando el circulante",
+                                "la expansión fiscal con acomodo monetario")),
     ],
     verificaciones=[
         Verificacion("(Y*, r*) satisface IS y LM a la vez", _v_equilibrio),

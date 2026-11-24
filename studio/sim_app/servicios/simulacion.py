@@ -1,7 +1,8 @@
 """studio/sim_app/servicios/simulacion.py — lo que el espacio de simulación dibuja y decide (reingeniería L2–L8; sin Qt).
 
 - `grafico(curvas, xlabel, ylabel)`: las curvas serializadas (`navegador.serializar`) para `GraficoXY` de gui-comun: cada
-  línea con su propio x (sin remuestrear: a lo sumo se ralea tomando uno de cada k puntos, conservando los extremos),
+  línea con su propio x (sin remuestrear: a lo sumo se ralea tomando uno de cada k puntos, conservando los extremos) y,
+  si trae huecos, en `tramos`; los puntos sin rótulo, en `nube` (las dos cosas las pinta `GraficoModelo.qml`);
   las barras con el rol de color de cada una (`paleta`), los puntos, el equilibrio, las líneas verticales y horizontales
   y los límites de los ejes. `unir_limites` da la misma escala a dos gráficos (base y escenario lado a lado).
 - `sensibilidad(base, modelo, parametro, magnitud, n, valores)`: el barrido del parámetro sobre su rango, alrededor de la
@@ -19,6 +20,7 @@ from gui_comun import paleta                      # gui-comun 3.1 (antes, la cop
 from sim_app.servicios.corridas import sin_mathtext
 
 MAX_PUNTOS = 600
+CASI_TODO = 0.75           # una recta que ocupa esta fracción del gráfico se dibuja de lado a lado
 _TIEMPO = re.compile(r"(^|[^a-záéíóú])(t|tiempo|periodo|período|periodos|años?|trimestres?|meses|mes|semanas?|días?|generaci[oó]n(es)?|iteraci[oó]n(es)?|ronda)([^a-záéíóú]|$)",
                      re.IGNORECASE)
 
@@ -41,6 +43,20 @@ def _ralear(xs: list, ys: list, tope: int = MAX_PUNTOS) -> tuple[list, list]:
     return [xs[i] for i in idx], [ys[i] for i in idx]
 
 
+def _tramos(xs, ys) -> list[tuple[list, list]]:
+    """Los tramos finitos de una curva: un `nan` separa (dos rectas en una «línea», el borde de un dominio), no une ni
+    invalida. Los de un solo punto se descartan."""
+    partes, xv, yv = [], [], []
+    for x, y in [*((_num(a), _num(b)) for a, b in zip(xs, ys)), (None, None)]:
+        if x is not None and y is not None:
+            xv.append(x)
+            yv.append(y)
+        elif xv:
+            partes.append((xv, yv))
+            xv, yv = [], []
+    return [p for p in partes if len(p[0]) > 1] or partes
+
+
 def es_temporal(xlabel: str) -> bool:
     """¿El eje x es el tiempo? (t, periodo, año, trimestre, mes, generación, iteración…)."""
     return bool(_TIEMPO.search(sin_mathtext(xlabel or "")))
@@ -48,34 +64,29 @@ def es_temporal(xlabel: str) -> bool:
 
 def grafico(curvas: dict, xlabel: str = "", ylabel: str = "") -> dict:
     """Los datos de `GraficoXY` (gui-comun) desde las curvas serializadas; `limites` con un margen."""
-    salida = {"lineas": [], "barras": {}, "puntos": [], "equilibrio": None, "verticales": [], "horizontales": [],
+    salida = {"lineas": [], "barras": {}, "tramos": [], "nube": [], "puntos": [], "equilibrio": None, "verticales": [], "horizontales": [],
               "etiquetaX": sin_mathtext(xlabel), "etiquetaY": sin_mathtext(ylabel), "temporal": es_temporal(xlabel),
               "anotacion": " · ".join(sin_mathtext(t) for t in str(curvas.get("anotacion", "")).replace("\\n", "\n").split("\n") if t.strip()),
               "noFinitos": 0}
-    xs_todas, ys_todas = [], []
+    xs_todas, ys_todas, rectas = [], [], []
     for i, linea in enumerate(curvas.get("lineas") or []):
-        pares = [(_num(x), _num(y)) for x, y in zip(linea.get("x", []), linea.get("y", []))]
-        salida["noFinitos"] += sum(1 for x, y in pares if x is None or y is None)
-        validos = [(x, y) for x, y in pares if x is not None and y is not None]
-        if not validos:
+        partes = _tramos(linea.get("x", []), linea.get("y", []))
+        if not partes:
+            salida["noFinitos"] += len(linea.get("y", []))        # ni un punto finito: la curva no existe con estos parámetros
             continue
-        xv, yv = [p[0] for p in validos], [p[1] for p in validos]
-        nombre = sin_mathtext(linea.get("etiqueta", ""))
-        r = paleta.rol(linea.get("color", ""), i)
-        if max(xv) - min(xv) < 1e-12:
-            salida["verticales"].append({"x": xv[0], "nombre": nombre, "rol": r})
-            ys_todas += yv
-            xs_todas.append(xv[0])
-            continue
-        if max(yv) - min(yv) < 1e-12 and len(yv) > 1:
-            salida["horizontales"].append({"y": yv[0], "nombre": nombre, "rol": r})
-            ys_todas.append(yv[0])
+        nombre, r = sin_mathtext(linea.get("etiqueta", "")), paleta.rol(linea.get("color", ""), i)
+        for xv, yv in partes:
             xs_todas += [min(xv), max(xv)]
+            ys_todas += [min(yv), max(yv)]
+        xv, yv = partes[0]
+        if len(partes) == 1 and len(xv) > 1 and (max(xv) - min(xv) < 1e-12 or max(yv) - min(yv) < 1e-12):
+            rectas.append((xv, yv, nombre, r))                    # se decide abajo, con los límites: de lado a lado, o un segmento
             continue
         xv, yv = _ralear(xv, yv)
         salida["lineas"].append({"nombre": nombre, "x": xv, "y": yv, "rol": r})
-        xs_todas += [min(xv), max(xv)]
-        ys_todas += yv
+        for xv, yv in partes[1:]:                                 # los demás tramos, sin repetir la leyenda (`GraficoModelo`)
+            xv, yv = _ralear(xv, yv)
+            salida["tramos"].append({"x": xv, "y": yv, "rol": r})
     barras = curvas.get("barras")
     if barras:
         valores = [_num(v) for v in barras.get("valores", [])]
@@ -87,7 +98,11 @@ def grafico(curvas: dict, xlabel: str = "", ylabel: str = "") -> dict:
     for p in curvas.get("puntos") or []:
         x, y = _num(p.get("x")), _num(p.get("y"))
         if x is not None and y is not None:
-            salida["puntos"].append({"x": x, "y": y, "nombre": sin_mathtext(p.get("etiqueta", ""))})
+            nombre = sin_mathtext(p.get("etiqueta", ""))
+            if nombre or not (salida["lineas"] or rectas or barras):
+                salida["puntos"].append({"x": x, "y": y, "nombre": nombre})
+            else:                                                 # sin rótulo: un dato de la nube
+                salida["nube"].append({"x": x, "y": y, "rol": "azul"})
             xs_todas.append(x)
             ys_todas.append(y)
     eq = curvas.get("equilibrio")
@@ -95,8 +110,53 @@ def grafico(curvas: dict, xlabel: str = "", ylabel: str = "") -> dict:
         salida["equilibrio"] = {"x": float(eq["x"]), "y": float(eq["y"])}
         xs_todas.append(float(eq["x"]))
         ys_todas.append(float(eq["y"]))
-    salida["limites"] = _limites(xs_todas, ys_todas, bool(barras))
+    salida["limites"] = l = _limites(xs_todas, ys_todas, bool(barras))
+    for xv, yv, nombre, r in rectas:
+        vertical = max(xv) - min(xv) < 1e-12
+        largo = (max(yv) - min(yv)) / (l["yMax"] - l["yMin"]) if vertical else (max(xv) - min(xv)) / (l["xMax"] - l["xMin"])
+        if largo < CASI_TODO:                                     # un intervalo, un valor crítico: solo lo que ocupa
+            salida["lineas"].append({"nombre": nombre, "x": xv, "y": yv, "rol": r})
+        elif vertical:
+            salida["verticales"].append({"x": xv[0], "nombre": nombre, "rol": r})
+        else:
+            salida["horizontales"].append({"y": yv[0], "nombre": nombre, "rol": r})
+    _numerar_puntos(salida)
     return salida
+
+
+NUMEROS = "①②③④⑤⑥⑦⑧⑨⑩"
+LARGO_PUNTO = 20           # un nombre más corto cabe junto al punto si es el único
+CERCA = 0.04               # fracción del eje por debajo de la cual dos rótulos se pisarían
+
+
+def _numerar_puntos(g: dict) -> None:
+    """Los rótulos de los puntos, sin pisarse: con uno solo y corto, su nombre; si no, ①②… junto al punto y el nombre en
+    la línea de la leyenda. Los puntos casi coincidentes comparten rótulo («①②»), y el que cae sobre el equilibrio se
+    nombra en la leyenda como E. (`GraficoXY` dibuja el rótulo siempre arriba a la derecha del punto.)"""
+    l, puntos, eq = g["limites"], g["puntos"], g["equilibrio"]
+    dx, dy = (l["xMax"] - l["xMin"]) or 1.0, (l["yMax"] - l["yMin"]) or 1.0
+
+    def cerca(a, b):
+        return abs(a["x"] - b["x"]) / dx < CERCA and abs(a["y"] - b["y"]) / dy < CERCA
+
+    con_nombre = [p for p in puntos if p["nombre"]]
+    if not con_nombre or (len(con_nombre) == 1 and len(con_nombre[0]["nombre"]) <= LARGO_PUNTO and not (eq and cerca(con_nombre[0], eq))):
+        return
+    leyenda, previos = [], []
+    for i, p in enumerate(con_nombre):
+        nombre, marca = p["nombre"], NUMEROS[i] if i < len(NUMEROS) else f"({i + 1})"
+        p["nombre"] = ""
+        if eq and cerca(p, eq):
+            leyenda.append(f"E: {nombre}")
+            continue
+        leyenda.append(f"{marca} {nombre}")
+        junto = next((q for q in previos if cerca(p, q)), None)
+        if junto is not None:
+            junto["nombre"] += marca
+        else:
+            p["nombre"] = marca
+            previos.append(p)
+    g["anotacion"] = " · ".join(x for x in [*leyenda, g["anotacion"]] if x)
 
 
 def _limites(xs: list, ys: list, con_barras: bool) -> dict:
@@ -108,6 +168,17 @@ def _limites(xs: list, ys: list, con_barras: bool) -> dict:
         y0, y1 = y0 - 1, y1 + 1
     m = (y1 - y0) * 0.06
     return {"xMin": x0, "xMax": x1, "yMin": 0.0 if con_barras and y0 >= 0 else y0 - m, "yMax": y1 + m}
+
+
+def misma_vista(a: dict, b: dict) -> bool:
+    """¿Los dos gráficos dibujan lo mismo? Un escenario que cambia de vista (de las curvas de nivel a la densidad) no comparte
+    ninguna curva con la base: superponerlos, o darles la misma escala, engaña. Las cifras de los nombres no cuentan."""
+    def nombres(g):
+        return {re.sub(r"[-+−]?\d[\d.,]*", "#", x["nombre"]) for k in ("lineas", "horizontales", "verticales") for x in (g or {}).get(k) or []}
+    na, nb = nombres(a), nombres(b)
+    if bool((a or {}).get("barras")) != bool((b or {}).get("barras")):
+        return False
+    return not na or not nb or bool(na & nb)
 
 
 def unir_limites(*graficos: dict) -> dict:

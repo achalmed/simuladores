@@ -1,32 +1,26 @@
 """simuladores/macro/modelos/nivel_12/m105_terminos_intercambio.py — términos de intercambio: PIB vs ingreso (nivel 12).
 
-Cierra el bloque del canal externo generalizando el cobre (m103) a los
-TÉRMINOS DE INTERCAMBIO completos (BCRP PN38923BM, el precio de todo lo que el
-Perú exporta sobre el precio de todo lo que importa). Dos hallazgos:
-  (1) el cobre MUEVE los términos de intercambio del Perú (corr +0.85): la TdI
-      es, sobre todo, el precio del cobre (m103) más el oro;
-  (2) y sin embargo la TdI casi no correlaciona con el crecimiento del PBI
-      (corr ~0). ¿Contradice a m103? No: lo AGUDIZA. La clave es que el PBI
-      mide VOLUMEN (cuánto se produce), mientras que una mejora de términos de
-      intercambio es un efecto de PRECIO que eleva el INGRESO nacional (cuánto
-      compra lo producido), no el volumen. El BCRP lo mide aparte (el "Efecto
-      Términos de Intercambio", PM04904AA): pasó de −27 mil M S/ en 2004 (TdI
-      bajo el año base) a +56 mil M S/ en 2024 (TdI en récord). En el
-      superciclo el INGRESO creció 8.1% vs PBI 6.6% (+1.5pp de windfall); y en
-      2024 la TdI récord dejó un PBI modesto (+3.5%) pero un ingreso de +7.5%.
-Lección: los términos de intercambio son una historia de INGRESO (poder
-adquisitivo), no de producción — por eso mueven poco el PBI y mucho el bienestar.
+Cierra el bloque del canal externo pasando del cobre (m103) a los TÉRMINOS DE
+INTERCAMBIO (BCRP PN38923BM, el precio de lo que el Perú exporta sobre el precio
+de lo que importa). Dos hallazgos:
+
+  (1) los términos de intercambio y el cobre van juntos (corr +0.85 en niveles);
+  (2) su variación casi no correlaciona con el crecimiento del PBI (+0.03). El PBI
+      mide VOLUMEN (cuánto se produce), y una mejora de términos de intercambio es
+      un efecto de PRECIO que eleva el INGRESO (cuánto compra lo producido). El
+      BCRP lo mide aparte (efecto términos de intercambio, PM04904AA): de −27.7
+      mil millones de soles en 2004 a +56.1 en 2024. De 2005 a 2013 el INGRESO
+      creció 8.1 % anual y el PBI 6.6 % (+1.5 pp); en 2024, 7.5 % y 3.5 %.
 
 Procedencia: datos BCRP PN38923BM (términos de intercambio, índice 2007=100),
 PM04901AA (PBI, millones S/2007) y PM04904AA (efecto términos de intercambio
-sobre el ingreso nacional, millones S/2007), muestra 2004-2024. La distinción
-PBI-volumen vs ingreso-real es contabilidad nacional estándar (SNA 2008,
-ganancias del intercambio); el BCRP publica la descomposición.
+sobre el ingreso nacional, millones S/2007), muestra 2004-2024. El ingreso con
+ajuste por términos de intercambio, por De Gregorio.
 """
 
 import numpy as np
 
-from base import Ecuacion, Escenario, Ficha, Modelo, Parametro, Verificacion
+from base import Ecuacion, Escenario, Ficha, Fuente, FuenteGrafica, Modelo, Parametro, Verificacion
 from modelos.nivel_12 import _datos_bcrp
 import config
 
@@ -56,8 +50,8 @@ def _curvas(p):
             "puntos": [(float(ax[i]), float(gi[i]),
                         f"{int(ax[i])}: ingreso {gi[i]:+.1f}% vs PBI {gp[i]:+.1f}%")],
             "anotacion": (f"PBI (volumen) vs ingreso (PN38923BM, PM04901/04AA)\n"
-                          f"superciclo: ingreso {gp[:9].mean():+.1f}→{gi[:9].mean():+.1f}% "
-                          f"(windfall +{gi[:9].mean()-gp[:9].mean():.1f}pp)\n"
+                          f"2005-13: PBI {gp[:9].mean():+.1f}%, ingreso {gi[:9].mean():+.1f}% "
+                          f"(+{gi[:9].mean()-gp[:9].mean():.1f} pp)\n"
                           "la TdI mueve el INGRESO, no el volumen (m89)")}
 
 
@@ -71,15 +65,16 @@ def _resultados(p):
             "corr(Δ términos de intercambio, crecimiento PBI)": float(_datos_bcrp.correlacion(dtdi, gp)),
             "crecimiento PBI superciclo 2004-13 (%)": float(gp[:9].mean()),
             "crecimiento ingreso superciclo 2004-13 (%)": float(gi[:9].mean()),
-            f"efecto TdI {int(anos[1:][i])} (millones S/2007)": float(eti[iabs]),
-            f"crecimiento PBI {int(anos[1:][i])} (%)": float(gp[i]),
-            f"crecimiento ingreso {int(anos[1:][i])} (%)": float(gi[i])}
+            "efecto TdI del año elegido (millones S/2007)": float(eti[iabs]),
+            "crecimiento PBI del año elegido (%)": float(gp[i]),
+            "crecimiento ingreso del año elegido (%)": float(gi[i])}
 
 
 def _ecuaciones_calibradas(p):
     anos, tdi, pbi, eti, ingreso, gp, gi = _series()
     return [f"Ingreso $=$ PBI $+$ Efecto TdI; \\;superciclo: $g_{{ing}}={gi[:9].mean():.1f}\\% > g_{{PBI}}={gp[:9].mean():.1f}\\%$",
-            f"Efecto TdI: $-27$ mil (2004) $\\to +56$ mil M S/ (2024): el PRECIO, no el volumen"]
+            f"$ti$: ${eti[0] / 1000:+.1f}$ (2004) $\\to {eti[-1] / 1000:+.1f}$ (2024), miles de millones de S/ de 2007",
+            f"$ingreso_{{2024}} = {pbi[-1] / 1000:.1f} + {eti[-1] / 1000:.1f} = {ingreso[-1] / 1000:.1f}$ miles de millones"]
 
 
 _P0 = {"anio_foco": 2024.0}
@@ -90,8 +85,8 @@ def _v_cobre_mueve_ti():
     _, cobre = _datos_bcrp.serie("cobre", anual=True)
     c = _datos_bcrp.correlacion(tdi, cobre)
     return c > 0.7, \
-        (f"el cobre MUEVE los términos de intercambio del Perú (corr {c:+.2f}): la TdI es, sobre todo, "
-         "el precio del cobre (m103) más el oro — generaliza el canal de m103 al precio relativo agregado")
+        (f"los términos de intercambio del Perú y el cobre van juntos (corr {c:+.2f}): "
+         "el precio relativo agregado se parece al del cobre (m103)")
 
 
 def _v_ti_debil_sobre_volumen():
@@ -107,7 +102,7 @@ def _v_ingreso_mayor_superciclo():
     anos, tdi, pbi, eti, ingreso, gp, gi = _series()
     return gi[:9].mean() > gp[:9].mean(), \
         (f"en el superciclo el INGRESO creció {gi[:9].mean():.1f}% > PBI {gp[:9].mean():.1f}%: la mejora de "
-         f"términos de intercambio (m89) añadió +{gi[:9].mean()-gp[:9].mean():.1f}pp de ingreso — el windfall de precios")
+         f"términos de intercambio (m89) añadió +{gi[:9].mean()-gp[:9].mean():.1f} pp de ingreso por año")
 
 
 def _v_2024_precio_no_volumen():
@@ -115,9 +110,29 @@ def _v_2024_precio_no_volumen():
     i24 = list(anos[1:]).index(2024)
     eti_max = eti.max() == eti[list(anos).index(2024)]
     return eti_max and gi[i24] > gp[i24] + 2, \
-        (f"2024: términos de intercambio en RÉCORD (efecto +{eti[list(anos).index(2024)]/1000:.0f} mil M S/), "
+        (f"2024: términos de intercambio en el máximo de la muestra (efecto +{eti[list(anos).index(2024)]/1000:.0f} mil M S/), "
          f"PBI modesto (+{gp[i24]:.1f}%) pero INGRESO +{gi[i24]:.1f}%: la ganancia fue de PODER ADQUISITIVO "
-         "(precio), no de producción (volumen) — se disuelve la paradoja 'TdI récord, poco crecimiento'")
+         "(precio), no de producción (volumen)")
+
+
+def _cifras():
+    """Las cifras del texto, del dato."""
+    anos, tdi, pbi, eti, ingreso, gp, gi = _series()
+    dtdi = np.diff(tdi) / tdi[:-1] * 100
+    sin = (anos[1:] != 2020) & (anos[1:] != 2021)
+    sc = anos[1:] <= 2013
+    return {"cobre": _datos_bcrp.correlacion(tdi, _datos_bcrp.serie("cobre", anual=True)[1]),
+            "pbi": _datos_bcrp.correlacion(dtdi, gp), "ing": _datos_bcrp.correlacion(dtdi, gi),
+            "sin": _datos_bcrp.correlacion(dtdi[sin], gp[sin]), "gp_sc": float(gp[sc].mean()), "gi_sc": float(gi[sc].mean()),
+            "gp24": float(gp[-1]), "gi24": float(gi[-1]), "eti04": float(eti[0]) / 1000, "eti24": float(eti[-1]) / 1000}
+
+
+def _mas(v, d=2):
+    """Con signo y con el menos tipográfico, como va en el texto."""
+    return f"{v:+.{d}f}".replace("-", "−")
+
+
+_C = _cifras()
 
 
 MODELO = Modelo(
@@ -126,147 +141,149 @@ MODELO = Modelo(
     xlabel="Año", ylabel="Crecimiento (%)",
     parametros=[
         Parametro("anio_foco", _P0["anio_foco"], 2005, 2024, 1, "Año a comparar (PBI vs ingreso)",
-                  grupo="análisis", definicion="año a destacar para ver la brecha volumen-ingreso"),
+                  grupo="análisis", definicion="año a destacar para ver la brecha volumen-ingreso", unidad="año"),
     ],
     curvas=_curvas,
     resultados=_resultados,
     ecuaciones_calibradas=_ecuaciones_calibradas,
     ficha=Ficha(
-        pregunta="Si en 2024 los términos de intercambio del Perú tocaron un récord, ¿por qué el PBI creció apenas 3.5%?",
+        pregunta=f"Si en 2024 los términos de intercambio del Perú tocaron un récord, ¿por qué el PBI creció apenas {_C['gp24']:.1f}%?",
         variables=[("TdI_t", "términos de intercambio, índice 2007=100 (BCRP PN38923BM)"),
                    ("PBI_t", "producto — el VOLUMEN de producción (PM04901AA)"),
                    ("Efecto TdI_t", "la ganancia/pérdida de INGRESO por precios (PM04904AA)"),
                    ("Ingreso_t", "PBI + efecto TdI: el poder adquisitivo de lo producido")],
-        derivacion=["dato: \\;TdI_t \\;(PN38923BM), \\;PBI_t \\;(PM04901AA), \\;EfectoTdI_t \\;(PM04904AA)",
-                    "Ingreso_t = PBI_t + EfectoTdI_t \\;(ganancias\\;del\\;intercambio, SNA)",
-                    "corr(TdI, cobre) \\approx +0.85 \\;pero\\; corr(\\Delta TdI, g_{PBI}) \\approx 0",
-                    "porque\\;PBI = VOLUMEN, \\;TdI \\to INGRESO \\;(precio)"],
-        contexto=("Este modelo cierra el bloque del canal externo y resuelve una "
-                  "paradoja que confunde a muchos lectores de datos peruanos. En "
-                  "2024 los términos de intercambio del Perú —el precio de lo que "
-                  "exporta dividido por el precio de lo que importa— tocaron un "
-                  "récord histórico (índice 136, muy por encima del pico del "
-                  "superciclo), empujados por el cobre y el oro en máximos. Y sin "
-                  "embargo el PBI creció apenas 3.5%. ¿No debería un récord de "
-                  "términos de intercambio disparar el crecimiento? La respuesta "
-                  "enseña una de las distinciones más importantes de la "
-                  "contabilidad nacional. Primero, el modelo confirma que el cobre "
-                  "MUEVE los términos de intercambio del Perú: correlacionan +0.85, "
-                  "así que la TdI es, en gran medida, el canal del cobre de m103 "
-                  "generalizado al precio relativo agregado. Pero entonces aparece "
-                  "lo sorprendente: mientras el cobre correlacionaba +0.45 con el "
-                  "crecimiento (m103), los términos de intercambio agregados "
-                  "correlacionan casi CERO con el PBI. La razón no es que el canal "
-                  "no exista, sino que el PBI mide la cosa equivocada para esta "
-                  "pregunta: el PBI mide el VOLUMEN de producción —cuántas "
-                  "toneladas, cuántos servicios— y una mejora de términos de "
-                  "intercambio no hace producir más toneladas; hace que cada "
-                  "tonelada exportada COMPRE más importaciones. Es un efecto de "
-                  "PRECIO sobre el INGRESO real, no sobre el volumen. El BCRP lo "
-                  "mide explícitamente: el 'Efecto Términos de Intercambio' sobre el "
-                  "ingreso nacional pasó de −27 mil millones de soles en 2004 "
-                  "(cuando la TdI estaba muy por debajo del año base) a +56 mil "
-                  "millones en 2024 (el récord). Sumado al PBI, da el ingreso real: "
-                  "en el superciclo el INGRESO creció 8.1% anual frente a un PBI de "
-                  "6.6% —el windfall de precios añadió 1.5 puntos de ingreso cada "
-                  "año— y en 2024 el PBI creció 3.5% pero el ingreso 7.5%. La "
-                  "paradoja se disuelve: el récord de términos de intercambio fue "
-                  "real y valioso, pero se manifestó como PODER ADQUISITIVO (poder "
-                  "importar más, invertir, consumir), no como más producción física "
-                  "en el año. Los términos de intercambio son una historia de "
-                  "ingreso, no de volumen."),
-        autores=("Datos: BCRP (PN38923BM términos de intercambio, PM04901AA PBI, "
-                 "PM04904AA efecto términos de intercambio); la distinción "
-                 "volumen-vs-ingreso real (ganancias del intercambio): contabilidad "
-                 "nacional estándar (SNA 2008) — el BCRP publica la descomposición."),
+        derivacion=[
+            "ingreso_t = PBI_t + ti_t",
+            "\\Delta\\%ingreso_t = 100\\,\\frac{(PBI_t-PBI_{t-1}) + (ti_t-ti_{t-1})}{PBI_{t-1}+ti_{t-1}}",
+            "r = \\frac{\\sum (x_i-\\bar x)(y_i-\\bar y)}{\\sqrt{\\sum (x_i-\\bar x)^2 \\sum (y_i-\\bar y)^2}}",
+        ],
+        contexto=("Este modelo cierra el bloque del canal externo con una paradoja. En 2024 los "
+         "términos de intercambio del Perú —el precio de lo que exporta dividido por el de lo "
+         "que importa— llegaron al máximo de la muestra (índice 136, contra 110 en 2011, el "
+         f"pico del superciclo). Y sin embargo el PBI creció {_C['gp24']:.1f}%. ¿No debería ese récord "
+         "disparar el crecimiento? Primero, el modelo confirma que los términos de intercambio"
+         f" y el cobre van juntos: correlación de {_mas(_C['cobre'])} en niveles. Pero la variación del cobre"
+         " se correlaciona +0.45 con el crecimiento (m103) y la de los términos de "
+         f"intercambio, {_mas(_C['pbi'])}. La clave es qué mide cada cosa: el PBI mide el VOLUMEN de "
+         "producción, y una mejora de términos de intercambio no hace producir más toneladas; "
+         "hace que cada tonelada exportada COMPRE más importaciones. Es un efecto de PRECIO "
+         "sobre el INGRESO real. El BCRP lo mide: el efecto términos de intercambio pasó de "
+         f"{_mas(_C['eti04'], 1)} mil millones de soles de 2007 en 2004 (cuando el índice estaba en 69) a {_mas(_C['eti24'], 1)} "
+         "mil millones en 2024. Sumado al PBI da el ingreso: de 2005 a 2013 el INGRESO creció "
+         f"{_C['gi_sc']:.1f}% anual frente a un PBI de {_C['gp_sc']:.1f}%, 1.5 puntos más, y en 2024 el PBI creció {_C['gp24']:.1f}% y "
+         f"el ingreso {_C['gi24']:.1f}%. La paradoja se disuelve: la mejora se manifestó como PODER "
+         "ADQUISITIVO, no como más producción en el año. No todos los años van así: en 2008, "
+         "con el índice cayendo 13%, el PBI creció 9.1% y el ingreso, 4.6%."),
+        autores=("Datos: BCRP (PN38923BM términos de intercambio, PM04901AA PBI, PM04904AA efecto "
+         "términos de intercambio); el ingreso con el ajuste por términos de intercambio: De "
+         "Gregorio (2007)."),
         supuestos=[
-            "Ingreso real ≈ PBI + Efecto Términos de Intercambio (las 'ganancias del intercambio' del SNA): es la parte del ingreso nacional que la TdI explica; el ingreso disponible añade renta de factores y transferencias (que aquí se omiten).",
-            "Los términos de intercambio (PN38923BM) son el precio agregado de exportaciones sobre importaciones (índice 2007=100): tratado como dato oficial.",
-            "Correlaciones descriptivas, no causales (regla del pipeline): cuantifican co-movimiento y contabilidad, no un experimento.",
+            "Ingreso real ≈ PBI + efecto términos de intercambio: se omite el pago neto a factores del "
+            "exterior que la obra resta (f) y las transferencias.",
+            "Los términos de intercambio (PN38923BM) son el precio agregado de exportaciones sobre "
+            "importaciones (índice 2007=100): tratado como dato oficial.",
+            "Correlaciones descriptivas, no causales (regla del pipeline): cuantifican co-movimiento y "
+            "contabilidad, no un experimento.",
         ],
         ecuaciones=[
-            Ecuacion("corr(TdI, \\; cobre) \\approx +0.85", "el cobre ES los términos de intercambio",
-                     "los términos de intercambio del Perú siguen al cobre (más el oro): generaliza el "
-                     "canal de m103 del cobre al precio relativo agregado — verificado."),
-            Ecuacion("corr(\\Delta TdI, \\; g_{PBI}) \\approx 0 \\;\\neq\\; canal\\;inexistente", "volumen ≠ ingreso",
-                     "la TdI casi no mueve el PBI porque el PBI mide VOLUMEN; el canal existe pero opera "
-                     "sobre el INGRESO — el error es medir con la vara equivocada."),
-            Ecuacion("Ingreso = PBI + EfectoTdI; \\;\\; g_{ing}^{superc} = 8.1\\% > g_{PBI}^{superc} = 6.6\\%",
-                     "la TdI es una historia de ingreso",
-                     "sumando el efecto términos de intercambio, el ingreso real creció más que el PBI en "
-                     "el superciclo (+1.5pp) y en 2024 (7.5% vs 3.5%): el windfall de precios es poder adquisitivo."),
+            Ecuacion("ingreso = PBI + ti",
+                     "ingreso y producto",
+                     "lo que el país puede comprar es lo que produce más lo que gana por vender más caro.",
+                     fuente=Fuente(182, "36", 57, "agregar al PNB real el ajuste de t",
+                                   "inb = pib − f + ti"), numero="s. n.",
+                     relacion="literal",
+                     notacion="sin el pago a factores f; ti, el efecto de términos de intercambio que publica el "
+                              "BCRP"),
+            Ecuacion("\\Delta\\%y_t = 100\\,\\frac{y_t-y_{t-1}}{y_{t-1}}",
+                     "la variación porcentual",
+                     "el crecimiento del volumen y el del ingreso: con el cobre alto, el segundo supera al "
+                     "primero.",
+                     fuente=Fuente(1208, "358", 382, "we can use the proportionate or percentage change in",
+                                   "tasa de crecimiento (y(t) − y(t−1))/y(t−1)"), numero="[11.25]",
+                     relacion="literal",
+                     notacion="y → PBI y → ingreso"),
+            Ecuacion("r = \\frac{\\sum (x_i-\\bar x)(y_i-\\bar y)}{\\sqrt{\\sum (x_i-\\bar x)^2 \\sum (y_i-\\bar y)^2}}",
+                     "el coeficiente de correlación",
+                     "los términos de intercambio casi son el cobre; el PBI en volumen, en cambio, apenas "
+                     "los acompaña.",
+                     fuente=Fuente(715, "70", 94, "El coeficiente de correlación muestral nos da una medida estandarizada de la relación",
+                                   "r = Cov(x, y)/(sx·sy)"), numero="(3.20)",
+                     relacion="algebra",
+                     pasos="r = Cov(x, y)/(sx·sy) (3.20) con la covarianza de (3.18) y las desviaciones típicas "
+                           "de (3.8): los n − 1 se cancelan",
+                     notacion="x → términos de intercambio; y → cobre, o crecimiento del PBI"),
         ],
-        intuicion=("La imagen es 2024: titulares de 'términos de intercambio en "
-                   "máximos históricos' junto a 'la economía crece apenas 3%'. Para "
-                   "el lector ingenuo, decepción o contradicción; para el "
-                   "economista, la diferencia entre PRODUCIR y GANAR. El PBI cuenta "
-                   "lo que el país PRODUCE en volumen; los términos de intercambio "
-                   "cambian lo que ese volumen VALE en el mundo. Cuando el cobre y "
-                   "el oro se disparan, el Perú no extrae de golpe más toneladas "
-                   "(eso toma años de inversión, m26), pero cada tonelada le rinde "
-                   "más dólares, más importaciones, más poder de compra: el ingreso "
-                   "nacional sube aunque el PBI no. Por eso el 'Efecto Términos de "
-                   "Intercambio' del BCRP es la pieza que falta para leer el "
-                   "bienestar: en el superciclo agregó 1.5 puntos de ingreso por "
-                   "año, y en 2024 la diferencia entre un PBI mediocre (3.5%) y un "
-                   "ingreso robusto (7.5%) fue enteramente el precio de los "
-                   "minerales. La lección se conecta con todo el bloque: m103 mostró "
-                   "el canal del cobre sobre el crecimiento; m104, que sobre el tipo "
-                   "de cambio se rompe; y m105 cierra mostrando que su efecto más "
-                   "grande y más fiable no está en el PBI sino en el INGRESO. Un "
-                   "país exportador de commodities puede tener años de PBI flojo e "
-                   "ingreso boyante, y confundirlos es confundir la salud con la "
-                   "suerte."),
-        equilibrio=("No hay equilibrio que resolver: es la descomposición contable "
-                    "del ingreso real. El resultado es que los términos de "
-                    "intercambio (que el cobre gobierna, corr 0.85) mueven poco el "
-                    "PBI-volumen (corr ~0) y mucho el ingreso (windfall de +1.5pp "
-                    "en el superciclo, y 7.5% vs 3.5% en 2024)."),
+        intuicion=("La diferencia es entre PRODUCIR y GANAR. El PBI cuenta lo que el país PRODUCE en "
+         "volumen; los términos de intercambio cambian lo que ese volumen VALE en el mundo. "
+         "Cuando suben los precios de exportación, el Perú no extrae de golpe más toneladas "
+         "(eso toma años de inversión, m26), pero cada tonelada compra más: el ingreso sube "
+         "aunque el PBI no. Por eso el efecto términos de intercambio del BCRP es la pieza que"
+         " falta: de 2005 a 2013 agregó 1.5 puntos de ingreso por año, y en 2024, 4. Y lo que "
+         "da, lo quita: en 2008 restó 4.5 puntos. m103 midió el cobre contra el crecimiento; "
+         "m104, contra el tipo de cambio; m105 cierra mostrando dónde se ve mejor: en el "
+         f"INGRESO (la variación de los términos de intercambio se correlaciona {_mas(_C['ing'])} con la "
+         f"del ingreso y {_mas(_C['pbi'])} con la del PBI). Parte de esa diferencia es contable, porque el "
+         "ingreso incluye el efecto."),
+        equilibrio=("No hay equilibrio que resolver: es la descomposición contable del ingreso real. Los "
+         f"términos de intercambio (corr {_C['cobre']:.2f} con el cobre) mueven poco el PBI (corr {_mas(_C['pbi'])}) y "
+         f"mucho el ingreso ({_mas(_C['gi_sc'] - _C['gp_sc'], 1)} pp por año en 2005-2013; {_C['gi24']:.1f}% contra {_C['gp24']:.1f}% en 2024)."),
         limitaciones=[
-            "Ingreso ≈ PBI + efecto TdI omite renta de factores y transferencias (el ingreso nacional disponible completo): capta el canal de términos de intercambio, no todo el ingreso.",
-            "El efecto TdI se mide respecto al año base 2007: su nivel (positivo/negativo) es relativo a ese base; lo informativo es su evolución y su signo reciente.",
-            "Correlación agregada: la TdI mezcla el canal del cobre (ligado a inversión y crecimiento, m103) con el del oro (refugio, ligado a crisis) y los precios de importación — el ~0 con el PBI es en parte esa mezcla.",
+            "Ingreso ≈ PBI + efecto términos de intercambio omite renta de factores y transferencias: "
+            "no es el ingreso nacional disponible completo.",
+            "El efecto se mide respecto al año base 2007: su nivel (positivo o negativo) es relativo a "
+            "esa base; lo informativo es su evolución.",
+            f"La correlación con el PBI depende de dos años: sin 2020 y 2021 pasa de {_mas(_C['pbi'])} a {_mas(_C['sin'])}.",
         ],
-        evolucion=("Cierra el bloque del canal externo (m103-m105): m103 el cobre "
-                   "sobre el crecimiento, m104 sobre el tipo de cambio, m105 los "
-                   "términos de intercambio sobre el ingreso. Prepara los shocks "
-                   "externos extremos (m110 shock externo, m111 FED → capitales) y "
-                   "conecta con la disciplina fiscal (m106-m108): un windfall de "
-                   "términos de intercambio es justo lo que un fondo de "
-                   "estabilización (m66) debería ahorrar para los años malos."),
+        evolucion=("Cierra el bloque del canal externo (m103-m105): el cobre y el crecimiento, el cobre "
+         "y el tipo de cambio, los términos de intercambio y el ingreso. Prepara los shocks "
+         "externos (m110 shock externo, m111 FED → capitales) y conecta con la política fiscal"
+         " (m106-m108): una ganancia de términos de intercambio es transitoria, y m66 "
+         "distingue el resultado fiscal que depende de ella."),
+        fuentes=[Fuente(182, "36", 57, "agregar al PNB real el ajuste de términos de intercambio",
+                        "ingreso real = producto real + efecto términos de intercambio")],
+        graficos=[FuenteGrafica("deriva", Fuente(182, "36", 57, "agregar al PNB real el ajuste de t",
+                                       "inb = pib − f + ti"),
+                                "inb = pnb + ti",
+                                ejes="año en abscisas; crecimiento % en ordenadas",
+                                como="El crecimiento del PBI y el del ingreso con el ajuste por términos de "
+                                     "intercambio, con las series del BCRP; la obra lo da en un cuadro (2.7) y el "
+                                     "BCRP grafica solo los términos de intercambio.",
+                                busqueda=[182, 10258, 10175, 1145])],
     ),
     escenarios=[
-        Escenario("record_2024", "el récord reciente (2024)",
-                  {"anio_foco": 2024.0},
-                  "2024: términos de intercambio en máximo histórico, PBI +3.5% pero "
-                  "ingreso +7.5% — el récord fue poder adquisitivo (precio), no "
-                  "producción (volumen). La paradoja resuelta.",
-                  cadena=["cobre y oro en récord (2024)", "términos de intercambio en máximo histórico",
-                          "el PBI (volumen) crece modesto (+3.5%)", "el INGRESO (precio) crece fuerte (+7.5%)",
-                          "el windfall es poder adquisitivo, no producción (m89)"]),
         Escenario("superciclo_2011", "el pico del superciclo (2011)",
                   {"anio_foco": 2011.0},
-                  "2011: en pleno superciclo el ingreso creció por encima del PBI — "
-                  "la mejora de términos de intercambio añadía poder de compra año a "
-                  "año, el windfall que financió el boom de consumo e inversión.",
-                  cadena=["superciclo del cobre (2011)", "términos de intercambio altos y subiendo",
-                          "efecto TdI positivo sobre el ingreso", "el ingreso crece más que el PBI",
-                          "windfall que alimenta consumo e inversión (m26)"]),
+                  "2011: el ingreso creció 8.0% y el PBI 6.3%; la mejora de términos de intercambio "
+                   "(+5.8%) añadió 1.6 puntos de poder de compra.",
+                  cadena=[
+                      "superciclo (2011)",
+                      "términos de intercambio altos y subiendo (índice 110)",
+                      "efecto positivo sobre el ingreso",
+                      "el ingreso crece más que el PBI (8.0% contra 6.3%)",
+                  ],
+                  fuente=Fuente(1145, "3", 8, "descendió un 34% entre el pico",
+                                "el pico de agosto de 2011")),
         Escenario("covid_2020", "el shock COVID (2020)",
                   {"anio_foco": 2020.0},
-                  "2020: caso opuesto útil — el PBI se desplomó (−10.9%) por un "
-                  "shock de VOLUMEN (confinamiento), pero los términos de "
-                  "intercambio ya subían (cobre, oro refugio), así que el ingreso "
-                  "cayó menos (−8.4%): el precio amortiguó el golpe al volumen.",
-                  cadena=["COVID: shock de volumen (confinamiento)", "el PBI cae fuerte (−10.9%)",
-                          "pero cobre y oro suben (refugio)", "el efecto TdI positivo amortigua",
-                          "el ingreso cae menos que el PBI (−8.4%)"]),
+                  "2020: el PBI cayó 10.9%, un choque de VOLUMEN, pero los términos de intercambio "
+                   "subieron 11.1%, así que el ingreso cayó menos (−8.4%): el precio amortiguó parte del"
+                   " golpe.",
+                  cadena=[
+                      "2020: choque de volumen",
+                      "el PBI cae fuerte (−10.9%)",
+                      "los términos de intercambio suben (+11.1%)",
+                      "el efecto sobre el ingreso amortigua",
+                      "el ingreso cae menos que el PBI (−8.4%)",
+                  ],
+                  fuente=Fuente(10258, "68", 70, "2.2 Términos de intercambio",
+                                "el Gráfico 33: 11,2 % en 2020")),
     ],
     verificaciones=[
-        Verificacion("el cobre mueve los términos de intercambio (m103)", _v_cobre_mueve_ti),
+        Verificacion("los términos de intercambio van con el cobre (m103)", _v_cobre_mueve_ti),
         Verificacion("la TdI mueve poco el PBI-volumen (corr ~0)", _v_ti_debil_sobre_volumen),
         Verificacion("en el superciclo el ingreso creció más que el PBI", _v_ingreso_mayor_superciclo),
         Verificacion("2024: TdI récord = ingreso, no volumen", _v_2024_precio_no_volumen),
     ],
-    notas="Los términos de intercambio son una historia de INGRESO, no de volumen: mueven poco el PBI (corr ~0) y mucho el ingreso (+1.5pp en el superciclo; 7.5% vs 3.5% en 2024). El cobre los gobierna (0.85).",
+    notas=(f"Los términos de intercambio son una historia de INGRESO, no de volumen: corr {_mas(_C['pbi'])} "
+     f"con el PBI; {_C['gi24']:.1f}% contra {_C['gp24']:.1f}% en 2024."),
 )

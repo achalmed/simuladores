@@ -5,19 +5,19 @@ activos ILÍQUIDOS (préstamos a largo). Con reserva fraccionaria r_res,
 solo atiende retiros hasta  R = r_res·D  a valor pleno; más allá, liquida
 préstamos a valor de remate (fracción ρ<1 por dólar).
 DOS equilibrios (Diamond-Dybvig 1983):
-  (1) confianza: solo los que necesitan liquidez retiran (fracción t) → todos cobran;
+  (1) confianza: solo los que necesitan liquidez retiran (fracción t ≤ r_res) → todos cobran;
   (2) pánico: TODOS retiran → el banco liquida a pérdida y no alcanza.
   valor recuperado por dólar en el pánico:  v = (R + ρ(D−R)) / D < 1
-El seguro de depósitos (mención) elimina el equilibrio (2) haciendo
+El seguro de depósitos elimina el equilibrio (2) haciendo
 innecesario correr — sin gastar un centavo si nadie corre.
 
-Procedencia: Diamond y Dybvig (1983 — Nobel 2022) — mención; es el
-multiplicador de m37 en reversa. Calibración didáctica.
+Procedencia: Freixas y Rochet (Calibre 1722, cap. 7), en la biblioteca, sobre
+Diamond y Dybvig (1983). Calibración didáctica.
 """
 
 import numpy as np
 
-from base import Ecuacion, Escenario, Ficha, Modelo, Parametro, Verificacion
+from base import Ecuacion, Escenario, Ficha, Fuente, FuenteGrafica, Modelo, Parametro, Verificacion
 import config
 
 
@@ -29,20 +29,25 @@ def _valores(p):
     v_panico = (R + p["rho"] / 100 * iliquidos) / D
     # los primeros en la fila cobran completo hasta agotar reservas:
     frac_a_salvo = R / D
+    # sin pánico: retira solo la fracción t que necesita el dinero; si supera las reservas, hay que rematar préstamos
+    t = p["t"] / 100
+    remate = max(0.0, t * D - R) / (p["rho"] / 100)
+    v_confianza = min(1.0, max(0.0, iliquidos - remate) / ((1 - t) * D) if remate else 1.0)
+    v_protegido = max(v_panico, p["cobertura"] / 100)        # lo que cobra quien espera si todos corren
     return dict(D=D, R=R, iliquidos=iliquidos, v_panico=v_panico,
-                frac_a_salvo=frac_a_salvo)
+                frac_a_salvo=frac_a_salvo, v_confianza=v_confianza, v_protegido=v_protegido)
 
 
 def _curvas(p):
     v = _valores(p)
     cats = ["confianza\n(retira $t$)", "pánico\n(retira todo)",
             "valor $\\$1$\nen pánico", "con seguro\nde depósitos"]
-    # en confianza cada depositante cobra 1; en pánico cobra v_panico; con seguro, 1
-    vals = [1.0, v["v_panico"], v["v_panico"], 1.0]
+    # quien espera: sin pánico, v_confianza (1 si t ≤ r_res); en pánico, v_panico; con seguro, al menos la cobertura
+    vals = [v["v_confianza"], v["v_panico"], v["v_panico"], v["v_protegido"]]
     cols = [config.VERDE, config.ROJO, config.ROJO, config.AZUL2]
     return {"barras": (cats, vals, cols),
             "anotacion": (f"reservas cubren solo {v['frac_a_salvo'] * 100:.0f}% de los depósitos\n"
-                          f"en el pánico cada \\$1 recupera \\${v['v_panico']:.2f} "
+                          f"en el pánico cada \\$1 recupera \\${v['v_panico']:.3f} "
                           f"(remate al {p['rho']:.0f}%)\n"
                           "dos equilibrios: la confianza es frágil, el pánico se autocumple")}
 
@@ -54,6 +59,9 @@ def _resultados(p):
             "activos ilíquidos D−R": v["iliquidos"],
             "fracción cubierta por reservas (%)": v["frac_a_salvo"] * 100,
             "valor por $1 en el pánico": v["v_panico"],
+            "valor de quien espera, sin pánico": v["v_confianza"],
+            "valor de quien espera, en pánico con seguro": v["v_protegido"],
+            "¿correr es equilibrio? (1 = sí)": 1.0 if v["v_protegido"] < 1 else 0.0,
             "pérdida por correr (1−v, %)": (1 - v["v_panico"]) * 100}
 
 
@@ -61,17 +69,40 @@ def _ecuaciones_calibradas(p):
     v = _valores(p)
     return [f"$R = {p['r_res']:.0f}\\%\\times{p['D']:.0f} = {v['R']:.0f}$",
             f"$v = \\frac{{{v['R']:.0f} + {p['rho'] / 100:.2f}\\times{v['iliquidos']:.0f}}}"
-            f"{{{p['D']:.0f}}} = {v['v_panico']:.2f}$"]
+            f"{{{p['D']:.0f}}} = {v['v_panico']:.3f}$",
+            f"$R + \\rho(D-R) = {v['R'] + p['rho'] / 100 * v['iliquidos']:.0f}"
+            f"{'<' if v['v_panico'] < 1 else '='}{p['D']:.0f}$"]
 
 
-_P0 = {"D": 1000.0, "r_res": 15.0, "rho": 50.0, "t": 15.0}
+_P0 = {"D": 1000.0, "r_res": 15.0, "rho": 50.0, "t": 15.0, "cobertura": 0.0}
+
+
+def _fila(p, cuantos):
+    """La ventanilla, depositante a depositante: se paga de las reservas y después rematando; devuelve (cobran, $ por quien espera)."""
+    D = int(p["D"])
+    caja, activos, cobran = p["r_res"] / 100 * D, D * (1 - p["r_res"] / 100), 0
+    for _ in range(cuantos):
+        if caja < 1 - 1e-9 and activos > 0:
+            vende = min(activos, (1 - caja) / (p["rho"] / 100))
+            activos, caja = activos - vende, caja + vende * p["rho"] / 100
+        if caja < 1 - 1e-9:
+            break
+        caja, cobran = caja - 1, cobran + 1
+    esperan = D - cuantos
+    return cobran, (min(1.0, (activos + caja) / esperan) if esperan else 0.0)
 
 
 def _v_dos_equilibrios():
+    D = int(_P0["D"])
     v = _valores(_P0)
-    return abs(1.0 - 1.0) < 1e-12 and v["v_panico"] < 1.0, \
-        (f"confianza: cada \\$1 vale \\$1; pánico: cada \\$1 vale \\${v['v_panico']:.2f}<1 — "
-         "DOS equilibrios sobre los MISMOS fundamentos: la corrida no necesita insolvencia")
+    _, espera = _fila(_P0, int(round(_P0["t"] / 100 * D)))          # solo retira quien lo necesita
+    cobran, _ = _fila(_P0, D)                                       # corren todos
+    mas = _valores(dict(_P0, t=40.0))["v_confianza"]
+    _, espera40 = _fila(dict(_P0, t=40.0), int(0.40 * D))
+    ok = (espera == 1.0 == v["v_confianza"] and abs(cobran / D - v["v_panico"]) < 1.5 / D and v["v_panico"] < 1.0
+          and abs(espera40 - mas) < 2e-3)
+    return ok, (f"pagando en ventanilla uno a uno: si solo retira t, quien espera cobra \\$1 (esperar es lo mejor); si corren "
+                f"todos, cobran {cobran} de {D} (v = {v['v_panico']:.3f}) y lo mejor es correr: DOS equilibrios")
 
 
 def _v_remate_castiga():
@@ -91,11 +122,15 @@ def _v_reservas_amortiguan():
 
 
 def _v_seguro_sin_costo():
-    v = _valores(_P0)
-    # con seguro de depósitos, el equilibrio de pánico desaparece: nadie corre → no se gasta
-    return abs(1.0 - 1.0) < 1e-12, \
-        ("el seguro de depósitos garantiza \\$1 por \\$1: al eliminar el motivo para "
-         "correr, el equilibrio de pánico desaparece SIN desembolso — magia de equilibrios múltiples")
+    """Con cobertura del 100 % correr deja de ser equilibrio y, sin corrida, nadie usa el seguro; con 99 % la corrida sigue."""
+    clave = "¿correr es equilibrio? (1 = sí)"
+    corre = {c: _resultados(dict(_P0, cobertura=c))[clave] for c in (0.0, 50.0, 99.0, 100.0)}
+    cobran, espera = _fila(_P0, int(round(_P0["t"] / 100 * _P0["D"])))
+    desembolso = _P0["D"] * (1 - _P0["t"] / 100) * max(0.0, 1 - espera)     # lo que el seguro pondría sin corrida
+    pondria = _P0["D"] * (1 - _valores(_P0)["v_panico"])                     # y lo que costaría si corrieran
+    return corre == {0.0: 1.0, 50.0: 1.0, 99.0: 1.0, 100.0: 0.0} and desembolso == 0.0 and pondria > 0, \
+        (f"con 100% de cobertura correr ya no es equilibrio (con 99% sí): sin corrida el seguro paga {desembolso:.0f}, "
+         f"aunque una corrida le costaría {pondria:.0f}")
 
 
 MODELO = Modelo(
@@ -107,7 +142,10 @@ MODELO = Modelo(
                   definicion="100% = banca estrecha, sin corrida ni transformación de plazos"),
         Parametro("rho", _P0["rho"], 20, 90, 5, "Valor de remate de activos (%)", grupo="iliquidez",
                   definicion="cuánto se recupera liquidando préstamos a la fuerza"),
-        Parametro("D", _P0["D"], 500, 2000, 100, "Depósitos totales D", grupo="banco"),
+        Parametro("D", _P0["D"], 500, 2000, 100, "Depósitos totales D", grupo="banco", unidad="u.m.",
+                  definicion="depósitos a la vista"),
+        Parametro("cobertura", _P0["cobertura"], 0, 100, 10, "Seguro de depósitos (% cubierto)", grupo="política",
+                  definicion="parte de cada depósito que el Estado garantiza a quien espera, aun en el pánico", unidad="%"),
         Parametro("t", _P0["t"], 5, 40, 5, "Retiros por necesidad real (%)", grupo="fundamental",
                   definicion="los que SÍ necesitan liquidez (el equilibrio bueno los atiende)"),
     ],
@@ -122,89 +160,104 @@ MODELO = Modelo(
         derivacion=["banco: \\;pasivos\\;líquidos\\;(D)\\;vs\\;activos\\;ilíquidos",
                     "reservas: \\;R = r_{res}\\cdot D < D",
                     "pánico: \\;v = \\frac{R + \\rho(D-R)}{D} < 1 \\Rightarrow correr\\;es\\;óptimo"],
-        contexto=("Diamond y Dybvig (1983, Nobel 2022) explicaron la corrida "
-                  "bancaria sin culpar a los fundamentos: el banco hace algo útil "
-                  "y peligroso a la vez — transforma plazos, prometiendo liquidez "
-                  "inmediata sobre activos que solo maduran a largo. Eso crea DOS "
-                  "equilibrios sobre los mismos números: si cada quien cree que los "
-                  "demás no correrán, no corre nadie y todos cobran; si cree que "
-                  "correrán, correr primero es lo racional — y el banco solvente "
-                  "cae liquidando a pérdida. La corrida es una profecía "
-                  "autocumplida, prima hermana de la crisis cambiaria (m74). Y su "
-                  "cura es elegante: el seguro de depósitos elimina el mal "
-                  "equilibrio haciendo innecesario correr — sin gastar un peso si "
-                  "nadie corre."),
-        autores=("Diamond y Dybvig (1983, Nobel 2022 con Bernanke — mención); es "
-                 "el multiplicador monetario de m37 funcionando en REVERSA (la "
-                 "fuga a efectivo, c↑, colapsando M)."),
+        contexto=("El banco hace algo útil y frágil a la vez: transforma plazos, prometiendo liquidez inmediata "
+                  "sobre activos que maduran a largo. Eso crea dos equilibrios de Nash sobre los mismos números "
+                  "(Freixas y Rochet, 1722, p. 221): si los depositantes pacientes confían, nadie más retira y "
+                  "todos cobran; si creen que los demás correrán, correr es lo racional y el banco cae liquidando "
+                  "a pérdida, aunque sus préstamos fueran buenos. El seguro de depósitos elimina el mal "
+                  "equilibrio (p. 224): si la garantía es creíble, nadie necesita correr."),
+        autores=("Diamond y Dybvig (1983), en la versión de Freixas y Rochet (1722); los pánicos bancarios y el "
+                 "seguro de depósitos, también en Blanchard (9910, p. 120)."),
         supuestos=[
-            "El banco es SOLVENTE: los activos valen a madurez más que los depósitos — la corrida es puro problema de liquidez, no de solvencia.",
+            "El banco es solvente: los activos valen a madurez más que los depósitos; la corrida es un problema "
+            "de liquidez.",
             "Servicio por orden de llegada (secuencial): quien retira primero cobra completo — el incentivo a correr primero.",
             "Sin prestamista de última instancia (m39) ni seguro: agregarlos ELIMINA el equilibrio malo (el punto del modelo).",
         ],
         ecuaciones=[
             Ecuacion("v = \\frac{R + \\rho(D - R)}{D} < 1", "el valor en el pánico",
                      "reservas a valor pleno más el resto rematado: como ρ<1, quien no corre "
-                     "primero pierde — y por eso todos corren (verificado)."),
-            Ecuacion("dos\\;equilibrios: \\;\\{no\\;correr, correr\\}", "la fragilidad de la confianza",
-                     "los MISMOS fundamentos soportan calma o pánico: la diferencia la hace la "
-                     "creencia sobre lo que harán los demás — coordinación pura."),
+                     "primero pierde — y por eso todos corren (verificado).",
+                     fuente=Fuente(1722, "221", 246, "yielding a total value of assets",
+                                   "p1C1 + (1 − p1C1)l, menor que 1"), numero="s. n.",
+                     notacion="p1C1 → R; l → ρ; por sol depositado",
+                     relacion="algebra",
+                     pasos="el activo del banco en la corrida es p1C1 + (1 − p1C1)l, con activo total 1; aquí el "
+                           "activo es D, las reservas R = p1C1 y l = ρ; dividido entre los depósitos D"),
+            Ecuacion("R + \\rho(D-R) < 1 \\leq C_1",
+                     "la corrida es un equilibrio",
+                     "si todos corren, el activo rematado no alcanza para lo que se debe a los "
+                     "depositantes: esperar es no cobrar, y correr se vuelve óptimo.",
+                     fuente=Fuente(1722, "221", 246, "the total value of its liabilities",
+                                   "el activo en la corrida vale menos que el pasivo C1"), numero="s. n.",
+                     relacion="algebra",
+                     notacion="p1C1 → R; l → ρ; D = 1",
+                     pasos="la obra: el activo en la corrida es p1C1 + (1 − p1C1)l < 1 y el pasivo es C1; con "
+                           "p1C1 = R, l = ρ y activo D = 1 es la desigualdad"),
         ],
-        intuicion=("La corrida es un juego de coordinación donde la creencia crea "
-                   "la realidad: no hay nada que 'descubrir' sobre el banco, solo "
-                   "algo que adivinar sobre el vecino. Por eso las corridas se "
-                   "disparan con rumores y se detienen con garantías creíbles — el "
-                   "seguro de depósitos no es dinero, es una promesa que vuelve "
-                   "irracional el pánico. La lección se generaliza: cambiaria "
-                   "(m74), de deuda (m76) y sistémica (m80) comparten el ADN de "
-                   "equilibrios múltiples — y la cura común es un backstop creíble "
-                   "(banco central, FMI, unión monetaria)."),
-        equilibrio=("DOS equilibrios de Nash (verificado): 'no correr' (Pareto-"
-                    "superior, todos cobran 1) y 'correr' (todos pierden a v<1). "
-                    "Cuál se realiza depende de expectativas, no de fundamentos — "
-                    "la firma de las crisis autocumplidas."),
+        intuicion=("La corrida es un juego de coordinación donde la creencia crea la realidad: no hay nada que "
+                   "descubrir sobre el banco, solo algo que adivinar sobre el vecino. Por eso una garantía "
+                   "creíble la detiene: el seguro de depósitos es una promesa que vuelve innecesario correr. La "
+                   "lógica de equilibrios múltiples reaparece en la segunda generación de m74 y en m76."),
+        equilibrio=("Dos equilibrios de Nash: no correr (todos cobran 1 si t ≤ r_res) y correr (cada sol recupera "
+                    "v < 1). Cuál se realiza depende de las expectativas, no de los fundamentos."),
         limitaciones=[
-            "Solvencia supuesta: las crisis reales mezclan iliquidez (Diamond-Dybvig) con insolvencia (m71) — distinguirlas en el fragor es el drama de todo rescate.",
+            "Solvencia supuesta: las crisis mezclan iliquidez con insolvencia (m71), y distinguirlas en plena "
+            "crisis es difícil (9910, p. 120).",
             "Sin contagio: una corrida sobre UN banco solvente puede tumbar al sistema si todos comparten activos (m80).",
-            "El seguro crea riesgo moral: bancos asegurados apuestan más (la crisis de 2008 tuvo mucho de esto — mención).",
+            "El seguro crea riesgo moral: los bancos asegurados pueden asumir demasiados riesgos (9910, p. 120).",
         ],
-        evolucion=("Es la versión de liquidez de la fragilidad de m71 y el molde "
-                   "de las profecías autocumplidas del nivel: m74 (cambiaria) y "
-                   "m76 (soberana) son la MISMA lógica con el banco central o el "
-                   "gobierno en el rol del banco. m80 pone todos los bancos en red."),
+        evolucion=("Es la versión de liquidez de la fragilidad de m71 y el molde de las profecías autocumplidas "
+                   "del nivel: la segunda generación de m74 (cambiaria) y m76 (soberana). m80 pone los bancos en "
+                   "red."),
+        fuentes=[Fuente(1722, "221", 246, "all consumers withdraw at t 1⁄4 1 and the bank is",
+                        "el segundo equilibrio de Nash: la corrida ineficiente"),
+                 Fuente(1722, "221", 246, "An e‰cient allocation, when patient depositors trust the bank",
+                        "el equilibrio de confianza")],
+        graficos=[FuenteGrafica("deriva", Fuente(1722, "221", 246, "yielding a total value of assets",
+                                       "p1C1 + (1 − p1C1)l"),
+                                "p1 C1 + (1 − p1 C1)l",
+                                ejes="caso en abscisas; valor por sol depositado en ordenadas",
+                                como="Barras de lo que recupera el depositante en calma, en pánico y con seguro, "
+                                     "con el valor de liquidación de la obra.",
+                                busqueda=[1722, 9910, 378])],
     ),
     escenarios=[
-        Escenario("panico", "todos corren sobre un banco solvente",
-                  {"r_res": 15.0, "rho": 50.0},
-                  "cada $1 recupera solo $0.58: el banco solvente cae por "
-                  "coordinación, no por quiebra — Northern Rock 2007 (mención).",
+        Escenario("panico", "todos corren sobre un banco solvente y el remate da 40%",
+                  {"r_res": 15.0, "rho": 40.0},
+                  "cada sol recupera solo 0.49: el banco solvente cae por coordinación, no por falta de activos a "
+                  "su vencimiento.",
                   cadena=["rumor de problemas", "cada uno teme que los demás corran",
                           "correr primero es óptimo (servicio secuencial)", "todos corren",
-                          "el banco remata activos a pérdida", "v<1: profecía cumplida"]),
+                          "el banco remata activos a pérdida", "v<1: profecía cumplida"],
+                  fuente=Fuente(1722, "221", 246, "all consumers withdraw at t",
+                                "la corrida ineficiente")),
         Escenario("seguro_de_depositos", "el Estado garantiza los depósitos",
-                  {"r_res": 15.0, "rho": 50.0},
-                  "nadie corre porque no hace falta: el equilibrio de pánico "
-                  "DESAPARECE y el seguro no desembolsa nada — la intervención más "
-                  "barata de la historia (FDIC, mención).",
+                  {"cobertura": 100.0},
+                  "nadie corre porque no hace falta: el equilibrio de pánico desaparece y, si nadie corre, el "
+                  "seguro no desembolsa nada.",
                   cadena=["garantía creíble de $1 por $1", "correr ya no protege",
                           "el equilibrio malo se evapora", "nadie corre",
-                          "el seguro no gasta: solo prometió"]),
+                          "el seguro no gasta: solo prometió"],
+                  fuente=Fuente(1722, "224", 249, "posit insurance is enough to get rid of bank failures",
+                                "con seguro desaparece la corrida")),
         Escenario("banca_estrecha", "reserva 100%: sin transformación de plazos",
                   {"r_res": 100.0},
-                  "imposible la corrida (v=1 siempre)… al precio de que el banco ya "
-                  "no financia proyectos a largo: la seguridad total mata la función "
-                  "económica del banco (debate Chicago Plan, mención).",
+                  "la corrida es imposible (v=1 siempre), al precio de que el banco ya no financia proyectos a "
+                  "largo: la asignación es ineficiente.",
                   cadena=["reservas = 100% de depósitos", "todo retiro se cubre a valor pleno",
                           "corrida imposible", "pero: cero crédito a largo plazo",
-                          "el trade-off liquidez-función"]),
-        Escenario("activos_muy_iliquidos", "remate al 30% (crisis de liquidez global)",
+                          "el trade-off liquidez-función"],
+                  fuente=Fuente(1722, "223", 248, "the bank is required to have a reserve ratio",
+                                "reservas de 100 %: sin corrida y con asignación ineficiente")),
+        Escenario("activos_muy_iliquidos", "remate al 30%: casi nadie compra los activos",
                   {"rho": 30.0},
-                  "el pánico recupera solo $0.40: cuando NADIE compra activos "
-                  "(2008), el remate colapsa y hasta bancos sólidos son "
-                  "vulnerables — el rol del prestamista de última instancia (m39).",
-                  cadena=["mercado de activos congelado", "remate a precio de saldo",
-                          "v se desploma", "correr es aún más urgente",
-                          "solo el banco central rompe el lazo (liquidez ilimitada)"]),
+                  "el pánico recupera 0.405 por sol en vez de 0.575: cuanto menos vale el activo liquidado antes "
+                  "de tiempo, peor es la corrida; de ahí el prestamista de última instancia (m39).",
+                  cadena=["pocos compradores de activos", "remate a precio bajo", "v baja a 0.405",
+                          "correr es aún más urgente", "prestar contra los activos evita rematarlos"],
+                  fuente=Fuente(1722, "219", 244, "give a low return l a 1 if they are liquidated prematurely",
+                                "l menor: valor de liquidación menor")),
     ],
     verificaciones=[
         Verificacion("dos equilibrios sobre los mismos fundamentos", _v_dos_equilibrios),

@@ -8,14 +8,13 @@ Si la demanda es tan débil que la IS corta en el tramo plano:
 Calibración base: demanda deliberadamente débil (c0=60, I0=80) para nacer
 dentro de la trampa.
 
-Procedencia: Keynes (1936, mención) y Hicks (1937, tramo plano de LM);
-relectura moderna: Krugman (1998, Japón) y la literatura del ZLB post-2008 —
-conocimiento macroeconómico general, no verificado contra edición.
+Procedencia: Blanchard y otros (Calibre 1093), Dornbusch, Fischer y Startz (746) y De Gregorio (182);
+las citas comprobadas están en la ficha.
 """
 
 import numpy as np
 
-from base import Ecuacion, Escenario, Ficha, Modelo, Parametro, Verificacion
+from base import Ecuacion, Escenario, Ficha, Fuente, FuenteGrafica, Modelo, Parametro, Verificacion
 import config
 
 
@@ -34,11 +33,13 @@ def _equilibrio(p):
 
 def _curvas(p):
     Y = np.linspace(200, 900, 400)
-    r_is = (p["c0"] - p["c1"] * p["T"] + p["I0"] + p["G"] - (1 - p["c1"]) * Y) / p["b"]
+    Y_is0 = max(0.0, (p["c0"] - p["c1"] * p["T"] + p["I0"] + p["G"]) / (1 - p["c1"]))    # corte de la IS con r = 0
+    Y_is = np.linspace(min(200.0, 0.4 * Y_is0), Y_is0, 400)
+    r_is = (1 - p["c1"]) * (Y_is0 - Y_is) / p["b"]
     lm0 = np.maximum(0.0, (p["k"] * Y - p["MP"]) / p["h"])
     lm1 = np.maximum(0.0, (p["k"] * Y - (p["MP"] + p["dMP"])) / p["h"])
     Ye, re, trampa = _equilibrio(p)
-    return {"lineas": {"IS": (Y, r_is, config.AZUL2),
+    return {"lineas": {"IS": (Y_is, r_is, config.AZUL2),
                        "LM (piso $r=0$)": (Y, lm0, config.ROJO),
                        "LM con más dinero ($dMP$)": (Y, lm1, config.VERDE)},
             "equilibrio": (Ye, re),
@@ -61,11 +62,13 @@ def _ecuaciones_calibradas(p):
     Ye, re, trampa = _equilibrio(p)
     k = 1 / (1 - p["c1"])
     F = p["c0"] - p["c1"] * p["T"] + p["I0"] + p["G"]
+    lm = f"$r_{{LM}} = \\max(0,\\; ({p['k']:.2f}\\,Y - {p['MP']:.0f})/{p['h']:.0f})$"
     if trampa:
-        return [f"$r^* = 0 \\;\\;(piso)$",
-                f"$Y^* = k\\,F = {k:.2f} \\times {F:.0f} = {Ye:,.1f}$",
-                f"$dY/dG = k = {k:.2f}$"]
-    return [f"$Y^* = {Ye:,.1f}, \\quad r^* = {re:.2f} > 0$",
+        return [lm, f"$r^* = 0 \\;\\;(piso)$",
+                f"$Y^* = ({p['c0']:.0f} - {p['c1']:.2f} \\times {p['T']:.0f} + {p['I0']:.0f} + {p['G']:.0f})"
+                f"/(1-{p['c1']:.2f}) = {F:.0f}/{1 - p['c1']:.2f} = {Ye:,.1f}$",
+                f"$dY/dG = 1/(1-c_1) = {k:.2f}$"]
+    return [lm, f"$Y^* = {Ye:,.1f}, \\quad r^* = {re:.2f} > 0$",
             f"$dY/dG < {k:.2f}$"]
 
 
@@ -103,16 +106,31 @@ MODELO = Modelo(
     nombre="Trampa de liquidez",
     xlabel="Producto ($Y$)", ylabel="Tasa de interés ($r$)",
     parametros=[
-        Parametro("dMP", _P0["dMP"], 0, 300, 10, "Dinero extra dMP (para ver su impotencia)"),
-        Parametro("G", _P0["G"], 50, 350, 10, "Gasto público G"),
-        Parametro("I0", _P0["I0"], 20, 200, 10, "Ánimo inversor I0 (bajo = demanda débil)"),
-        Parametro("c0", _P0["c0"], 20, 200, 10, "Consumo autónomo c0"),
-        Parametro("MP", _P0["MP"], 100, 600, 10, "Oferta real de dinero M/P"),
-        Parametro("c1", _P0["c1"], 0.1, 0.9, 0.05, "Propensión a consumir c1"),
-        Parametro("b", _P0["b"], 5, 50, 1, "Sensibilidad de I a r (b)"),
-        Parametro("k", _P0["k"], 0.1, 1.0, 0.05, "Demanda de dinero por Y (k)"),
-        Parametro("h", _P0["h"], 2, 30, 1, "Demanda de dinero por r (h)"),
-        Parametro("T", _P0["T"], 0, 300, 10, "Impuestos T"),
+        Parametro("dMP", _P0["dMP"], 0, 300, 10, "Dinero extra dMP (para ver su impotencia)",
+                  grupo="políticas", unidad="u.m.",
+                  definicion="aumento de los saldos reales que se ensaya"),
+        Parametro("G", _P0["G"], 50, 350, 10, "Gasto público G", grupo="políticas", unidad="u.m.",
+                  definicion="compras del gobierno"),
+        Parametro("I0", _P0["I0"], 20, 200, 10, "Ánimo inversor I0 (bajo = demanda débil)",
+                  grupo="mercado de bienes", unidad="u.m.",
+                  definicion="inversión que no depende de la tasa de interés (expectativas)"),
+        Parametro("c0", _P0["c0"], 20, 200, 10, "Consumo autónomo c0", grupo="mercado de bienes", unidad="u.m.",
+                  definicion="consumo que no depende del ingreso corriente"),
+        Parametro("MP", _P0["MP"], 100, 600, 10, "Oferta real de dinero M/P",
+                  grupo="mercado de dinero", unidad="u.m.",
+                  definicion="saldos reales que ofrece el banco central; desplaza la LM"),
+        Parametro("c1", _P0["c1"], 0.1, 0.9, 0.05, "Propensión a consumir c1", grupo="mercado de bienes",
+                  definicion="fracción de cada unidad adicional de renta disponible que se consume"),
+        Parametro("b", _P0["b"], 5, 50, 1, "Sensibilidad de I a r (b)",
+                  grupo="mercado de bienes", unidad="u.m. por pp",
+                  definicion="inversión que se descarta por cada punto más de tasa de interés"),
+        Parametro("k", _P0["k"], 0.1, 1.0, 0.05, "Demanda de dinero por Y (k)", grupo="mercado de dinero",
+                  definicion="dinero que se demanda por cada unidad de ingreso, para transacciones"),
+        Parametro("h", _P0["h"], 2, 30, 1, "Demanda de dinero por r (h)",
+                  grupo="mercado de dinero", unidad="u.m. por pp",
+                  definicion="dinero que se deja de demandar por cada punto más de tasa de interés"),
+        Parametro("T", _P0["T"], 0, 300, 10, "Impuestos T", grupo="política fiscal", unidad="u.m.",
+                  definicion="impuestos de suma fija netos de transferencias; reducen la renta disponible"),
     ],
     curvas=_curvas,
     resultados=_resultados,
@@ -127,15 +145,15 @@ MODELO = Modelo(
         derivacion=["r_u = \\frac{k\\,Y_u - M/P}{h} \\;\\;(solución\\;sin\\;piso)",
                     "r_u < 0 \\;\\Rightarrow\\; r^* = 0 \\;(el\\;piso\\;ata)",
                     "Y^*\\big|_{r=0} = \\frac{c_0 - c_1 T + I_0 + G}{1-c_1}"],
-        contexto=("Keynes especuló con una situación en la que la política monetaria "
-                  "'empuja una cuerda': con tasas ya en el suelo y expectativas "
-                  "deprimidas, el dinero extra se atesora en vez de prestarse. Hicks la "
-                  "dibujó como el tramo plano de su LM. Fue curiosidad de manual durante "
-                  "décadas — hasta que Japón (años 90) y luego medio mundo (2008-2015, "
-                  "tasas de política en cero) la convirtieron en el problema práctico "
-                  "número uno; Krugman (1998) la resucitó teóricamente."),
-        autores=("Keynes (1936, mención); Hicks (1937); relectura moderna: Krugman "
-                 "(1998) y la literatura del zero lower bound post-2008."),
+        contexto=("Keynes señaló el problema: con la tasa en el suelo, la gente está "
+                  "dispuesta a tener más dinero a la misma tasa y el aumento del dinero no "
+                  "sirve de nada (Blanchard y otros, Calibre 1093, p. 73). Él mismo dijo no "
+                  "conocer ningún caso (Dornbusch y otros, 746, p. 253). Se discutió para "
+                  "Japón en el cambio de siglo (746, p. 253; De Gregorio, 182, p. 526) y para "
+                  "Estados Unidos, con la tasa entre 0 y 0.25 % desde diciembre de 2008 "
+                  "(Mankiw, 1052, p. 492)."),
+        autores=("Keynes, Teoría General (1936); Krugman (1998) sobre Japón (Mankiw, Calibre "
+                 "1052, p. 493); Blanchard y otros (1093, caps. 4 y 5)."),
         supuestos=[
             "El efectivo rinde 0: nadie acepta bonos con rendimiento negativo, así que r ≥ 0 (piso nominal).",
             "Demanda agregada débil: la IS corta a la LM en (o bajo) el piso — la trampa es un ESTADO, no un parámetro.",
@@ -143,52 +161,80 @@ MODELO = Modelo(
         ],
         ecuaciones=[
             Ecuacion("r_{LM}^{efectiva}(Y) = \\max\\!\\left(0, \\frac{kY - M/P}{h}\\right)", "LM con piso",
-                     "el tramo plano en r=0: allí el público absorbe cualquier cantidad de dinero "
-                     "sin exigir compensación — dinero y bonos se vuelven sustitutos perfectos."),
+                     "el tramo plano en r=0: allí el público absorbe cualquier cantidad de dinero sin exigir "
+                     "compensación — dinero y bonos se vuelven sustitutos perfectos.",
+                     fuente=Fuente(1093, "103", 136, "Intuitivamente, el tipo de interés nominal no puede ser inferior a cero",
+                                   "la LM con tramo plano en i = 0"), numero="s. n.",
+                     relacion="algebra",
+                     pasos="la LM de la obra tiene pendiente positiva para Y mayor que Y″ y es plana en i = 0 por "
+                           "debajo; con M/P = kY − hr (7 de Dornbusch y otros, 746, p. 235), Y″ = (M/P)/k y el tramo "
+                           "creciente es (kY − M/P)/h",
+                     notacion="i → r"),
             Ecuacion("Y^*\\big|_{trampa} = \\frac{c_0 - c_1 T + I_0 + G}{1-c_1}", "equilibrio en la trampa",
-                     "con r clavada en 0, la LM desaparece del problema: manda la IS sola y el "
-                     "multiplicador vuelve a ser el simple del nivel 1."),
+                     "con r clavada en 0, la LM desaparece del problema: manda la IS sola y el multiplicador vuelve "
+                     "a ser el simple del nivel 1.",
+                     fuente=Fuente(182, "507", 528, "la IS estará definida por la siguiente",
+                                   "Y = C̄ + c(Y − T) + I(r) + G"), numero="(19.8)",
+                     relacion="algebra",
+                     pasos="de (19.8), Y = C̄ + c(Y − T) + I(r) + G, con I(r) = I0 − br y r = 0",
+                     notacion="C̄ → c0; c → c1"),
         ],
         intuicion=("La trampa invierte los veredictos del m11: la política monetaria, "
                    "normalmente potente, se vuelve inocua (el dinero extra se guarda); "
                    "la fiscal, normalmente amortiguada por la expulsión, recupera toda "
-                   "su fuerza porque no hay tasa que subir. Por eso la respuesta a 2008 "
-                   "combinó estímulo fiscal con políticas monetarias NO convencionales "
-                   "(comprar activos largos, prometer tasas bajas futuras)."),
+                   "su fuerza porque la tasa no sube. Fuera del modelo quedan los otros "
+                   "instrumentos que se usaron desde 2008: comprar otros activos y prometer "
+                   "tasas bajas (Mankiw, Calibre 1052, pp. 492-493)."),
         equilibrio=("Dos regímenes con frontera endógena: si la solución no restringida "
                     "del IS-LM da r≥0, vale m10; si da r<0, el equilibrio efectivo está "
                     "en el tramo plano (r=0, Y de la IS). Los shocks pueden cruzar la "
                     "frontera — salir de la trampa es un cambio de régimen."),
         limitaciones=[
-            "Con precios flexibles la deflación SUBE la tasa real aunque la nominal esté en 0 — la trampa moderna es peor que esta versión (m94, nivel 8 con ZLB).",
-            "El piso exacto no es 0 (varios bancos centrales probaron tasas levemente negativas), pero existe uno.",
+            "Con precios flexibles la deflación SUBE la tasa real aunque la nominal esté en 0 — con deflación la trampa es peor que en esta versión (m94).",
+            "El piso es exactamente 0 por supuesto: guardar efectivo no cuesta nada aquí.",
             "No modela las salidas no convencionales (QE, forward guidance): aquí 'dinero' es un solo activo.",
-            "Expectativas ausentes: Krugman mostró que la trampa es en el fondo un problema de EXPECTATIVAS de inflación — prometer inflación futura la desarma.",
+            "Expectativas ausentes: comprometerse a una expansión futura elevaría la inflación esperada y bajaría la tasa real (Mankiw, Calibre 1052, pp. 492-493).",
         ],
         evolucion=("Cierra el nivel 2 mostrando que las pendientes del IS-LM no son "
                    "tecnicismos: deciden qué política funciona. La versión con precios y "
-                   "deflación es m94; la versión nuevo keynesiana con ZLB y expectativas "
-                   "llega en el nivel 8 — y el episodio aplicado (Japón, 2008-2015) es m95."),
+                   "deflación es m94; el multiplicador nuevo keynesiano en el límite inferior, "
+                   "m60; y el episodio aplicado, m95."),
+        fuentes=[Fuente(1093, "73", 106, "una política monetaria expansiva no sirve de nada",
+                        "con la tasa en cero el dinero extra no mueve nada: la trampa"),
+                 Fuente(746, "253", 281, "el público está preparado, a una tasa de interés dada, para",
+                        "el tramo horizontal de la LM")],
+        graficos=[FuenteGrafica("reproduce", Fuente(1093, "103", 136, "Una política monetaria expansiva ya no influye en la producción",
+                                       "la LM con tramo plano y sus desplazamientos"),
+                                "Figura 5.11",
+                                ejes="producción en abscisas; tipo de interés en ordenadas",
+                                como="La IS y la LM con tramo horizontal en r = 0, y la LM desplazada por más "
+                                     "dinero.")],
     ),
     escenarios=[
         Escenario("mas_dinero_aun", "duplicar la inyección monetaria (dMP = 200)",
                   {"dMP": 200.0},
-                  "la LM verde se corre más a la derecha… y el equilibrio no se mueve un "
-                  "milímetro: en la trampa, emitir es empujar la cuerda.",
+                  "la LM verde se corre más a la derecha y el equilibrio no se mueve: Y = 575 y "
+                  "r = 0, con o sin el dinero extra.",
                   cadena=["↑↑M/P", "r ya está en 0 (piso)", "el dinero se atesora",
-                          "el tramo plano se alarga pero no baja", "ΔY = 0"]),
+                          "el tramo plano se alarga pero no baja", "ΔY = 0"],
+                  fuente=Fuente(746, "253", 281, "En la trampa de la liquidez, la política monetaria es incapaz de afectar la tasa",
+                                "más dinero no mueve tasa ni ingreso")),
         Escenario("rescate_fiscal", "el gasto sube de 150 a 200",
                   {"G": 200.0},
-                  "la IS sale del tramo plano: Y sube con multiplicador pleno mientras "
-                  "dura la trampa, y al salir (r*>0) reaparece la expulsión.",
-                  cadena=["↑G", "IS → derecha SOBRE el tramo plano", "Δr = 0",
-                          "sin expulsión", "multiplicador pleno", "posible salida de la trampa"]),
+                  "Y sube con multiplicador pleno (2.5) hasta Y = 600, donde acaba el tramo plano "
+                  "(G = 160); desde ahí reaparece la expulsión (0.71) y Y llega a 629 con r = 1.43.",
+                  cadena=["↑G", "IS → derecha SOBRE el tramo plano", "Δr = 0 hasta Y = 600",
+                          "sin expulsión", "multiplicador pleno", "salida de la trampa: r > 0"],
+                  fuente=Fuente(746, "245", 273, "es igual a αG si h se acerca al infinito",
+                                "LM horizontal: el multiplicador fiscal es αG")),
         Escenario("depresion_profunda", "el ánimo inversor se hunde (I0: 80→60)",
                   {"I0": 60.0},
-                  "más adentro de la trampa: la brecha que la política monetaria no puede "
-                  "cerrar se agranda — el caso Japón.",
+                  "más adentro de la trampa: Y cae de 575 a 525 y la brecha que la política "
+                  "monetaria no puede cerrar se agranda.",
                   cadena=["↓I0 (pesimismo)", "IS → izquierda", "más hondo en el tramo plano",
-                          "la brecha que el dinero no puede cerrar crece"]),
+                          "la brecha que el dinero no puede cerrar crece"],
+                  fuente=Fuente(182, "526", 547, "no espera inflación, lo que deprime la demanda agregada",
+                                "el caso de Japón: demanda deprimida sin poder bajar la tasa")),
     ],
     verificaciones=[
         Verificacion("la calibración base cae en la trampa (r*=0)", _v_en_trampa),

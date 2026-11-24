@@ -9,12 +9,14 @@ import subprocess
 
 from gui_comun.qt import QGuiApplication, QObject, QSettings, Property, Signal, Slot
 
+from sim_app.servicios import indice
 from sim_app.servicios import laboratorio as lab
 from sim_app.servicios.verificaciones import ESTADOS, TEXTO_DE_ESTADO
 
 
 class Espacio(QObject):
     filtroCambiado = Signal()
+    presentacionCambiada = Signal()       # cómo se agrupa y se ordena el catálogo
     resumenCambiado = Signal()
     contextoCambiado = Signal()
     aviso = Signal(str, str)              # texto, tipo: informacion · positivo · aviso · error (Mensajes → Plasma) · pista (la barra de estado, 6 s)
@@ -27,6 +29,8 @@ class Espacio(QObject):
         self._estado = str(self._s.value("ventana/estado", "") or "")
         if self._estado not in TEXTO_DE_ESTADO:
             self._estado = ""
+        self._agrupar = self._de(indice.AGRUPAR, self._s.value("ventana/agrupar", ""))
+        self._orden = self._de(indice.ORDENAR, self._s.value("ventana/orden", ""))
         self._disciplinas: list[str] = []
         self._resumen = self._contexto = ""
 
@@ -68,6 +72,39 @@ class Espacio(QObject):
             self._estado = estado
             self._s.setValue("ventana/estado", estado)
             self.filtroCambiado.emit()
+
+    # ------------------------------------------------------------- agrupar y ordenar
+    @staticmethod
+    def _de(opciones, valor) -> str:
+        claves = [c for c, _t in opciones]
+        return valor if valor in claves else claves[0]
+
+    agrupaciones = Property("QVariantList", lambda self: [{"clave": c, "texto": t} for c, t in indice.AGRUPAR], constant=True)
+    ordenes = Property("QVariantList", lambda self: [{"clave": c, "texto": t} for c, t in indice.ORDENAR], constant=True)
+
+    @Property(str, notify=presentacionCambiada)
+    def agrupar(self) -> str:
+        return self._agrupar
+
+    @Slot(str)
+    def fijarAgrupar(self, clave: str) -> None:
+        clave = self._de(indice.AGRUPAR, clave)
+        if clave != self._agrupar:
+            self._agrupar = clave
+            self._s.setValue("ventana/agrupar", clave)
+            self.presentacionCambiada.emit()
+
+    @Property(str, notify=presentacionCambiada)
+    def orden(self) -> str:
+        return self._orden
+
+    @Slot(str)
+    def fijarOrden(self, clave: str) -> None:
+        clave = self._de(indice.ORDENAR, clave)
+        if clave != self._orden:
+            self._orden = clave
+            self._s.setValue("ventana/orden", clave)
+            self.presentacionCambiada.emit()
 
     @Property(str, notify=filtroCambiado)
     def nombreNavegacion(self) -> str:

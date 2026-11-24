@@ -1,0 +1,1 @@
+"""IV · Optimización con restricciones."""

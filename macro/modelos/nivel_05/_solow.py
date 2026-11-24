@@ -5,8 +5,8 @@ Solow en tiempo discreto, por trabajador (o por trabajador efectivo):
 Estado estacionario:  k* = (s·A / (n+g+δ))^{1/(1−α)}
 Velocidad de convergencia local:  λ ≈ (1−α)·(n+g+δ)
 
-Procedencia: Solow (1956, mención) en la formulación estándar de manuales
-de crecimiento — conocimiento general, no verificado contra edición.
+Procedencia: Barro y Sala-i-Martin, Mankiw y Romer, en la biblioteca; las citas
+comprobadas, en la ficha de cada modelo.
 """
 
 import numpy as np

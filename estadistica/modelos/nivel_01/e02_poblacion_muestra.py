@@ -14,7 +14,7 @@ verificaciones dan el mismo número cada corrida.
 
 import numpy as np
 
-from base import Ecuacion, Escenario, Ficha, Modelo, Parametro, Verificacion
+from base import Ecuacion, Escenario, Ficha, Fuente, FuenteGrafica, Modelo, Parametro, Verificacion
 import config
 
 # --- Población artificial conocida (bimodal → claramente no normal) ---
@@ -25,7 +25,7 @@ _POBLACION = np.concatenate([
 ])
 _MU = float(_POBLACION.mean())          # parámetro poblacional (fijo, "desconocido")
 _SIGMA = float(_POBLACION.std())
-_RANGO = (_MU - 3.6 * _SIGMA, _MU + 3.6 * _SIGMA)
+_N_REF = 25                             # el tamaño de la curva de comparación (la de la figura 7.3 de Newbold)
 
 
 def _muestrear(n, reps=4000, semilla=2024):
@@ -35,23 +35,25 @@ def _muestrear(n, reps=4000, semilla=2024):
     return _POBLACION[idx].mean(axis=1)
 
 
-def _densidad(datos, bins=70):
-    d, bordes = np.histogram(datos, bins=bins, range=_RANGO, density=True)
+def _densidad(datos, rango, bins=36):
+    d, bordes = np.histogram(datos, bins=bins, range=rango, density=True)
     return (bordes[:-1] + bordes[1:]) / 2, d
 
 
 def _curvas(p):
     n = int(p["n"])
     medias = _muestrear(n)
-    xp, yp = _densidad(_POBLACION)
-    xm, ym = _densidad(medias)
     se_teo = _SIGMA / np.sqrt(n)
-    return {"lineas": {"población (bimodal, N grande)": (xp, yp, config.VERDE),
-                       f"medias muestrales x̄ (n = {n})": (xm, ym, config.AZUL2)},
+    ancho = 4.2 * max(se_teo, _SIGMA / np.sqrt(_N_REF))
+    rango = (_MU - ancho, _MU + ancho)
+    xr, yr = _densidad(_muestrear(_N_REF, semilla=77), rango)
+    xm, ym = _densidad(medias, rango)
+    return {"lineas": {f"medias de n = {_N_REF} (referencia)": (xr, yr, config.GRIS),
+                       f"medias de n = {n}": (xm, ym, config.AZUL2)},
             "puntos": [(_MU, 0.0, f"μ = {_MU:.1f}")],
             "anotacion": (f"E[x̄] = {float(medias.mean()):.2f} ≈ μ = {_MU:.2f} (insesgada)\n"
                           f"SD(x̄) = {float(medias.std()):.2f} ≈ σ/√n = {se_teo:.2f}\n"
-                          "más n → más estrecha (más precisa); ya casi normal (→ TCL, e67)")}
+                          "más n → más estrecha (más precisa)")}
 
 
 def _resultados(p):
@@ -67,28 +69,32 @@ def _resultados(p):
 
 def _ecuaciones_calibradas(p):
     n = int(p["n"])
-    return [f"\\mu = {_MU:.1f}\\ \\text{{(parámetro, fijo)}}\\quad \\bar x\\ \\text{{(estadístico, varía)}}",
-            f"E[\\bar x] = \\mu\\ \\text{{(insesgada)}}\\qquad SE(\\bar x) = \\sigma/\\sqrt{{n}} = {_SIGMA/np.sqrt(n):.2f}"]
+    return [f"\\bar x = \\frac{{1}}{{{n}}}\\sum_{{i=1}}^{{{n}}} x_i\\ \\text{{(estadístico, varía)}}",
+            f"E[\\bar x] = \\mu = {_MU:.1f}\\ \\text{{(parámetro, fijo)}},\\quad "
+            f"\\mathrm{{Var}}(\\bar x) = \\frac{{{_SIGMA**2:.1f}}}{{{n}}} = {_SIGMA**2/n:.2f}",
+            f"\\sigma_{{\\bar x}} = \\frac{{{_SIGMA:.2f}}}{{\\sqrt{{{n}}}}} = {_SIGMA/np.sqrt(n):.2f}"]
 
 
-_P0 = {"n": 30}
+_P0 = {"n": 100}
 
 
 def _v_insesgada():
     medias = _muestrear(30)
     err = abs(float(medias.mean()) - _MU)
-    return err < 0.15 * _SIGMA, \
+    ee = _SIGMA / np.sqrt(30 * len(medias))           # error estándar de la media de las 4000 medias
+    return err < 4 * ee, \
         (f"la media de las medias muestrales E[x̄]={float(medias.mean()):.2f} coincide con μ={_MU:.2f} "
-         f"(error {err:.3f} ≪ σ): x̄ es un estimador INSESGADO de μ — no se equivoca en promedio")
+         f"(error {err:.3f}, menos de 4 errores de simulación = {4 * ee:.3f}): x̄ es un estimador INSESGADO de μ — no se equivoca en promedio")
 
 
 def _v_error_estandar():
     n = 30
     medias = _muestrear(n)
     se_emp, se_teo = float(medias.std()), _SIGMA / np.sqrt(n)
-    return abs(se_emp - se_teo) / se_teo < 0.08, \
+    tol = 4 / np.sqrt(2 * len(medias))                # error relativo de una desviación estimada con 4000 réplicas
+    return abs(se_emp - se_teo) / se_teo < tol, \
         (f"la dispersión de x̄ (SD={se_emp:.3f}) coincide con σ/√n={se_teo:.3f}: el ERROR ESTÁNDAR "
-         "mide cuánto varía la media muestral de muestra a muestra — la fórmula clave de la precisión")
+         "mide cuánto varía la media muestral de muestra a muestra — la fórmula de la precisión")
 
 
 def _v_mas_n_mas_preciso():
@@ -103,15 +109,15 @@ def _v_mas_n_mas_preciso():
 def _v_representatividad():
     # con n grande, una sola muestra ya representa muy bien a la población
     una_muestra_media = float(_muestrear(500, reps=1, semilla=99)[0])
-    return abs(una_muestra_media - _MU) < 0.15 * _SIGMA, \
-        (f"con n=500 una SOLA muestra da x̄={una_muestra_media:.2f}, casi igual a μ={_MU:.2f}: una muestra "
+    return abs(una_muestra_media - _MU) < 4 * _SIGMA / np.sqrt(500), \
+        (f"con n=500 una SOLA muestra da x̄={una_muestra_media:.2f}, a menos de 4 errores estándar de μ={_MU:.2f}: una muestra "
          "grande y aleatoria REPRESENTA a la población — probar la sopa con una cucharada (bien revuelta)")
 
 
 MODELO = Modelo(
     id="e02", nivel=1,
     nombre="Población y muestra",
-    xlabel="valor", ylabel="densidad",
+    xlabel="media muestral  x̄", ylabel="densidad  f(x̄)",
     parametros=[
         Parametro("n", _P0["n"], 5, 500, 5, "Tamaño de muestra n",
                   grupo="muestreo", definicion="cuántas observaciones se extraen; la precisión crece con √n"),
@@ -124,77 +130,53 @@ MODELO = Modelo(
         variables=[("N, μ, σ", "población: su tamaño y sus PARÁMETROS (fijos, desconocidos)"),
                    ("n", "tamaño de la muestra"),
                    ("x̄, s", "ESTADÍSTICOS de la muestra (aleatorios: cambian con cada muestra)"),
-                   ("SE = σ/√n", "error estándar: cuánto varía x̄ de muestra a muestra")],
-        derivacion=["\\text{población } \\{x_1,\\dots,x_N\\} \\text{ con media } \\mu, \\text{ desv. } \\sigma",
-                    "\\text{muestra aleatoria de } n \\;\\Rightarrow\\; \\bar x = \\tfrac{1}{n}\\sum_{i=1}^{n} x_i",
-                    "E[\\bar x] = \\mu \\quad (\\text{insesgada})",
-                    "\\mathrm{Var}(\\bar x) = \\dfrac{\\sigma^2}{n} \\;\\Rightarrow\\; \\mathrm{SE}(\\bar x) = \\dfrac{\\sigma}{\\sqrt n}"],
-        contexto=("Toda la estadística inferencial nace de una idea audaz: que no "
-                  "hace falta medir a TODOS para saber algo confiable sobre el "
-                  "conjunto — que una MUESTRA bien extraída lleva información sobre "
-                  "la POBLACIÓN entera. Durante siglos, conocer una población "
-                  "significó censarla (contar a cada uno), una tarea cara y lenta. "
-                  "El giro llegó cuando se entendió que una parte, si se elige SIN "
-                  "SESGO (al azar), es un espejo fiel del todo. Laplace ya estimó la "
-                  "población de Francia en 1786 a partir de una muestra de "
-                  "parroquias; un siglo después, Anders Kiaer formalizó el "
-                  "'muestreo representativo' y desató la revolución del muestreo que "
-                  "hizo posibles las encuestas modernas. Este modelo lo muestra con "
-                  "una población artificial que conocemos por completo: es BIMODAL "
-                  "(dos grupos, claramente NO normal), con media μ y desviación σ "
-                  "conocidas. De ella extraemos miles de muestras aleatorias de "
-                  "tamaño n y observamos la media muestral x̄. Aparecen dos hechos "
-                  "que fundan todo lo que sigue. Primero, x̄ se CENTRA en μ: en "
-                  "promedio, la muestra no se equivoca (es INSESGADA). Segundo, x̄ "
-                  "no es exacta —cada muestra da un valor algo distinto—, pero su "
-                  "variabilidad es medible y CONOCIDA: el error estándar σ/√n, que "
-                  "encoge al crecer n. Con n pequeño, x̄ baila mucho alrededor de μ; "
-                  "con n grande, se pega a μ. La distinción central que hay que "
-                  "grabar: μ es un PARÁMETRO (fijo, propio de la población, que casi "
-                  "nunca conocemos) y x̄ es un ESTADÍSTICO (que calculamos de la "
-                  "muestra y que ESTIMA a μ). Confundirlos es el error conceptual "
-                  "más común de la estadística. Y un adelanto hermoso: aunque la "
-                  "población sea bimodal, la distribución de x̄ ya se ve acampanada "
-                  "—el Teorema Central del Límite (e67) asomando—."),
-        autores=("Pierre-Simon Laplace (estimación por muestreo, 1786); Anders "
-                 "Kiaer (muestreo representativo, 1895); Jerzy Neyman (teoría del "
-                 "muestreo, 1934) — menciones históricas, no citas de página. La "
-                 "distinción parámetro/estadístico y el error estándar: teoría del "
-                 "muestreo (conocimiento estadístico general)."),
+                   ("σ/√n", "error estándar (error típico) de x̄: cuánto varía de muestra a muestra")],
+        derivacion=["\\text{población } \\{x_1,\\dots,x_N\\} \\text{ con media } \\mu, \\text{ desviación } \\sigma",
+                    "\\bar x = \\frac{1}{n}\\sum_{i=1}^{n} x_i, \\quad E[\\bar x] = \\frac{1}{n}\\sum_{i=1}^{n} E[x_i] = \\mu",
+                    "\\mathrm{Var}(\\bar x) = \\frac{1}{n^2}\\sum_{i=1}^{n} \\mathrm{Var}(x_i) = \\frac{\\sigma^2}{n} \\quad (\\text{observaciones independientes})",
+                    "\\sigma_{\\bar x} = \\sqrt{\\mathrm{Var}(\\bar x)} = \\frac{\\sigma}{\\sqrt n}"],
+        contexto=("La inferencia parte de una idea: no hace falta medir a TODOS para saber algo confiable "
+                  "sobre el conjunto, porque una MUESTRA bien extraída (al azar) lleva información sobre la "
+                  "POBLACIÓN entera. Este modelo lo muestra con una población artificial que conocemos por "
+                  "completo: es BIMODAL (dos grupos, claramente NO normal), con media μ = 60,4 y desviación "
+                  "σ = 14,7. De ella se extraen 4000 muestras aleatorias de tamaño n y se calcula la media "
+                  "muestral x̄ de cada una. Aparecen dos hechos que fundan todo lo que sigue. Primero, x̄ "
+                  "se CENTRA en μ: en promedio no se equivoca (es INSESGADA). Segundo, x̄ no es exacta "
+                  "—cada muestra da un valor algo distinto—, pero su variabilidad es medible: el error "
+                  "estándar σ/√n, que encoge al crecer n. Con n pequeño, x̄ se aleja mucho de μ; con n "
+                  "grande, se pega a μ. La distinción central: μ es un PARÁMETRO (fijo, propio de la "
+                  "población, que casi nunca conocemos) y x̄ es un ESTADÍSTICO (que se calcula con la "
+                  "muestra y ESTIMA a μ). Y aunque la población sea bimodal, la distribución de x̄ ya se ve "
+                  "acampanada: es el teorema central del límite (e67)."),
+        autores=("Las obras citadas: Newbold, Carlson y Thorne (2008), para el parámetro, el estadístico y "
+                 "el error típico de la media; Blitzstein y Hwang (2019), para su media y su varianza; "
+                 "Larsen y Marx (2011), para el efecto del tamaño de la muestra en la precisión."),
         supuestos=[
             "Muestreo ALEATORIO simple: cada unidad de la población tiene la misma probabilidad de ser elegida (sin sesgo de selección).",
             "La población es fija y conocida SOLO en este laboratorio (para poder comparar x̄ con μ); en la práctica μ y σ son desconocidos — por eso se estiman.",
-            "Las observaciones se extraen de forma independiente; el tamaño de la población es mucho mayor que n (muestreo con reemplazo ≈ sin reemplazo).",
+            "Las observaciones se extraen de forma independiente; aquí se muestrea con reemplazo de 100 000 valores, mucho más que n.",
         ],
         ecuaciones=[
-            Ecuacion("\\bar x = \\tfrac{1}{n}\\sum_{i=1}^n x_i", "media muestral (estadístico)",
-                     "el promedio de la muestra; VARÍA de una muestra a otra — es una variable aleatoria, "
-                     "a diferencia de μ, que es un número fijo de la población."),
-            Ecuacion("E[\\bar x] = \\mu", "insesgadez",
-                     "en promedio, sobre todas las muestras posibles, la media muestral acierta el "
-                     "parámetro: x̄ no se equivoca sistemáticamente hacia arriba ni hacia abajo."),
-            Ecuacion("SE(\\bar x) = \\sigma/\\sqrt{n}", "error estándar",
-                     "cuánto se dispersa x̄ alrededor de μ; encoge con √n — la ley cuantitativa de que "
-                     "más datos dan más precisión (pero con rendimientos decrecientes)."),
-        ],
-        intuicion=("La imagen es la de probar una olla de sopa: si está BIEN "
-                   "REVUELTA, una sola cucharada basta para saber si le falta sal —no "
-                   "hace falta tomarse toda la olla—. 'Bien revuelta' es la clave, y "
-                   "significa ALEATORIA: si la cuchara siempre toma del mismo rincón "
-                   "(muestreo sesgado), la cucharada engaña por más grande que sea. "
-                   "El laboratorio hace visible lo que la intuición sospecha: una "
-                   "muestra aleatoria es un espejo del todo, imperfecto pero honesto. "
-                   "El error estándar σ/√n pone número a esa imperfección, y su "
-                   "forma —dividir por √n, no por n— tiene una consecuencia práctica "
-                   "enorme: para DUPLICAR la precisión no basta el doble de datos, "
-                   "hacen falta CUATRO veces más. Por eso una encuesta nacional bien "
-                   "hecha de 1.200 personas puede describir a un país de millones con "
-                   "un margen de error de ±3%: no es magia, es σ/√n. Y por eso el "
-                   "tamaño de la muestra importa muchísimo hasta cierto punto y "
-                   "después poco: pasar de 100 a 400 encuestados vale la pena; de "
-                   "10.000 a 40.000, casi nunca. Grabar la diferencia entre el "
-                   "PARÁMETRO que buscamos (μ) y el ESTADÍSTICO que calculamos (x̄) "
-                   "es el primer paso de todo pensamiento estadístico serio."),
+            Ecuacion("\\bar x = \\frac{1}{n}\\sum_{i=1}^n x_i", "media muestral (estadístico)",
+                     "el promedio de la muestra: varía de una muestra a otra, a diferencia de μ",
+                     Fuente(715, "50", 74, "Si el conjunto de datos procede de una muestra, entonces la media muestral", "media muestral"), "(3.2)", relacion="literal"),
+            Ecuacion("E[\\bar x] = \\mu, \\quad \\mathrm{Var}(\\bar x) = \\frac{\\sigma^2}{n}", "media y varianza de la media",
+                     "en promedio acierta μ y su dispersión cae con n",
+                     Fuente(9802, "467", 484, "The sample mean is itself an r.v., with mean µ and variance σ2/n", "momentos de la media"), "s. n.", relacion="literal",
+                     notacion="X̄ₙ → x̄"),
+            Ecuacion("\\sigma_{\\bar x} = \\frac{\\sigma}{\\sqrt n}", "error estándar (error típico)",
+                     "cuánto se dispersa x̄ alrededor de μ: para la mitad, cuatro veces más datos",
+                     Fuente(715, "257", 281, "Se llama error típico de", "el error típico de la media"), "(7.3)", relacion="literal",
+                     notacion="error típico → error estándar")],
+        intuicion=("La imagen es la de probar una olla de sopa: si está BIEN REVUELTA, una cucharada basta "
+                   "para saber si le falta sal. 'Bien revuelta' significa ALEATORIA: si la cuchara siempre "
+                   "toma del mismo rincón (muestreo sesgado), la cucharada engaña por más grande que sea. El "
+                   "error estándar σ/√n pone número a la imperfección de una muestra aleatoria, y su forma "
+                   "—dividir por √n, no por n— tiene una consecuencia práctica: para DUPLICAR la precisión "
+                   "hacen falta CUATRO veces más datos. Aquí, con σ = 14,7, pasar de n = 100 a n = 400 baja "
+                   "el error estándar de 1,47 a 0,73; pasar de 400 a 1600 solo lo baja a 0,37. El tamaño de "
+                   "la muestra importa muchísimo al principio y después poco. Grabar la diferencia entre el "
+                   "PARÁMETRO que buscamos (μ) y el ESTADÍSTICO que calculamos (x̄) es el primer paso."),
         equilibrio=("No hay equilibrio: hay convergencia. La media muestral x̄ es "
                     "insesgada (E[x̄]=μ) y su error estándar σ/√n → 0 cuando n → ∞; "
                     "es decir, x̄ converge a μ (ley de los grandes números, e64). La "
@@ -210,6 +192,14 @@ MODELO = Modelo(
                    "(muestreo) estudia cómo extraer bien la muestra; y la sec. VII "
                    "(inferencia) usa el error estándar para construir intervalos de "
                    "confianza y pruebas de hipótesis. Todo cuelga de aquí."),
+        fuentes=[Fuente(715, "50", 74, "Un parámetro se refiere a una característica poblacional específica",
+                        "parámetro (población) frente a estadístico (muestra)"),
+                 Fuente(9802, "467", 484, "The sample mean is itself an r.v., with mean µ and variance σ2/n",
+                        "E[x̄] = μ y Var(x̄) = σ²/n")],
+        graficos=[FuenteGrafica("reproduce", Fuente(715, "258", 282, "Las dos distribuciones están centradas en la media",
+                                           "dos distribuciones de medias, más estrecha la de n mayor"),
+                                "Figura 7.3", ejes="media muestral (x) y densidad f(x̄) (y)",
+                                como="densidad de las medias de n = 25 y la de las de n; la obra las dibuja con n = 25 y 100 de una normal, aquí se simulan de una población bimodal")],
     ),
     escenarios=[
         Escenario("muestra_pequena", "muestra pequeña (n = 10): x̄ baila mucho",
@@ -218,14 +208,16 @@ MODELO = Modelo(
                   "bastante lejos de μ. Poca información, mucha incertidumbre — el "
                   "error estándar σ/√n es grande.",
                   cadena=["n pequeño (10)", "error estándar σ/√n grande",
-                          "x̄ varía mucho de muestra a muestra", "una sola muestra puede engañar"]),
+                          "x̄ varía mucho de muestra a muestra", "una sola muestra puede engañar"],
+                  fuente=Fuente(542, "313", 324, "the larger sample size produces a more precise estimator", "con n = 10 el estimador se aleja mucho más que con n = 100")),
         Escenario("muestra_grande", "muestra grande (n = 200): x̄ se pega a μ",
                   {"n": 200},
                   "con n=200 la distribución de x̄ es estrecha y acampanada, muy "
                   "concentrada en μ: la muestra representa fielmente a la población. "
                   "El error estándar cayó por el factor √n.",
                   cadena=["n grande (200)", "error estándar σ/√n pequeño",
-                          "x̄ se concentra en μ (representativa)", "poca incertidumbre — y ya casi normal (TCL)"]),
+                          "x̄ se concentra en μ (representativa)", "poca incertidumbre — y ya casi normal (TCL)"],
+                  fuente=Fuente(715, "258", 282, "Las dos distribuciones están centradas en la media", "al crecer n las medias se concentran en torno a μ")),
     ],
     verificaciones=[
         Verificacion("x̄ es insesgada: E[x̄] = μ", _v_insesgada),

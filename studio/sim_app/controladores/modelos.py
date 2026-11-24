@@ -20,7 +20,7 @@ from pathlib import Path
 from gui_comun.modelos import ModeloFiltrado, ModeloLista, ModeloTabla
 from gui_comun.qt import QObject, QStandardPaths, QTimer, Property, Signal, Slot
 
-from sim_app.servicios import corridas, fichas, formulas, rutas
+from sim_app.servicios import corridas, fichas, formulas, indice, rutas, simbolos
 from sim_app.servicios import simulacion as sim
 from sim_app.servicios import laboratorio as lab
 from sim_app.servicios import verificaciones as ver
@@ -31,7 +31,7 @@ COLUMNAS_RESULTADOS = [("Magnitud", "magnitud"), ("Base", "base"), ("Escenario",
 ROLES_VERIFICACIONES = ("nivel", "mensaje", "archivo", "linea", "detalle", "fuente", "ok")
 ORDEN_ESTADO = {"diferencias": 0, "sin_verificar": 1, "verificado": 2}
 ROLES_CATALOGO = ("ref", "id", "titulo", "disciplina", "textoDisciplina", "seccion", "nivelCurricular", "pregunta", "clave", "estado", "nivel",
-                  "parametros", "escenarios", "verificaciones", "icono")
+                  "parametros", "escenarios", "verificaciones", "icono", "numero", "grupo")
 ESPERA_VIVO_MS = 150
 TOPE_VIVO_MS = 400
 
@@ -86,6 +86,7 @@ class Modelos(QObject):
         self._grafico: dict = {}
         self._registro = ""
         self._figura = ""
+        self._politicas_de, self._politicas_md = "", ""
         self._base: dict = {}                         # la corrida de la base (valores por defecto)
         self._grafico_base: dict = {}
         self._sens: dict = {}
@@ -100,6 +101,7 @@ class Modelos(QObject):
         self._hecho.connect(self._al_terminar)
         self._ms = 0.0
         self.verificar_al_abrir = True
+        self._numeros: dict[str, str] = {}
         self._lista = ModeloLista(ROLES_CATALOGO, parent=self)
         self._catalogo_filtrado = ModeloFiltrado(self._lista, parent=self)
         self._busqueda = ""
@@ -109,7 +111,8 @@ class Modelos(QObject):
         self._espera.setInterval(ESPERA_VIVO_MS)
         self._espera.timeout.connect(self._recalcular_en_vivo)
         self._modelo.aceptar_con(self._acepta)
-        espacio.filtroCambiado.connect(lambda: (self._modelo.aceptar_con(self._acepta), self._catalogo_filtrado.aceptar_con(self._acepta_catalogo)))
+        espacio.filtroCambiado.connect(self._al_filtrar)
+        espacio.presentacionCambiada.connect(self._pintar_catalogo)
         self.recargar()
 
     modelo = Property(QObject, lambda self: self._modelo, constant=True)
@@ -125,9 +128,15 @@ class Modelos(QObject):
         if self.espacio.estado and f.get("clave") != self.espacio.estado:
             return False
         if self._busqueda:
-            texto = f"{f.get('id', '')} {f.get('titulo', '')} {f.get('seccion', '')} {f.get('pregunta', '')}".lower()
+            texto = f"{f.get('id', '')} {f.get('numero', '')} {f.get('titulo', '')} {f.get('seccion', '')} {f.get('pregunta', '')}".lower()
             return all(p in texto for p in self._busqueda.lower().split())
         return True
+
+    def _al_filtrar(self) -> None:
+        self._modelo.aceptar_con(self._acepta)
+        self._pintar_catalogo()                              # con una sola disciplina, la sección va sin su nombre delante
+        self._catalogo_filtrado.aceptar_con(self._acepta_catalogo)
+        self.cambiado.emit()                                 # la cuenta del pie y la de cada estado siguen al filtro
 
     @Slot(str)
     def buscar(self, texto: str) -> None:
@@ -141,15 +150,33 @@ class Modelos(QObject):
         return {"ref": f["ref"], "id": f["id"], "titulo": f["titulo"], "disciplina": f["disciplina"], "textoDisciplina": lab.nombre_de(f["disciplina"]),
                 "seccion": f.get("seccion") or "", "nivelCurricular": f.get("nivel") or 0, "pregunta": (f.get("ficha") or {}).get("pregunta", ""),
                 "clave": tabla["clave"], "estado": tabla["estado"], "nivel": tabla["nivel"], "parametros": len(f.get("parametros", [])),
-                "escenarios": len(f.get("escenarios", [])), "verificaciones": f.get("verificaciones", 0), "icono": lab.icono_de(f["disciplina"])}
+                "escenarios": len(f.get("escenarios", [])), "verificaciones": f.get("verificaciones", 0), "icono": lab.icono_de(f["disciplina"]), "numero": self._numeros.get(f["ref"], ""),
+                "cursos": [c.get("curso", "") for c in f.get("cursos") or []]}
 
     def _pintar_catalogo(self) -> None:
         tabla = {t["ref"]: t for t in self._tabla.todas()}
-        self._lista.poner([self._fila_catalogo(f, tabla[r]) for r, f in self._filas.items() if r in tabla])
+        self._numeros = indice.numeros(self._filas.values())
+        filas = [self._fila_catalogo(f, tabla[r]) for r, f in self._filas.items() if r in tabla]
+        self._lista.poner(indice.presentar(filas, self.espacio.agrupar, self.espacio.orden, not self.espacio.disciplina, ORDEN_ESTADO))
 
     @Property(int, notify=cambiado)
     def visibles(self) -> int:
-        return self._catalogo_filtrado.rowCount()
+        """Los modelos que se ven: por curso, un modelo puede salir en varias filas y cuenta una vez."""
+        c = self._catalogo_filtrado
+        return len({self._lista.fila(c.filaOrigen(i)).get("ref") for i in range(c.rowCount())})
+
+    @Property(int, notify=cambiado)
+    def totalDisciplina(self) -> int:
+        return sum(self.contadoresDisciplina.values())
+
+    @Property("QVariantMap", notify=cambiado)
+    def contadoresDisciplina(self) -> dict:
+        """Cuántos modelos hay en cada estado dentro de la disciplina elegida (o en todas)."""
+        c = {e: 0 for e, _t in ver.ESTADOS}
+        for f in self._tabla.todas():
+            if not self.espacio.disciplina or f["disciplina"] == self.espacio.disciplina:
+                c[f["clave"]] = c.get(f["clave"], 0) + 1
+        return c
 
     # ------------------------------------------------------------------ la tabla
     def _acepta(self, fila_origen: int) -> bool:
@@ -203,7 +230,7 @@ class Modelos(QObject):
                 self._tabla.actualizar(i, **fila)
                 for j, g in enumerate(self._lista.todas()):
                     if g["ref"] == ref:
-                        self._lista.actualizar(j, **self._fila_catalogo(self._filas[ref], fila))
+                        self._lista.actualizar(j, **dict(self._fila_catalogo(self._filas[ref], fila), grupo=g.get("grupo", "")))
         self.cambiado.emit()
 
     @Property(int, notify=cambiado)
@@ -397,7 +424,34 @@ class Modelos(QObject):
                 ped = self.lab.pedagogia().markdown(self._m, docente=True, completo=False)
             except Exception as exc:                # noqa: BLE001 — la ficha se muestra igual, sin su parte del aula
                 ped = f"## Resultados de aprendizaje\n\nNo se pudo leer la ficha pedagógica: {exc}"
-        return fichas.markdown(self._m, f, por_defecto, imagenes, f.get("archivo", ""), pedagogia=ped)
+        return fichas.markdown(self._m, f, por_defecto, imagenes, f.get("archivo", ""), pedagogia=ped, citar=self._citar)
+
+    def dibujar(self, latex: str, tam: float) -> str:
+        """La fórmula como imagen (file:…) con el color del tema, o «» si no se puede."""
+        ruta = formulas.imagen(latex, self._color_texto, self._cache / "formulas", tam=tam) if latex else None
+        return ruta.as_uri() if ruta is not None else ""
+
+    @Property("QVariantList", notify=actualCambiado)
+    def fichaBloques(self) -> list:
+        """La ficha en bloques para su vista: se arma al mirarla."""
+        if self._m is None:
+            return []
+        self.lab.activar(self.disciplina)
+        por_defecto = getattr(self.lab.config(), "PROCEDENCIA_POR_DEFECTO", "")
+        ped = ""
+        if self._m.ficha is not None and getattr(self._m.ficha, "pedagogia", None) is not None:
+            try:
+                ped = self.lab.pedagogia().markdown(self._m, docente=True, completo=False)
+            except Exception:                       # noqa: BLE001 — la ficha se muestra igual, sin su parte del aula
+                ped = ""
+        return fichas.bloques(self._m, self._fila_actual(), por_defecto, ped, self._citar, self.dibujar, simbolos.separar, simbolos.latex)
+
+    def _citar(self, fuente) -> str:
+        """«Wasserman (2003, p. 232)» por el resolutor de la biblioteca; sin ella, el libro por su id."""
+        try:
+            return self.lab.fuentes().cita(fuente)
+        except Exception:               # noqa: BLE001
+            return fichas.cita_por_id(fuente)
 
     @Slot(str)
     def fijarColorTexto(self, color: str) -> None:
@@ -414,7 +468,10 @@ class Modelos(QObject):
     def parametros(self) -> list:
         if self._m is None:
             return []
-        return [{"nombre": p.nombre, "etiqueta": p.etiqueta or p.nombre, "valor": float(p.valor), "minimo": float(p.minimo), "maximo": float(p.maximo),
+        def variable(p):
+            texto, s = simbolos.separar(p.etiqueta or p.nombre, p.nombre)
+            return {"texto": texto, "simbolo": s, "imagenSimbolo": self.dibujar(simbolos.latex(s), 17) if s else ""}
+        return [{**variable(p), "nombre": p.nombre, "etiqueta": p.etiqueta or p.nombre, "valor": float(p.valor), "minimo": float(p.minimo), "maximo": float(p.maximo),
                  "paso": float(p.paso or 0.1), "unidad": p.unidad, "grupo": p.grupo, "definicion": p.definicion} for p in self._m.parametros]
 
     @Property("QVariantMap", notify=valoresCambiados)
@@ -478,6 +535,56 @@ class Modelos(QObject):
             cambios = {k: v for k, v in self._valores.items() if abs(v - float(self._m.parametro(k).valor)) > 1e-12} if self._m else {}
             return fichas.escenario_markdown({"descripcion": "escenario propio: los valores actuales de los parámetros", "cambios": cambios, "lectura": "", "cadena": []}, True)
         return fichas.escenario_markdown(e, e.get("propio", False))
+
+    @Property("QVariantList", notify=corridaCambiada)
+    def ecuacionesVivas(self) -> list:
+        """Las ecuaciones del modelo con los valores vigentes ([{imagen, texto}]): cambian con cada corrida."""
+        if self._m is None or self._m.ecuaciones_calibradas is None or not self._corrida:
+            return []
+        try:
+            self.lab.activar(self.disciplina)
+            lineas = self._m.ecuaciones_calibradas(dict(self._m.dict_params(), **self._valores))
+        except Exception:           # noqa: BLE001  una ecuación que no se arma no tumba la vista
+            return []
+        carpeta = self._cache / "formulas-vivas"
+        if carpeta.is_dir():        # cada valor del deslizador dibuja otra: se limpian las viejas
+            viejas = sorted(carpeta.glob("*.png"), key=lambda r: r.stat().st_mtime)
+            for r in viejas[:max(0, len(viejas) - 120)]:
+                r.unlink(missing_ok=True)
+        salida = []
+        for x in lineas:
+            ruta = formulas.imagen(x, self._color_texto, carpeta, tam=17)
+            salida.append({"imagen": ruta.as_uri() if ruta is not None else "", "texto": corridas.sin_mathtext(x)})
+        return salida
+
+    def _politicas(self) -> str:
+        """Todos los escenarios del modelo a la vez, en una tabla Markdown (magnitud × escenario, con su dirección)."""
+        if self._m is None or len(self._m.escenarios) < 2:
+            return ""
+        self.lab.activar(self.disciplina)
+        nav, columnas = self.lab.navegador(), []
+        try:
+            base = corridas.correr(nav, self._m, {}).get("resultados", [])
+            for e in self._m.escenarios:
+                columnas.append((e.nombre, {f["magnitud"]: f for f in corridas.comparar(base, corridas.correr(nav, self._m, dict(e.cambios)).get("resultados", []))}))
+        except Exception:           # noqa: BLE001
+            return ""
+        texto = lambda n: n.replace("_", " ")
+        filas = ["| magnitud | base | " + " | ".join(texto(n) for n, _c in columnas) + " |", "|---|---|" + "---|" * len(columnas)]
+        for k, _v in base:
+            fs = [c.get(k) for _n, c in columnas]
+            if any(f is None or not f["signo"] for f in fs):
+                continue
+            filas.append(f"| {k} | {fs[0]['base']} | " + " | ".join(f"{f['escenario']} {f['signo']}" for f in fs) + " |")
+        return "**Todos los escenarios a la vez**\n\n" + "\n".join(filas)
+
+    @Property(str, notify=actualCambiado)
+    def politicas(self) -> str:
+        if self._m is None:
+            return ""
+        if self._politicas_de != self._actual:
+            self._politicas_de, self._politicas_md = self._actual, self._politicas()
+        return self._politicas_md
 
     def _escenario_actual(self) -> dict | None:
         return next((e for e in self.escenarios if e["nombre"] == self._escenario), None)
@@ -662,7 +769,11 @@ class Modelos(QObject):
 
     @Property("QVariantMap", notify=corridaCambiada)
     def limitesComunes(self) -> dict:
-        return sim.unir_limites(self._grafico_base, self._grafico)
+        return sim.unir_limites(self._grafico_base, self._grafico) if self.mismaVista else {}
+
+    @Property(bool, notify=corridaCambiada)
+    def mismaVista(self) -> bool:
+        return sim.misma_vista(self._grafico_base, self._grafico)
 
     @Property(bool, notify=actualCambiado)
     def temporal(self) -> bool:

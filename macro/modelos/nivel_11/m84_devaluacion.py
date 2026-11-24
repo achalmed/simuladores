@@ -1,24 +1,16 @@
 """simuladores/macro/modelos/nivel_11/m84_devaluacion.py — devaluación: expansiva o contractiva (nivel 11).
 
-El debate clásico de los emergentes. Una devaluación tiene DOS efectos
-opuestos que combinan m46 (competitividad) y m71 (balances):
-  (+) COMPETITIVIDAD: E↑ abarata exportaciones → ↑XN → expansiva (Mundell, m49)
-  (−) HOJA DE BALANCE: si la deuda es en DÓLARES, E↑ infla el pasivo en soles
-      → quiebras → contractiva (efecto Krugman de tercera generación, m74)
-El efecto NETO depende de la dolarización de la deuda:
-  devaluación_neta = competitividad·(1−dolar) − balance·dolar
-Alta dolarización invierte el signo: la devaluación que debería estimular,
-quiebra. Es la razón del "miedo a flotar" (fear of floating, Calvo-Reinhart)
-y de por qué la desdolarización peruana (mención) fue política de Estado.
+Mendoza (2015, (12.13)): el efecto de una elevación del tipo de cambio real sobre la demanda es (a1 − r*·B*g):
+  competitividad   a1·dev            exportar es más rentable e importar más caro (Marshall-Lerner)
+  hoja de balance  r*·B*g·dev        los intereses de la deuda externa cuestan más soles y baja el gasto primario
+El signo cambia en B*g = a1/r*. `balance` es r* (en %) y `dolar` es B*g, la deuda externa (en % del PIB).
 
-Procedencia: devaluación contractiva (Krugman-Taylor; balance sheet effects,
-Krugman 1999; fear of floating, Calvo-Reinhart — menciones) — conocimiento
-general; calibración didáctica.
+Procedencia: Mendoza Bellido, Macroeconomía intermedia para América Latina, en la biblioteca (Calibre 75).
 """
 
 import numpy as np
 
-from base import Ecuacion, Escenario, Ficha, Modelo, Parametro, Verificacion
+from base import Ecuacion, Escenario, Ficha, Fuente, FuenteGrafica, Modelo, Parametro, Verificacion
 import config
 
 
@@ -34,17 +26,17 @@ def _curvas(p):
     comp = p["competitividad"] * (p["dev"] / 100) * np.ones_like(dolar)
     balance = p["balance"] * (p["dev"] / 100) * (dolar / 100)
     neto = comp - balance
-    d0 = 100 * p["competitividad"] / p["balance"]           # dolarización de cruce
+    d0 = 100 * p["competitividad"] / p["balance"]           # deuda externa de cruce
     return {"lineas": {"efecto competitividad (+, m46/m49)": (dolar, comp, config.VERDE),
                        "efecto hoja de balance (−, m71/m74)": (dolar, balance, config.ROJO),
                        "efecto NETO sobre el producto": (dolar, neto, config.AZUL2),
                        "cero": (dolar, np.zeros_like(dolar), config.GRIS)},
-            "puntos": [(d0, 0.0, f"cruce: {d0:.0f}% dolarización"),
+            "puntos": [(d0, 0.0, f"cruce: {d0:.0f}% del PIB"),
                        (p["dolar"], float(_efectos(p)[2]), "tu economía")],
-            "anotacion": (f"devaluación {p['dev']:.0f}% con {p['dolar']:.0f}% de deuda en USD\n"
+            "anotacion": (f"devaluación {p['dev']:.0f}% con deuda externa de {p['dolar']:.0f}% del PIB\n"
                           f"neto: {float(_efectos(p)[2]):+.2f} "
                           f"({'EXPANSIVA' if _efectos(p)[2] > 0 else 'CONTRACTIVA'})\n"
-                          "alta dolarización invierte el signo: fear of floating")}
+                          "por encima del cruce, devaluar es recesivo")}
 
 
 def _resultados(p):
@@ -52,7 +44,7 @@ def _resultados(p):
     return {"efecto competitividad (+)": comp,
             "efecto hoja de balance (−)": balance,
             "efecto NETO sobre Y": neto,
-            "dolarización de cruce (%)": 100 * p["competitividad"] / p["balance"],
+            "deuda externa de cruce (% del PIB)": 100 * p["competitividad"] / p["balance"],
             "¿expansiva? (1 sí)": 1.0 if neto > 0 else 0.0}
 
 
@@ -69,151 +61,168 @@ _P0 = {"dev": 20.0, "dolar": 30.0, "competitividad": 3.0, "balance": 5.0}
 def _v_baja_dolar_expansiva():
     _, _, neto = _efectos(dict(_P0, dolar=10.0))
     return neto > 0, \
-        (f"con poca deuda en dólares (10%), la devaluación es EXPANSIVA (neto {neto:+.2f}): "
-         "domina la competitividad (Mundell-Fleming, m49)")
+        (f"con poca deuda externa (10% del PIB), la devaluación es EXPANSIVA (neto {neto:+.2f}): "
+         "domina la competitividad (m49)")
 
 
 def _v_alta_dolar_contractiva():
     _, _, neto = _efectos(dict(_P0, dolar=80.0))
     return neto < 0, \
-        (f"con mucha deuda en dólares (80%), la devaluación es CONTRACTIVA (neto {neto:+.2f}): "
-         "los balances estallan (Krugman tercera generación, m71+m74)")
+        (f"con mucha deuda externa (80% del PIB), la devaluación es CONTRACTIVA (neto {neto:+.2f}): "
+         "los intereses en soles suben más que las exportaciones netas")
 
 
 def _v_cruce_exacto():
     d0 = 100 * _P0["competitividad"] / _P0["balance"]
     _, _, neto = _efectos(dict(_P0, dolar=d0))
     return abs(neto) < 1e-9, \
-        (f"en la dolarización de cruce ({d0:.0f}%) el efecto neto es EXACTAMENTE cero: "
-         "el umbral entre devaluación buena y mala")
+        (f"en la deuda externa de cruce ({d0:.0f}% del PIB) el efecto neto es EXACTAMENTE cero: "
+         "el umbral entre devaluación expansiva y recesiva")
 
 
 def _v_fear_of_floating():
     _, _, neto = _efectos(_P0)
     return _P0["dolar"] > 0 and neto < _efectos(dict(_P0, dolar=0.0))[2], \
-        ("cualquier dolarización reduce el beneficio de devaluar: por eso los emergentes "
-         "temen flotar (Calvo-Reinhart) y desdolarizan (Perú, mención)")
+        ("con deuda externa el neto es menor que sin ella: cada punto de deuda resta r*·dev")
 
 
 MODELO = Modelo(
     id="m84", nivel=11,
     nombre="Devaluación (expansiva o contractiva)",
-    xlabel="Dolarización de la deuda (%)", ylabel="Efecto sobre el producto",
+    xlabel="Deuda externa $B^{*g}$ (% del PIB)", ylabel="Efecto sobre el producto",
     parametros=[
-        Parametro("dolar", _P0["dolar"], 0, 100, 5, "Deuda en dólares (%)", grupo="vulnerabilidad",
-                  definicion="la variable clave: alta = devaluación contractiva"),
-        Parametro("dev", _P0["dev"], 5, 50, 5, "Magnitud de la devaluación (%)", grupo="shock"),
-        Parametro("competitividad", _P0["competitividad"], 1, 6, 0.5, "Fuerza del canal competitividad",
-                  grupo="canales", definicion="cuánto estimula XN (m46/m49)"),
-        Parametro("balance", _P0["balance"], 1, 8, 0.5, "Fuerza del canal balance", grupo="canales",
-                  definicion="cuánto quiebran los deudores en dólares (m71)"),
+        Parametro("dolar", _P0["dolar"], 0, 100, 5, "Deuda externa B* (% del PIB)", grupo="vulnerabilidad",
+                  definicion="deuda pública externa; por encima de a1/r*, devaluar es recesivo", unidad="% del PIB"),
+        Parametro("dev", _P0["dev"], 5, 50, 5, "Magnitud de la devaluación (%)", grupo="shock", unidad="%",
+                  definicion="alza del tipo de cambio"),
+        Parametro("competitividad", _P0["competitividad"], 1, 6, 0.5, "Efecto competitividad a1",
+                  grupo="canales", definicion="cuánto sube la demanda con el tipo de cambio real (Marshall-Lerner, m46)"),
+        Parametro("balance", _P0["balance"], 1, 8, 0.5, "Tasa de la deuda externa r*", grupo="canales", unidad="%",
+                  definicion="tasa de interés de la deuda pública externa"),
     ],
     curvas=_curvas,
     resultados=_resultados,
     ecuaciones_calibradas=_ecuaciones_calibradas,
     ficha=Ficha(
-        pregunta="¿Devaluar estimula la economía o la hunde? Depende de UNA cosa: cuánta deuda está en dólares.",
-        variables=[("competitividad", "el efecto BUENO: exportaciones más baratas (m46/m49)"),
-                   ("hoja de balance", "el efecto MALO: deuda en dólares que estalla (m71/m74)"),
-                   ("dolarización", "la variable que decide cuál gana")],
-        derivacion=["(+)\\;comp = \\gamma\\cdot dev \\;\\;(Mundell, m49)",
-                    "(-)\\;bal = \\beta\\cdot dev\\cdot dolar \\;\\;(Krugman, m71)",
-                    "neto = comp - bal; \\;\\;cambia\\;de\\;signo\\;en\\;dolar^* = \\gamma/\\beta"],
+        pregunta="¿Devaluar estimula la economía o la hunde? Depende de UNA cosa: cuánta deuda externa hay.",
+        variables=[("a1", "el efecto BUENO: exportaciones más baratas (m46/m49)"),
+                   ("r*·B*", "el efecto MALO: los intereses de la deuda externa en soles"),
+                   ("B*", "la deuda externa: decide cuál gana")],
+        derivacion=[
+            "Y = k\\{\\ldots + (a_1 - r^*B^{*g})E^e - \\ldots\\} \\quad (12.13)",
+            "competitividad: a_1\\,dev; \\quad balance: r^*B^{*g}\\,dev",
+            "B^{*g}_{cruce} = a_1/r^*",
+        ],
         contexto=("La teoría de manual (Mundell-Fleming, m49) dice que devaluar es "
-                  "expansivo: abarata las exportaciones, mejora la balanza "
-                  "comercial, estimula el producto. Pero los emergentes aprendieron "
-                  "en carne propia que a veces devaluar HUNDE la economía. La razón "
-                  "es la hoja de balance: si empresas, bancos y gobierno se "
-                  "endeudaron en dólares (porque el crédito local era caro o "
-                  "escaso), una devaluación multiplica su deuda medida en moneda "
-                  "local, provoca quiebras masivas y contrae el crédito — el efecto "
-                  "de tercera generación que Krugman (1999, mención) formalizó tras "
-                  "la crisis asiática. El efecto NETO depende de la dolarización: "
-                  "baja, domina la competitividad (devaluación buena); alta, domina "
-                  "el balance (devaluación mala). Esta asimetría explica el 'fear "
-                  "of floating' (Calvo-Reinhart, mención): los emergentes dicen "
-                  "flotar pero intervienen para evitar devaluaciones grandes. Y "
-                  "explica por qué la DESDOLARIZACIÓN fue política de Estado en el "
-                  "Perú (mención): reducir la deuda en dólares es recuperar la "
-                  "devaluación como herramienta."),
-        autores=("Devaluación contractiva: Krugman-Taylor (años 70); balance sheet "
-                 "effects: Krugman (1999); fear of floating: Calvo y Reinhart "
-                 "(2002) — menciones."),
+                  "expansivo: con Marshall-Lerner mejora la balanza comercial y "
+                  "estimula el producto. Mendoza (75, p. 448) añade el efecto hoja "
+                  "de balance del sector público: cuando sube el tipo de cambio "
+                  "real aumentan los intereses de la deuda externa, baja el gasto "
+                  "primario y con él la demanda. El signo depende de a1 − r*·B*g, "
+                  "y la obra lo deja como un tema empírico pendiente. Dancourt "
+                  "(1145, p. 7) sostiene que en el Perú, en el corto plazo, el "
+                  "efecto hoja de balance (el de los endeudados en dólares que "
+                  "ganan en soles) predomina sobre el de competitividad."),
+        autores=("Mendoza Bellido (el modelo); Dancourt, y Dancourt y Mendoza, el efecto hoja de balance en el Perú."),
         supuestos=[
-            "Dos canales lineales opuestos: la realidad es más rica (curva J, passthrough) pero la asimetría es robusta.",
-            "La deuda en dólares no tiene cobertura natural (exportadores con ingresos en dólares están cubiertos — matiz).",
-            "Efecto de impacto: la competitividad tarda (curva J) mientras el balance golpea de inmediato — el corto plazo es aún más contractivo.",
+            "La deuda que importa es la pública externa: al devaluar, sus intereses cuestan más "
+            "soles y, con la meta de déficit, baja el gasto primario (Mendoza).",
+            "Efecto sobre la demanda antes del multiplicador k, que no cambia el signo.",
+            "Las firmas endeudadas en dólares (Dancourt y Mendoza, m115) son otro canal del mismo "
+            "signo, que aquí no se suma.",
         ],
         ecuaciones=[
-            Ecuacion("neto = \\gamma\\cdot dev - \\beta\\cdot dev\\cdot dolar", "los dos efectos",
-                     "competitividad (constante en la dolarización) menos balance (creciente en "
-                     "ella): la resta cambia de signo en un umbral verificable."),
-            Ecuacion("dolar^* = \\gamma / \\beta", "la dolarización de cruce",
-                     "por debajo, devaluar estimula; por encima, quiebra: el umbral que separa "
-                     "una herramienta de una bomba (verificado exacto)."),
+            Ecuacion("neto = (a_1 - r^* B^{*g})\\cdot\\Delta(E-P)",
+                     "los dos efectos",
+                     "una devaluación real es expansiva o recesiva según cuál gane: la competitividad o el "
+                     "mayor costo de la deuda externa.",
+                     fuente=Fuente(75, "448", 448, "recesivo o expansivo de la elevación del tipo de cambio real depende del valor",
+                                   "a1 − r*B*g"), numero="(12.13)",
+                     relacion="algebra",
+                     notacion="a1 → competitividad; r* → balance; B*g → dolar; E − P → dev; sin el multiplicador k",
+                     pasos="en (12.13) el tipo de cambio real entra multiplicado por a1 − r*·B*g: por un cambio "
+                           "Δ(E − P), ese es el efecto en la demanda; se omite el multiplicador k"),
+            Ecuacion("B^{*g}_{cruce} = \\frac{a_1}{r^*}",
+                     "la deuda de cruce",
+                     "con esa deuda externa, devaluar ni ayuda ni perjudica; por encima, hunde.",
+                     fuente=Fuente(75, "448", 448, "si el efecto competitividad es mayor o menor que el efecto hoja de balance",
+                                   "iguales en el cruce"), numero="(12.13)",
+                     relacion="algebra",
+                     pasos="a1 − r*·B*g = 0"),
         ],
-        intuicion=("La devaluación es una herramienta que se vuelve arma según el "
-                   "estado del paciente: en una economía con deuda en su propia "
-                   "moneda, es el ajuste más suave (el precio se mueve, no las "
-                   "cantidades); en una dolarizada, es un infarto de balances. Por "
-                   "eso la política más importante para PODER devaluar cuando se "
-                   "necesita es, paradójicamente, reducir la dolarización EN LAS "
-                   "BUENAS — construir mercados de deuda en moneda local, anclar la "
-                   "inflación (m40) para que la gente confíe en el sol. El Perú "
-                   "recorrió ese camino: de una economía altamente dolarizada en "
-                   "los 90 a una que hoy puede dejar flotar el sol sin pánico "
-                   "(m110). La lección: la resiliencia cambiaria se compra años "
-                   "antes de necesitarla."),
-        equilibrio=("El efecto neto cruza cero en dolar* = γ/β (verificado exacto): "
-                    "tres regímenes — expansiva (dolar<dolar*), neutra (=) y "
-                    "contractiva (>). El 'miedo a flotar' vive en la región "
-                    "contractiva."),
+        intuicion=("Devaluar encarece a la vez lo importado y los intereses de la "
+                   "deuda externa. Con poca deuda gana lo primero: la demanda se "
+                   "desvía a lo nacional. Con mucha, el gobierno paga más soles en "
+                   "intereses, recorta su gasto primario para cumplir la meta de "
+                   "déficit y la demanda baja. La base (30 % del PIB) está en la "
+                   "mitad del cruce (60 %): el neto es +0.30."),
+        equilibrio=("El efecto neto cruza cero en B*g = a1/r* (verificado exacto): "
+                    "expansiva por debajo, neutra en el cruce y "
+                    "recesiva por encima."),
         limitaciones=[
-            "Curva J: la competitividad tarda meses (los contratos existentes), el balance golpea ya — el corto plazo es más contractivo que el neto de impacto.",
-            "Cobertura natural: los exportadores con ingresos en dólares no quiebran al devaluar — la dolarización relevante es la NO cubierta.",
-            "Sin respuesta de política: intervenir (fear of floating) o subir la tasa (m48) cambia el resultado — aquí es devaluación 'pura'.",
+            "Estático: si un efecto tarda más que el otro, el corto plazo difiere del neto.",
+            "Solo la deuda pública externa: la privada en dólares (m115) no se suma.",
+            "Sin respuesta de política: intervenir o subir la tasa (m48) cambia el resultado.",
+            "Calibración ilustrativa: a1, r* y la deuda no son datos de un país.",
         ],
-        evolucion=("Sintetiza m46 (competitividad), m49 (Mundell) y m71/m74 "
-                   "(balances) en el debate más práctico de los emergentes. Conecta "
-                   "con m85 (la devaluación como fuente de inflación importada) y "
-                   "m87 (la salida de capitales que fuerza la devaluación). Para el "
-                   "Perú, la baja dolarización actual es lo que hace viable su "
-                   "régimen de flotación (m110)."),
+        evolucion=("Reúne m46 (competitividad), m49 (Mundell-Fleming) y el efecto "
+                   "hoja de balance. Conecta "
+                   "con m85 (la devaluación como fuente de inflación importada), "
+                   "m87 (la salida de capitales) y m115 (el efecto en las firmas "
+                   "endeudadas en dólares)."),
+        fuentes=[Fuente(1145, "7", 12, "el efecto hoja de balance predomina en la economía peruana sobre el efecto competitividad",
+                        "los dos efectos y cuál domina en el Perú"),
+                 Fuente(1159, "5", 10, "porque la carga de la deuda en moneda extranjera se eleva",
+                        "el efecto hoja de balance en la inversión")],
+        graficos=[FuenteGrafica("deriva", Fuente(75, "448", 448, "recesivo o expansivo de la elevación del tipo de cambio real depende del valor",
+                                       "a1 − r*B*g"),
+                                "(12.13)",
+                                ejes="deuda externa en abscisas; efecto sobre la demanda en ordenadas",
+                                como="Los dos términos de (12.13), a1·dev y r*·B*·dev, y su diferencia, para cada deuda "
+                                     "externa.",
+                                busqueda=[75, 574, 1159, 1145, 182])],
     ),
     escenarios=[
-        Escenario("moneda_propia", "economía desdolarizada: 10% de deuda en USD",
+        Escenario("moneda_propia", "poca deuda externa: 10% del PIB",
                   {"dolar": 10.0},
-                  "devaluación EXPANSIVA: domina la competitividad, como en el "
-                  "manual (m49) — el privilegio de deber en tu propia moneda.",
+                  "devaluación expansiva, neto +0.50: domina la competitividad, como en el "
+                  "manual (m49).",
                   cadena=["devaluación", "exportaciones más baratas (m46)",
-                          "poca deuda en dólares: balances sanos", "domina competitividad",
-                          "efecto neto expansivo"]),
-        Escenario("economia_dolarizada", "80% de deuda en dólares (emergente frágil)",
+                          "poca deuda externa: pocos intereses más", "domina competitividad",
+                          "efecto neto expansivo"],
+                  fuente=Fuente(1145, "7", 12, "estimula la producción de bienes y servicios peruana",
+                                "sin deuda en dólares queda el efecto competitividad")),
+        Escenario("economia_dolarizada", "deuda externa de 80% del PIB",
                   {"dolar": 80.0},
-                  "devaluación CONTRACTIVA: los balances estallan y las quiebras "
-                  "superan el estímulo exportador — Asia 1997, Argentina 2001.",
-                  cadena=["devaluación", "la deuda en dólares se multiplica en moneda local",
-                          "quiebras masivas (m71)", "crédito se contrae",
-                          "el balance domina: efecto neto contractivo"]),
-        Escenario("umbral_exacto", "en la dolarización de cruce (60%)",
+                  "devaluación recesiva, neto −0.20: los intereses de la deuda externa en soles "
+                  "superan el estímulo de las exportaciones netas.",
+                  cadena=["devaluación", "los intereses de la deuda externa cuestan más soles",
+                          "con la meta de déficit, baja el gasto primario", "la demanda cae",
+                          "el balance domina: efecto neto recesivo"],
+                  fuente=Fuente(1145, "7", 12, "el efecto hoja de balance predomina en la economía peruana sobre el efecto competitividad",
+                                "domina el efecto hoja de balance")),
+        Escenario("umbral_exacto", "en la deuda de cruce (60% del PIB)",
                   {"dolar": 60.0},
-                  "los dos efectos se cancelan: el punto donde devaluar no ayuda ni "
-                  "perjudica — la frontera entre herramienta y arma.",
-                  cadena=["dolarización = γ/β", "competitividad = balance",
-                          "efecto neto cero", "el umbral crítico"]),
-        Escenario("desdolarizar", "política de Estado: bajar dolar de 80% a 30%",
-                  {"dolar": 30.0},
-                  "recuperar la devaluación como herramienta: el camino peruano de "
-                  "los 90 a hoy — resiliencia comprada años antes.",
-                  cadena=["desdolarización (mercados en soles, ancla m40)",
-                          "menos deuda en dólares", "el balance pesa menos",
-                          "la devaluación vuelve a ser expansiva", "resiliencia estructural"]),
+                  "los dos efectos se cancelan (0.60 y 0.60): devaluar no ayuda ni "
+                  "perjudica.",
+                  cadena=["deuda externa = a1/r*", "competitividad = balance",
+                          "efecto neto cero", "el umbral crítico"],
+                  fuente=Fuente(1159, "7", 12, "efectos competitividad y hoja de balance del tipo de cambio son iguales",
+                                "los dos efectos se anulan")),
+        Escenario("desdolarizar", "menos deuda externa: 20% del PIB",
+                  {"dolar": 20.0},
+                  "el neto sube de +0.30 a +0.40: con menos deuda externa, devaluar estimula más.",
+                  cadena=["menos deuda externa", "menos intereses en moneda extranjera",
+                          "el balance pesa menos (0.20 en vez de 0.30)",
+                          "la devaluación es más expansiva"],
+                  fuente=Fuente(1159, "5", 10, "porque la carga de la deuda en moneda extranjera se eleva",
+                                "menos deuda en dólares, menos efecto hoja de balance")),
     ],
     verificaciones=[
-        Verificacion("baja dolarización ⇒ expansiva (Mundell)", _v_baja_dolar_expansiva),
-        Verificacion("alta dolarización ⇒ contractiva (Krugman)", _v_alta_dolar_contractiva),
-        Verificacion("efecto neto cero en la dolarización de cruce", _v_cruce_exacto),
-        Verificacion("cualquier dolarización reduce el beneficio (fear of floating)", _v_fear_of_floating),
+        Verificacion("poca deuda externa ⇒ expansiva", _v_baja_dolar_expansiva),
+        Verificacion("mucha deuda externa ⇒ recesiva", _v_alta_dolar_contractiva),
+        Verificacion("efecto neto cero en la deuda de cruce", _v_cruce_exacto),
+        Verificacion("cualquier deuda externa reduce el efecto neto", _v_fear_of_floating),
     ],
-    notas="Herramienta o arma según la dolarización. La resiliencia cambiaria se compra años antes de necesitarla.",
+    notas="Expansiva o recesiva según la deuda externa: el signo es el de a1 − r*·B*g.",
 )

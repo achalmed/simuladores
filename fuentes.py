@@ -88,20 +88,83 @@ def comprobar(fuente):
     return VERIFICADA, f"pasaje en la hoja {fuente.pagina_pdf}, folio impreso {fuente.pagina}"
 
 
+def comprobar_grafico(g):
+    """(estado, detalle) de una base.FuenteGrafica: el pasaje en su hoja, el rótulo impreso y lo que exige su modo."""
+    if g.modo not in ("reproduce", "deriva"):
+        return FALLA, f"modo «{g.modo}»: es «reproduce» o «deriva»"
+    if not (g.figura and g.ejes and g.como):
+        return FALLA, "faltan figura, ejes o cómo se dibuja"
+    if g.modo == "deriva" and not g.busqueda:
+        return FALLA, "un gráfico derivado dice en qué obras se buscó la figura (busqueda)"
+    estado, detalle = comprobar(g.fuente)
+    if estado in (FALLA, NO_COMPROBABLE):
+        return estado, detalle
+    if g.modo == "reproduce" and _clave(g.figura) not in _clave(_hojas(g.fuente.calibre_id)[g.fuente.pagina_pdf - 1]):
+        return FALLA, f"«{g.figura}» no está impreso en la hoja {g.fuente.pagina_pdf}"
+    return estado, f"{g.modo} {g.figura}: {detalle}"
+
+
+def comprobar_ecuacion(e):
+    """(estado, detalle) de una base.Ecuacion: su hoja, el pasaje que la presenta y su número impreso («s. n.» si no tiene)."""
+    if getattr(e, "fuente", None) is None:
+        return FALLA, f"la ecuación «{e.nombre}» no dice de qué hoja sale"
+    if getattr(e, "relacion", "") not in ("literal", "algebra"):
+        return FALLA, (f"la ecuación «{e.nombre}» es propia del laboratorio: no está en la obra" if e.relacion == "propia"
+                       else f"la ecuación «{e.nombre}» no dice si es literal de la obra o se deduce de ella por álgebra")
+    if e.relacion == "algebra" and not e.pasos:
+        return FALLA, f"la ecuación «{e.nombre}» se deduce de la obra y no dice los pasos"
+    if not e.numero:
+        return FALLA, f"la ecuación «{e.nombre}» no dice su número en la obra («s. n.» si no lo tiene)"
+    estado, detalle = comprobar(e.fuente)
+    if estado in (FALLA, NO_COMPROBABLE):
+        return estado, f"«{e.nombre}»: {detalle}"
+    if e.numero != "s. n." and _clave(e.numero) not in _clave(_hojas(e.fuente.calibre_id)[e.fuente.pagina_pdf - 1]):
+        return FALLA, f"«{e.nombre}»: el número {e.numero} no está impreso en la hoja {e.fuente.pagina_pdf}"
+    return estado, f"«{e.nombre}» {e.numero}: {detalle}"
+
+
+def origen(m):
+    """[(qué, Fuente | None, estado, detalle)]: de dónde sale TODO lo que el modelo enseña (regla del autor, 2026-11-24).
+
+    Cada ecuación, cada gráfico y cada experimento; sin excepción en ninguna disciplina."""
+    F, filas = m.ficha, []
+    if F is None:
+        return [("ficha", None, FALLA, "sin ficha")]
+    filas += [(f"ecuación «{e.nombre}»", getattr(e, "fuente", None)) + comprobar_ecuacion(e) for e in F.ecuaciones]
+    graficos = getattr(F, "graficos", None) or []
+    if not graficos:
+        filas.append(("gráfico", None, FALLA, "sin figura publicada ni ecuación de la que se derive"))
+    filas += [(f"gráfico {g.figura}", g.fuente) + comprobar_grafico(g) for g in graficos]
+    for s in m.escenarios:
+        f = getattr(s, "fuente", None)
+        filas.append((f"experimento «{s.nombre}»", f) + (comprobar(f) if f is not None else (FALLA, "el experimento no dice qué obra lo respalda")))
+    return filas
+
+
 def referencia(calibre_id):
     """Referencia APA 7 completa del libro: la pide al resolutor (la ficha de Calibre manda)."""
     bib = _biblioteca()
     return bib.apa(calibre_id) if bib else f"Calibre {calibre_id}"
 
 
+def _localizador(fuente):
+    """«p. 50», «pp. 3-5»; sin folio impreso, la sección («sec. 8.2», APA 7) o la hoja del PDF."""
+    pagina = str(fuente.pagina).strip()
+    if pagina.startswith("sec"):
+        return pagina
+    if not any(c.isalnum() and c not in "sfpn" for c in pagina):      # «s. f.», «s. p.», «s. n.»
+        return f"hoja {fuente.pagina_pdf} del PDF"
+    return f"{'pp.' if '-' in pagina else 'p.'} {pagina}"
+
+
 def cita(fuente):
     """Cita en el texto, APA 7: «Wasserman (2003, p. 232)»; «Larsen y Marx (2011, pp. 3-5)»;
     tres autores o más, «Newbold et al. (2008, p. 9)». Apellidos por la partición única del resolutor."""
     bib = _biblioteca()
-    prefijo = "pp." if "-" in str(fuente.pagina) else "p."
+    donde = _localizador(fuente)
     d = bib.datos(fuente.calibre_id) if bib else None
     if not d:
-        return f"Calibre {fuente.calibre_id} ({prefijo} {fuente.pagina})"
+        return f"Calibre {fuente.calibre_id} ({donde})"
     apellidos = []
     for a in d["autores"]:
         partes = bib.partir_autor(a)
@@ -112,7 +175,7 @@ def cita(fuente):
         quien = " y ".join(apellidos) or "Anónimo"
     anio = (d.get("pubdate") or "")[:4]
     anio = anio if anio.isdigit() and anio > "0101" else "s.f."
-    return f"{quien} ({anio}, {prefijo} {fuente.pagina})"
+    return f"{quien} ({anio}, {donde})"
 
 
 def auditar(modelos):
@@ -124,6 +187,7 @@ def auditar(modelos):
             filas.append((m, None, FALLA, "sin fuentes verificables (Ficha.fuentes vacía)"))
         for f in fuentes:
             filas.append((m, f) + comprobar(f))
+        filas += [(m, f, estado, f"{que}: {detalle}") for que, f, estado, detalle in origen(m)]
     return filas
 
 

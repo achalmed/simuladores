@@ -25,7 +25,9 @@ VentanaBase {
     property int vista: 0
     property bool mostrarCatalogo: true
     property bool mostrarVerificaciones: true
-    readonly property var vistas: [modelos.temporal ? "Evolución temporal" : "Simulación", "Comparación", "Sensibilidad", "Ficha", "Verificaciones", "Laboratorio"]
+    readonly property var vistas: [modelos.temporal ? "Evolución temporal" : "Simulación", "Comparación", "Sensibilidad", "Ficha", "Verificaciones", "Laboratorio", "Recorrido"]
+    // el recorrido va primero en el selector: se entra por la pregunta y la predicción, no por los deslizadores
+    readonly property var ordenVistas: [6, 0, 1, 2, 3, 4, 5]
 
     title: (modelos.hayActual ? modelos.id + " · " + modelos.titulo : "Laboratorio") + " — Simuladores Studio"
     acciones: registro
@@ -45,7 +47,10 @@ VentanaBase {
     function avisar(texto, tipo) { ventana.mensajes.mostrar(texto, tipo || "informacion") }
 
     Settings {
+        id: anchos
         category: "espacio"
+        property real anchoCatalogo: 0           // 0 = el de partida; los divisores de los lados lo cambian
+        property real anchoParametros: 0
         property alias vista: ventana.vista
         property alias catalogo: ventana.mostrarCatalogo
         property alias verificaciones: ventana.mostrarVerificaciones
@@ -145,9 +150,9 @@ VentanaBase {
             SelectorSegmentado {
                 id: pestanas
                 titulo: "Vistas"
-                opciones: ventana.vistas.map((t, i) => ({
+                opciones: ventana.ordenVistas.map(i => ({ t: ventana.vistas[i], i: i })).map(({ t, i }) => ({
                     clave: String(i), texto: t,
-                    icono: ["office-chart-line", "view-split-left-right", "office-chart-line-stacked", "documentinfo", "checkmark", "utilities-terminal"][i],
+                    icono: ["office-chart-line", "view-split-left-right", "office-chart-line-stacked", "documentinfo", "checkmark", "utilities-terminal", "media-playlist-play"][i],
                     contador: i === 4 && modelos.nFallos > 0 ? modelos.nFallos : "",
                     color: i === 4 && modelos.nFallos > 0 ? Kirigami.Theme.negativeTextColor : "transparent",
                     descripcion: i === 4 && modelos.nFallos > 0 ? "Verificaciones: " + modelos.nFallos + " con fallos" : "",
@@ -160,27 +165,34 @@ VentanaBase {
     }
 
     // ------------------------------------------------------------------ el laboratorio: catálogo · curvas · parámetros / verificaciones
-    RowLayout {
+    // los dos lados se ensanchan arrastrando su divisor, y el ancho se recuerda
+    QQC2.SplitView {
+        id: divisorCatalogo
+        objectName: "divisorCatalogo"
         anchors.fill: parent
-        spacing: 0
+        orientation: Qt.Horizontal
+        onResizingChanged: if (!resizing) anchos.anchoCatalogo = catalogo.width
         CatalogoModelos {
             id: catalogo
             visible: ventana.mostrarCatalogo
-            Layout.preferredWidth: Kirigami.Units.gridUnit * 17
-            Layout.fillHeight: true
+            QQC2.SplitView.preferredWidth: anchos.anchoCatalogo || Kirigami.Units.gridUnit * 17
+            QQC2.SplitView.minimumWidth: Kirigami.Units.gridUnit * 12
+            QQC2.SplitView.maximumWidth: ventana.width * 0.45
         }
-        Kirigami.Separator { Layout.fillHeight: true; visible: catalogo.visible }
         QQC2.SplitView {
-            Layout.fillWidth: true
-            Layout.fillHeight: true
+            QQC2.SplitView.fillWidth: true
+            QQC2.SplitView.minimumWidth: Kirigami.Units.gridUnit * 24
             orientation: Qt.Vertical
-            RowLayout {
+            QQC2.SplitView {
+                id: divisorParametros
+                objectName: "divisorParametros"
                 QQC2.SplitView.fillHeight: true
                 QQC2.SplitView.minimumHeight: Kirigami.Units.gridUnit * 16
-                spacing: 0
+                orientation: Qt.Horizontal
+                onResizingChanged: if (!resizing) anchos.anchoParametros = parametros.width
                 Item {
-                    Layout.fillWidth: true
-                    Layout.fillHeight: true
+                    QQC2.SplitView.fillWidth: true
+                    QQC2.SplitView.minimumWidth: Kirigami.Units.gridUnit * 14
                     StackLayout {
                         anchors.fill: parent
                         visible: modelos.hayActual || ventana.vista === 5
@@ -191,6 +203,7 @@ VentanaBase {
                         Ficha {}
                         Verificaciones {}
                         Laboratorio { id: laboratorio }
+                        Recorrido { onExplorar: ventana.irAVista(0) }
                     }
                     Kirigami.PlaceholderMessage {
                         anchors.centerIn: parent
@@ -201,12 +214,12 @@ VentanaBase {
                         explanation: modelos.resumen + "\n\nSus curvas se mueven al arrastrar los parámetros; un resultado solo se da por válido si sus verificaciones contra la teoría pasan."
                     }
                 }
-                Kirigami.Separator { Layout.fillHeight: true; visible: parametros.visible }
                 PanelParametros {
                     id: parametros
                     visible: modelos.cargado && ventana.vista <= 2
-                    Layout.preferredWidth: Kirigami.Units.gridUnit * 18
-                    Layout.fillHeight: true
+                    QQC2.SplitView.preferredWidth: anchos.anchoParametros || Kirigami.Units.gridUnit * 18
+                    QQC2.SplitView.minimumWidth: Kirigami.Units.gridUnit * 13
+                    QQC2.SplitView.maximumWidth: ventana.width * 0.45
                 }
             }
             // al pie, las verificaciones contra la teoría con su fuente (en las vistas del experimento)

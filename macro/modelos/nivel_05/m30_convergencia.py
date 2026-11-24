@@ -8,14 +8,13 @@ Pero si difieren en s (o A), convergen a ESTADOS ESTACIONARIOS DISTINTOS:
 convergencia CONDICIONAL, no absoluta — la clave que reconcilia el modelo
 con los datos (los países pobres NO alcanzan en general; los parecidos, sí).
 
-Procedencia: dinámica de Solow aplicada a comparación de países; literatura
-empírica de convergencia (Barro, Sala-i-Martin; Baumol — menciones) —
-conocimiento general.
+Procedencia: Barro y Sala-i-Martin (pp. 43-48), en la biblioteca (las citas,
+en la ficha); calibración ilustrativa.
 """
 
 import numpy as np
 
-from base import Ecuacion, Escenario, Ficha, Modelo, Parametro, Verificacion
+from base import Ecuacion, Escenario, Ficha, Fuente, FuenteGrafica, Modelo, Parametro, Verificacion
 from modelos.nivel_05 import _solow
 import config
 
@@ -35,9 +34,15 @@ def _sendas(p, T=None):
 
 
 def _curvas(p):
-    t, y_p, y_r = _sendas(p)
-    return {"lineas": {"país pobre ($k_0$ bajo)": (t, y_p, config.ROJO),
-                       "país rico ($k_0$ alto)": (t, y_r, config.AZUL2)},
+    _, y_p, y_r = _sendas(p)
+    kmax = 1.3 * max(p["k0_rico"], p["k0_pobre"], _solow.k_estrella(max(p["s_pobre"], p["s_rico"]), p["A"], p["alpha"], _ngd(p)))
+    k = np.linspace(0.6 * min(p["k0_pobre"], p["k0_rico"]), kmax, 300)
+    media = lambda s, x: s * _solow.f(x, p["A"], p["alpha"]) / x            # s·f(k)/k, la curva de ahorro de la figura
+    return {"lineas": {"país pobre: $s\\,f(k)/k$": (k, media(p["s_pobre"], k), config.ROJO),
+                       "país rico: $s\\,f(k)/k$": (k, media(p["s_rico"], k), config.AZUL2),
+                       "$n + \\delta$": (k, np.full_like(k, _ngd(p)), config.GRIS)},
+            "puntos": [(p["k0_pobre"], media(p["s_pobre"], p["k0_pobre"]), "pobre hoy"),
+                       (p["k0_rico"], media(p["s_rico"], p["k0_rico"]), "rico hoy")],
             "anotacion": (f"brecha inicial: {100 * (1 - y_p[0] / y_r[0]):.0f}%  →  "
                           f"final: {100 * (1 - y_p[-1] / y_r[-1]):.0f}%\n"
                           f"$s$ pobre = {p['s_pobre']:.2f}, $s$ rico = {p['s_rico']:.2f}"
@@ -53,7 +58,15 @@ def _resultados(p):
             "crecimiento inicial pobre (%)": g_p,
             "crecimiento inicial rico (%)": g_r,
             "brecha inicial (%)": 100 * (1 - y_p[0] / y_r[0]),
-            f"brecha en t={int(p['T'])} (%)": 100 * (1 - y_p[-1] / y_r[-1])}
+            "brecha final (%)": 100 * (1 - y_p[-1] / y_r[-1])}
+
+
+def _ecuaciones_calibradas(p):
+    ks = [_solow.k_estrella(s, p["A"], p["alpha"], _ngd(p)) for s in (p["s_pobre"], p["s_rico"])]
+    return [f"$\\Delta k/k = s \\times {p['A']:.2f}\\,k^{{{p['alpha'] - 1:.2f}}} - {_ngd(p):.3f}$",
+            f"$k^*_{{pobre}} = {ks[0]:.2f}, \\quad k^*_{{rico}} = {ks[1]:.2f}$",
+            f"$y^*_{{pobre}} = {_solow.f(ks[0], p['A'], p['alpha']):.2f}, \\quad "
+            f"y^*_{{rico}} = {_solow.f(ks[1], p['A'], p['alpha']):.2f}$"]
 
 
 _P0 = {"s_pobre": 0.20, "s_rico": 0.20, "k0_pobre": 1.0, "k0_rico": 8.0,
@@ -95,21 +108,31 @@ def _v_mitad_de_camino():
 MODELO = Modelo(
     id="m30", nivel=5,
     nombre="Convergencia (pobres y ricos)",
-    xlabel="Período $t$", ylabel="Ingreso por trabajador ($y_t$)",
+    xlabel="Capital por trabajador ($k$)", ylabel="$s\\,f(k)/k$  y  $n + \\delta$",
     parametros=[
         Parametro("s_pobre", _P0["s_pobre"], 0.05, 0.5, 0.01, "Ahorro del país pobre", grupo="estructura",
                   definicion="igual al rico = convergencia absoluta; distinto = condicional"),
-        Parametro("s_rico", _P0["s_rico"], 0.05, 0.5, 0.01, "Ahorro del país rico", grupo="estructura"),
-        Parametro("k0_pobre", _P0["k0_pobre"], 0.2, 6.0, 0.2, "Capital inicial pobre", grupo="historia"),
-        Parametro("k0_rico", _P0["k0_rico"], 2.0, 12.0, 0.5, "Capital inicial rico", grupo="historia"),
-        Parametro("alpha", _P0["alpha"], 0.2, 0.5, 0.01, "Participación del capital α", grupo="estructura"),
-        Parametro("A", _P0["A"], 0.5, 2.0, 0.05, "Productividad común A", grupo="estructura"),
-        Parametro("n", _P0["n"], 0.0, 0.04, 0.005, "Crecimiento poblacional n", grupo="estructura"),
-        Parametro("delta", _P0["delta"], 0.02, 0.10, 0.005, "Depreciación δ", grupo="estructura"),
-        Parametro("T", _P0["T"], 20, 150, 5, "Períodos simulados", grupo="historia"),
+        Parametro("s_rico", _P0["s_rico"], 0.05, 0.5, 0.01, "Ahorro del país rico", grupo="estructura",
+                  definicion="fracción del ingreso que ahorra el país rico"),
+        Parametro("k0_pobre", _P0["k0_pobre"], 0.2, 6.0, 0.2, "Capital inicial pobre", grupo="historia",
+                  definicion="capital por trabajador con que parte el país pobre"),
+        Parametro("k0_rico", _P0["k0_rico"], 2.0, 12.0, 0.5, "Capital inicial rico", grupo="historia",
+                  definicion="capital por trabajador con que parte el país rico"),
+        Parametro("alpha", _P0["alpha"], 0.2, 0.5, 0.01, "Participación del capital α", grupo="estructura",
+                  definicion="elasticidad del producto respecto del capital"),
+        Parametro("A", _P0["A"], 0.5, 2.0, 0.05, "Productividad común A", grupo="estructura",
+                  definicion="productividad, igual en los dos países"),
+        Parametro("n", _P0["n"], 0.0, 0.04, 0.005, "Crecimiento poblacional n", grupo="estructura",
+                  unidad="por período",
+                  definicion="crecimiento de la población, que diluye el capital por trabajador"),
+        Parametro("delta", _P0["delta"], 0.02, 0.10, 0.005, "Depreciación δ", grupo="estructura",
+                  unidad="por período",
+                  definicion="fracción del capital que se desgasta cada período"),
+        Parametro("T", _P0["T"], 20, 150, 5, "Períodos simulados", grupo="historia", unidad="períodos",
+                  definicion="cuántos períodos se simulan"),
     ],
     curvas=_curvas,
-    resultados=_resultados,
+    resultados=_resultados, ecuaciones_calibradas=_ecuaciones_calibradas,
     ficha=Ficha(
         pregunta="¿Los países pobres alcanzan a los ricos — y por qué la respuesta empírica es 'solo los parecidos'?",
         variables=[("y_pobre, y_rico", "sendas de dos economías — endógenas"),
@@ -118,38 +141,42 @@ MODELO = Modelo(
         derivacion=["\\frac{\\Delta k}{k} = s\\,A\\,k^{\\alpha-1} - (n+\\delta)",
                     "k \\downarrow \\;\\Rightarrow\\; k^{\\alpha-1} \\uparrow \\;\\Rightarrow\\; crecer\\;m\\acute{a}s\\;r\\acute{a}pido",
                     "destino: k^*(s, A, n, \\delta) \\;— \\;la\\;estructura,\\;no\\;la\\;historia"],
-        contexto=("¿Se cierra la brecha entre naciones? Baumol (1986, mención) "
-                  "encontró convergencia… en un club selecto de países ricos; al "
-                  "ampliar la muestra, desaparecía. Solow explica ambas cosas con un "
-                  "solo mecanismo: los rendimientos decrecientes empujan a cada país "
-                  "hacia SU k* — economías con estructuras parecidas convergen entre "
-                  "sí (Europa de posguerra, la OCDE), y las de estructuras distintas "
-                  "convergen… a destinos distintos. La pregunta correcta no es '¿alcanzarán?' "
-                  "sino '¿a qué estado estacionario va cada quien?'"),
-        autores=("Aplicación comparada del Solow (1956); evidencia: Baumol (1986), "
-                 "Barro y Sala-i-Martin (años 90, β y σ-convergencia — menciones)."),
-        supuestos=["Ambas economías son Solow cerrados: sin comercio, migración ni flujos de capital (que ACELERARÍAN la convergencia — su ausencia empírica es la paradoja de Lucas, mención).",
+        contexto=("¿Se cierra la brecha entre naciones? En 114 países, entre 1960 y 2000, los de mayor ingreso "
+                  "inicial crecieron incluso algo más; en grupos homogéneos, como la OCDE, crecen más los que parten "
+                  "atrás (Barro y Sala-i-Martin, pp. 14 y 45). Solow explica ambas cosas con un solo mecanismo: los "
+                  "rendimientos decrecientes empujan a cada economía hacia SU k*. Las de estructura parecida "
+                  "convergen entre sí; las de estructuras distintas convergen… a destinos distintos. La pregunta "
+                  "correcta no es '¿alcanzarán?' sino '¿a qué estado estacionario va cada una?'"),
+        autores=("El modelo de Solow aplicado a dos economías; la convergencia absoluta y la condicional, por Barro "
+                 "y Sala-i-Martin, que citan a Baumol (1986) para la OCDE (p. 14)."),
+        supuestos=["Ambas economías son Solow cerradas: sin comercio, migración ni flujos de capital entre ellas.",
                    "Misma tecnología A disponible (la difusión es gratis aquí).",
                    "Estructuras constantes: s y n no cambian con el nivel de ingreso."],
         ecuaciones=[
             Ecuacion("\\frac{\\Delta k}{k} = s\\,A\\,k^{\\alpha-1} - (n+\\delta)", "crecer según cuán lejos",
-                     "el término k^{α−1} decrece con k: el capital escaso rinde más — la ventaja "
-                     "del atraso (Gerschenkron, mención) hecha aritmética."),
-            Ecuacion("\\lim y_{pobre} = \\lim y_{rico} \\iff misma\\;estructura", "condicional vs absoluta",
-                     "igual (s,A,n,δ) → mismo k*: la brecha muere. Distinta estructura → brechas "
-                     "PERMANENTES aunque ambos crezcan."),
+                     "el término k^{α−1} decrece con k: el capital escaso rinde más y crece más rápido quien parte "
+                     "más lejos de su k*.",
+                     fuente=Fuente(1052, "335", 336, "La ecuación puede expresarse, pues, de la forma siguiente",
+                                   "Δk = sf(k) − (δ + n)k"), numero="s. n.",
+                     relacion="algebra",
+                     pasos="de Δk = sf(k) − (δ + n)k con f(k) = Ak^α, dividida entre k; es (1.28) de Barro y "
+                           "Sala-i-Martin (2007, p. 43) en tiempo discreto"),
+            Ecuacion("k^* = \\Big(\\frac{s\\,A}{n+\\delta}\\Big)^{\\frac{1}{1-\\alpha}}", "condicional vs absoluta",
+                     "igual (s, A, n, δ) → mismo k*: la brecha muere. Distinta estructura → k* distintos: brechas "
+                     "PERMANENTES aunque ambos crezcan.",
+                     fuente=Fuente(150, "43", 62, "The steady-state capital-labor ratio is determined from equation",
+                                   "k* = [sA/(n + δ)]^{1/(1 − α)}"), numero="(1.27)",
+                     relacion="literal"),
         ],
-        intuicion=("La convergencia no es solidaridad del sistema: es rendimiento "
-                   "decreciente. Por eso opera entre Alemania y Francia (gemelos "
-                   "estructurales devastados en 1945, con k lejos de k*) y no entre "
-                   "Níger y Noruega (estructuras — s, instituciones, A efectiva — "
-                   "distintas). Para el Perú la lectura es directa: converger a EE.UU. "
-                   "exige parecerse en estructura, no solo acumular."),
+        intuicion=("La convergencia no es solidaridad del sistema: es rendimiento decreciente. Por eso opera entre "
+                   "economías de la misma estructura, aunque una parta con mucho menos capital, y no entre economías "
+                   "con s, n o A distintas. Converger al ingreso de otra exige parecerse a ella en estructura, no "
+                   "solo acumular."),
         equilibrio=("Cada economía converge monótonamente a su propio k* (m26-m27); "
                     "la 'brecha' es la diferencia de dos transiciones y muere solo si "
                     "los destinos coinciden."),
         limitaciones=[
-            "Sin difusión tecnológica ni flujos de capital: en el mundo real la tecnología viaja (acelera convergencia) y el capital NO fluye a los pobres como predice el rendimiento (paradoja de Lucas, mención).",
+            "Sin difusión tecnológica ni flujos de capital entre países, que cambiarían la velocidad y el destino.",
             "σ-convergencia (dispersión) puede no caer aunque haya β-convergencia (shocks nuevos re-abren brechas).",
             "Si la pobreza misma deprime s o A, la estructura es endógena — exactamente la trampa de m31.",
         ],
@@ -158,26 +185,43 @@ MODELO = Modelo(
                    "mayor por capital humano? (m33: convergencia lenta como la "
                    "observada). El caso peruano — converger o no con datos del BCRP — "
                    "es m97 (nivel 12)."),
+        fuentes=[Fuente(150, "45", 64, "poor economies tend to grow faster per capita than rich ones",
+                        "la convergencia absoluta como hipótesis"),
+                 Fuente(182, "292", 313, "convergencia, pero convergencia condicional al estado estacionario",
+                        "la convergencia condicional")],
+        graficos=[FuenteGrafica("reproduce", Fuente(150, "48", 67, "If a rich economy has a higher saving rate than a poor economy",
+                                       "las dos curvas s·f(k)/k y n + δ"),
+                                "Figure 1.10",
+                                ejes="k en abscisas; s·f(k)/k y n + δ en ordenadas",
+                                como="Las curvas de ahorro del pobre y del rico y la recta n + δ: la distancia "
+                                     "vertical es el crecimiento de k; en la base las dos curvas coinciden (figura "
+                                     "1.4).")],
     ),
     escenarios=[
-        Escenario("gemelos_estructurales", "misma estructura, historias distintas (posguerra)",
-                  {"s_pobre": 0.20, "s_rico": 0.20},
-                  "el pobre crece más rápido y la brecha muere: la convergencia del "
-                  "'club' europeo de posguerra.",
+        Escenario("gemelos_estructurales", "misma estructura y una historia más dura: el pobre parte en k0 = 0.4",
+                  {"s_pobre": 0.20, "s_rico": 0.20, "k0_pobre": 0.4},
+                  "el pobre crece más rápido (9.3% al inicio frente a 4.4% en la base) y la brecha, de 63%, baja a "
+                  "2% en 80 períodos.",
                   cadena=["mismo k* de destino", "el pobre está más lejos", "rendimientos altos del capital escaso",
-                          "crece más rápido (β-convergencia)", "brecha → 0"]),
+                          "crece más rápido (β-convergencia)", "brecha → 0"],
+                  fuente=Fuente(150, "45", 64, "is unambiguously higher for the economy with the lower",
+                                "mismos parámetros: crece más el que parte más bajo")),
         Escenario("estructuras_distintas", "el pobre ahorra la mitad (s = 0.10)",
                   {"s_pobre": 0.10},
-                  "crece rápido al inicio (β-convergencia hacia SU k*)… y se detiene "
-                  "lejos: brecha permanente de ~29% — convergencia condicional.",
+                  "crece al inicio (1.3%, menos que en la base: está más cerca de SU k*)… y se detiene lejos: brecha "
+                  "permanente de ~29% — convergencia condicional.",
                   cadena=["k* pobre < k* rico", "β-convergencia hacia destinos DISTINTOS",
-                          "el pobre se frena antes", "brecha permanente", "estructura > historia"]),
+                          "el pobre se frena antes", "brecha permanente", "estructura > historia"],
+                  fuente=Fuente(150, "48", 67, "The neoclassical model does predict that each economy converges to its own steady state",
+                                "convergencia condicional")),
         Escenario("milagro_de_ahorro", "el pobre ahorra MÁS que el rico (s = 0.35)",
                   {"s_pobre": 0.35},
-                  "el sorpasso: partiendo 8 veces atrás, termina POR ENCIMA — la "
-                  "aritmética de Corea del Sur.",
+                  "el adelantamiento: parte con la octava parte del capital y en 80 períodos termina con 29% MÁS "
+                  "ingreso que el rico.",
                   cadena=["s pobre > s rico", "k* pobre > k* rico", "β-convergencia + destino mayor",
-                          "adelantamiento (sorpasso)", "la historia no condena"]),
+                          "adelantamiento", "la historia no condena"],
+                  fuente=Fuente(150, "48", 67, "The neoclassical model does predict that each economy converges to its own steady state",
+                                "con más ahorro, un k* mayor que el del rico")),
     ],
     verificaciones=[
         Verificacion("β-convergencia: el que parte atrás crece más rápido", _v_beta_convergencia),

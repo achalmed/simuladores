@@ -5,7 +5,7 @@ estado: activo
 # CLAUDE.md — simuladores (el laboratorio computacional)
 
 Guía para el asistente en este repo; solo dice lo que el `CLAUDE.md` raíz no dice. `AGENTS.md` es un enlace. Léase
-antes: `README.md` (uso, estructura, consumidores), `estado.md` y, para la ventana, `docs/rediseno.md`.
+antes: `README.md` (uso, estructura, consumidores), `estado.md` y `docs/README.md`.
 
 Laboratorio pedagógico multi-disciplina, **repo propio desde el 2026-10-20** (`SIMULADORES_DIR` de `core/env.py`; antes
 `docencia/simuladores` y antes `datafw/simuladores`, con la historia conservada). Es **currículo** —fichas pedagógicas,
@@ -35,8 +35,9 @@ El MOTOR compartido (agnóstico a la disciplina) vive en la RAÍZ: `base.py` (da
 matplotlib), `graficos.py` (render matplotlib: colocación automática de etiquetas anti-solape, dibujo progresivo),
 `laboratorio.py` (láminas de experimento), `app.py` (LA aplicación: `python3 main.py` sin argumentos abre el recorrido
 pedagógico progresivo; los subcomandos CLI son herramientas técnicas) y `reporte.py` (MD). Cada disciplina es una
-subcarpeta con su propio `config.py`/`main.py`/`modelos/`: `macro/` (completa), `estadistica/` (en curso), y futuras
-`econometria/`/`micro/`/`mate/`. El `main.py` de cada disciplina añade la raíz al `sys.path` (motor) y su carpeta
+subcarpeta con su propio `config.py`/`main.py`/`modelos/`: `macro/`, `estadistica/`, `micro/` (ids `u`), `econometria/`
+(`r`) y `mate/` (`x`). El CLI (`disciplina.py`) y la paleta (`estilo.py`) son del motor: una disciplina nueva no los copia.
+El `main.py` de cada disciplina añade la raíz al `sys.path` (motor) y su carpeta
 primero (su `config` y `modelos` ganan): así se comparte el motor sin copiarlo. Correr: `cd <disciplina> && python3
 main.py …`. Los `docs/`, `salidas/` (regenerables, no se versionan) y la `matriz_trazabilidad.csv` de cada disciplina
 viven en su subcarpeta. Código común de un nivel va en `modelos/nivel_NN/_*.py` (el guion bajo lo excluye del
@@ -57,31 +58,21 @@ aleatoriedad con `np.random.default_rng(semilla)`. Figuras con tipografía acad�
 ejes y leyendas; opción `USAR_TEX_COMPLETO` en config). Cada concepto se DERIVA, SIMULA y VISUALIZA: no es una fórmula
 (regresión = derivar $\hat\beta=(X'X)^{-1}X'Y$, no llamar `lm()`).
 
-## Macroeconomía (`macro/`)
+**Un modelo nuevo se escribe con `docs/modelo-nuevo.md`** (referencia: `micro/…/u17_cournot.py`): la hoja se lee antes
+que la ecuación (`main.py pasaje`), citas comprobadas (`EXIGIR_FUENTES` en micro, econometría y mate), **el gráfico reproduce una figura publicada o se
+deriva de una ecuación citada** (`Ficha.graficos`, nunca inventado) y
+`main.py auditar <disc>/<id> --figuras --avisos` en 0. El destino de cada tema del autor está en `docs/temas.yml` y los modelos
+previstos, en el `temario.yml` de su disciplina (`docs/matriz.md` es GENERADO: `main.py matriz --aplicar`); un tema que es otro valor de un parámetro es un escenario.
+LaTeX → mathtext solo por `mathtexto.py`.
 
-Currículo completo por niveles (recuento: `cd macro && python3 main.py verificar`); plan vigente en
-`macro/docs/laboratorio-macro.md`. El nivel 12 es el laboratorio del Perú con datos reales del BCRP: m97-m115 usan
-series macro (PBI, IPC, tasa, tipo de cambio, cobre, términos de intercambio, bloque fiscal) que descarga
-`datafw/connectors/bcrp`; el detalle mensual se lee de `datafw/data/raw/bcrp/<categoría>/` **por nombre**, con el
-lector único de `datafw/metodos/series/lectores.py` cuando está (`macro/modelos/nivel_12/_datos_bcrp.py` localiza
-`core/env.py: DATAFW_DIR`) y, si no está, cae al snapshot anual embebido en `_series_bcrp.py` (auto-contenido).
-Verifica contra el dato real, no contra calibración didáctica: coef. Taylor 0,55 < 1 = sesgo de variable omitida
-(m100); correlación tasa-inflación = causalidad inversa (m101); canal del cobre (m103-m105: TdI mueven el INGRESO, no
-el PBI-volumen); inversión pública corr ≈ 0 porque es contracíclica (m106-m108) vs exportaciones exógenas (m109); shock
-externo (m110-m111); enclave minero (m112); passthrough ≈ 0 (m113); El Niño (m114); síntesis (m115). Tras macro vendrán
-micro/econometría/mate (§9 del diseño); la econometría pedagógica NO duplicará `datafw/pipeline/`.
+## Disciplinas
 
-## Estadística (`estadistica/`)
-
-Currículo por secciones (fundamentos → aprendizaje automático); diseño en
-`estadistica/docs/laboratorio-estadistica.md`; mapa de temas (id, estado, temas de `curso.yml`) en
-`estadistica/temario.yml`: los números que ya citan los modelos son anclas, no se renumeran. Estado: `cd estadistica
-&& python3 main.py verificar`; plan de cierre en
-`meta/docs/historial/diagnosticos/DIAGNOSTICO_SIMULADORES_2026-10.md`; la app interactiva es la del motor (`app.py`) y
-ya sirve a esta disciplina. DOS renderizadores, un modelo: matplotlib (app + reportes) y **Manim**
-(`estadistica/animaciones/`, «ver el método en movimiento»), que corre en un env conda APARTE (`manim-datafw`, Manim
-0.20.1 sobre ffmpeg + TeX Live) porque `manimpango` no tiene wheel para py3.13; utilidades comunes en `_comun.py`
-(prohibido copiarlas).
+- **`macro/`** (m01–m123): el nivel 12 es el Perú con datos del BCRP, leídos de `datafw/data/raw/bcrp/` **por nombre**
+  (`macro/modelos/nivel_12/_datos_bcrp.py` localiza `DATAFW_DIR`; sin él, el snapshot anual de `_series_bcrp.py`). Se verifica
+  contra el dato real, no contra una calibración. Diseño: `macro/docs/laboratorio-macro.md`.
+- **`estadistica/`** (e): los números que citan los modelos son anclas, no se renumeran. Dos renderizadores: matplotlib y
+  **Manim** (`estadistica/animaciones/`, env conda `manim-datafw`: `manimpango` no tiene wheel para py3.13; comunes en `_comun.py`).
+- **`micro/`** (u), **`econometria/`** (r; Monte Carlo con parámetros conocidos, no duplica `datafw/pipeline/`) y **`mate/`** (x).
 
 ## Relación con el resto del ecosistema
 
@@ -93,6 +84,7 @@ ya sirve a esta disciplina. DOS renderizadores, un modelo: matplotlib (app + rep
 ```bash
 cd ~/Documents/simuladores
 python3 main.py verificar && python3 main.py catalogo --verificar && python3 main.py web --verificar   # al 100 % y contratos al día
+python3 main.py auditar && python3 main.py matriz --verificar   # todo el rango sin errores; cada tema con un destino
 python3 -m py_compile *.py */main.py */config.py
 cd ~/Documents && python3 core/archivos.py validar simuladores --linea-base "$LINEA_BASE_VALIDADOR"
 cd ~/Documents/divulgacion && python3 main.py doctor   # «simuladores (N modelos en uso)» en verde

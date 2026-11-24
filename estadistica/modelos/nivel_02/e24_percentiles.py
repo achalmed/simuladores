@@ -3,16 +3,16 @@
 La generalización de los cuartiles a CUALQUIER corte: el percentil p es el
 valor por debajo del cual cae el p% de los datos. El percentil 50 es la
 mediana, el 25 y el 75 son Q1 y Q3 (e23). Su lectura inversa —el "rango
-percentil" de un valor: qué % lo supera— es la que usan las tablas de
-crecimiento infantil ("tu hijo está en el percentil 90 de estatura"), los
-exámenes estandarizados y el Valor-en-Riesgo financiero (el percentil 5 de
-pérdidas). El modelo muestra la función de distribución empírica y deja mover p
-para leer cualquier percentil, y su recíproco.
+percentil" de un valor: qué % de los datos queda por debajo— es la que usan los
+exámenes ("quedaste en el percentil 70"); la directa, la del valor en riesgo financiero (el percentil 5 de los
+rendimientos, o el 95 de las pérdidas). El modelo dibuja el histograma de frecuencia relativa de 240 puntajes y deja
+mover p para ver el corte que deja el p% a la izquierda.
 """
 
 import numpy as np
 
-from base import Ecuacion, Escenario, Ficha, Modelo, Parametro, Verificacion
+from base import Ecuacion, Escenario, Ficha, Fuente, FuenteGrafica, Modelo, Parametro, Verificacion
+from modelos import _figuras as F
 import config
 
 _D = np.round(np.random.default_rng(1).normal(500, 100, 240))   # puntajes tipo examen (fijo, semilla)
@@ -28,14 +28,11 @@ def _rango_percentil(valor):
 
 def _curvas(p):
     pp = p["p"]
-    x = np.sort(_D)
-    n = len(x)
-    ecdf = np.arange(1, n + 1) / n
     vp = _percentil(pp)
-    return {"lineas": {"función de distribución empírica  F(x)": (x, ecdf, config.AZUL2),
-                       f"nivel  p = {pp:.0f}%": (np.array([x.min(), x.max()]),
-                                                 np.array([pp / 100, pp / 100]), config.GRIS)},
-            "puntos": [(vp, pp / 100, f"percentil {pp:.0f} = {vp:.0f}")],
+    hx, hy = F.histograma(_D, 200, 800, 24, total=len(_D))
+    return {"lineas": {"frecuencia relativa de los 240 puntajes": (hx, hy, config.AZUL2),
+                       f"corte: {pp:.0f}% a la izquierda": (np.array([vp, vp]), np.array([0.0, 1.05 * hy.max()]), config.ROJO)},
+            "puntos": [(vp, 0.0, f"percentil {pp:.0f} = {vp:.0f}")],
             "anotacion": (f"percentil {pp:.0f} = {vp:.0f}: el {pp:.0f}% de los puntajes está por debajo\n"
                           f"percentil 50 = {_percentil(50):.0f} = mediana; 25 y 75 = cuartiles (e23)\n"
                           "lectura inversa: un puntaje de 600 está en el percentil "
@@ -54,8 +51,10 @@ def _resultados(p):
 
 def _ecuaciones_calibradas(p):
     pp = p["p"]
-    return [f"P_{{{pp:.0f}}} = {_percentil(pp):.0f}:\\ \\text{{el }} {pp:.0f}\\%\\ \\text{{de los datos está por debajo}}",
-            f"P_{{50}} = \\text{{mediana}},\\ P_{{25}} = Q_1,\\ P_{{75}} = Q_3\\ \\text{{(los cuartiles son percentiles)}}"]
+    v = _percentil(pp)
+    return [f"P_{{{pp:.0f}}} = {v:.0f}:\\quad \\frac{{\\#\\{{x_i \\leq P_{{{pp:.0f}}}\\}}}}{{240}} = {np.mean(_D <= v):.3f},\\quad "
+            f"\\frac{{\\#\\{{x_i \\geq P_{{{pp:.0f}}}\\}}}}{{240}} = {np.mean(_D >= v):.3f}",
+            f"P_{{25}} = Q_1 = {_percentil(25):.0f},\\quad P_{{50}} = Q_2 = {_percentil(50):.0f},\\quad P_{{75}} = Q_3 = {_percentil(75):.0f}"]
 
 
 _P0 = {"p": 90.0}
@@ -68,33 +67,40 @@ def _v_p50_es_mediana():
 
 
 def _v_cuartiles_son_percentiles():
-    ok = (abs(_percentil(25) - float(np.percentile(_D, 25))) < 1e-9 and
-          abs(_percentil(75) - float(np.percentile(_D, 75))) < 1e-9)
+    # posición 1 + (n−1)p hecha a mano sobre los datos ordenados, sin numpy.percentile
+    x, n = sorted(_D.tolist()), len(_D)
+    def a_mano(pr):
+        h = (n - 1) * pr
+        k = int(h)
+        return x[k] + (h - k) * (x[min(k + 1, n - 1)] - x[k])
+    ok = all(abs(_percentil(100 * pr) - a_mano(pr)) < 1e-9 for pr in (0.25, 0.5, 0.75, 0.9))
     return ok, \
         (f"los cuartiles SON percentiles: Q1 = percentil 25 = {_percentil(25):.0f}, Q3 = percentil 75 = "
          f"{_percentil(75):.0f} (e23) — cuartiles, deciles (e25) y mediana son casos particulares de percentil")
 
 
 def _v_p_por_ciento_debajo():
-    for pp in (10, 30, 60, 90):
-        prop = np.mean(_D <= _percentil(pp))
-        if abs(prop - pp / 100) > 0.05:
+    for pp in range(1, 100):
+        # Anderson: al menos p% ≤ P_p y al menos (100−p)% ≥ P_p (con la holgura de un dato por interpolar)
+        v, uno = _percentil(pp), 1 / len(_D)
+        prop = np.mean(_D <= v)
+        if prop < pp / 100 - uno or np.mean(_D >= v) < 1 - pp / 100 - uno:
             return False, f"el percentil {pp} no deja ~{pp}% por debajo (dio {prop*100:.0f}%)"
     return True, \
         ("por definición, el percentil p deja aproximadamente el p% de los datos por debajo: percentil 10 → "
-         "~10% debajo, percentil 90 → ~90% debajo — la proporción acumulada F es su inversa (el rango percentil)")
+         "~10% debajo, percentil 90 → ~90% debajo")
 
 
 def _v_monotono():
     return _percentil(10) < _percentil(50) < _percentil(90), \
         (f"los percentiles CRECEN con p: P10={_percentil(10):.0f} < P50={_percentil(50):.0f} < "
-         f"P90={_percentil(90):.0f} — a mayor nivel, mayor el valor; la función es monótona (es la inversa de F)")
+         f"P90={_percentil(90):.0f} — a mayor nivel, mayor el valor")
 
 
 MODELO = Modelo(
     id="e24", nivel=2,
     nombre="Los percentiles",
-    xlabel="puntaje", ylabel="proporción acumulada  F(x)",
+    xlabel="puntaje", ylabel="frecuencia relativa",
     parametros=[
         Parametro("p", _P0["p"], 1.0, 99.0, 1.0, "Nivel del percentil p (%)",
                   grupo="descriptiva", definicion="el percentil p es el valor con el p% de los datos por debajo; p=50 es la mediana"),
@@ -106,107 +112,101 @@ MODELO = Modelo(
         pregunta="Cuando te dicen 'estás en el percentil 90', ¿qué significa exactamente — y cómo se calcula cualquier corte de los datos?",
         variables=[("Pₚ", "percentil p: valor con el p% de los datos por debajo"),
                    ("p", "el nivel, de 0 a 100"),
-                   ("rango percentil", "la inversa: qué % de datos supera un valor dado")],
-        derivacion=["F(x) = \\text{proporción de datos} \\le x \\;(\\text{distribución empírica})",
-                    "P_p = F^{-1}(p/100) : \\text{el valor donde } F \\text{ cruza } p/100",
-                    "P_{50} = \\text{mediana},\\; P_{25} = Q_1,\\; P_{75} = Q_3",
-                    "\\text{rango percentil}(v) = 100 \\cdot F(v) \\;(\\text{la lectura inversa})"],
-        contexto=("Los percentiles son la forma más flexible de ubicar un valor "
-                  "dentro de una distribución, y la que la gente encuentra a diario "
-                  "sin darse cuenta de que es estadística. El percentil p es, "
-                  "simplemente, el valor por debajo del cual cae el p% de los datos: "
-                  "el percentil 90 de estatura es la altura que supera al 90% de los "
-                  "niños de esa edad, el percentil 25 de ingresos es el umbral bajo "
-                  "el cual está el cuarto más pobre. Generalizan los cuartiles (e23): "
-                  "el percentil 50 es la mediana, el 25 y el 75 son Q1 y Q3, el 10 y "
-                  "el 90 recortan las colas. Formalmente, el percentil es la INVERSA "
-                  "de la función de distribución empírica F —si F te dice qué "
-                  "proporción de datos hay por debajo de un valor, el percentil te "
-                  "da el valor para una proporción—, y esa doble lectura es lo que "
-                  "los hace tan versátiles. En una dirección, fijas un nivel y "
-                  "obtienes un umbral: '¿cuál es el ingreso del percentil 90?'. En la "
-                  "otra —el RANGO PERCENTIL— fijas un valor y obtienes su posición "
-                  "relativa: '¿en qué percentil quedó mi puntaje?'. Esta segunda es "
-                  "la que usan las tablas de crecimiento pediátrico (el clásico "
-                  "'percentil 90 de peso'), los exámenes estandarizados (tu resultado "
-                  "vs el de todos) y las finanzas: el Valor-en-Riesgo (VaR) es "
-                  "literalmente el percentil 5 de la distribución de pérdidas —la "
-                  "pérdida que solo se supera el 5% de las veces—. La gran virtud de "
-                  "los percentiles es que describen la POSICIÓN sin suponer ninguna "
-                  "forma de la distribución (no exigen normalidad ni simetría) y son "
-                  "robustos como la mediana; su límite es que, al ser posicionales, "
-                  "ignoran las magnitudes —dos personas en el mismo percentil pueden "
-                  "estar muy separadas en valor absoluto—."),
-        autores=("Los percentiles y el análisis por cuantiles: Francis Galton "
-                 "(rangos y cuantiles, s. XIX) — mención histórica. Conocimiento "
-                 "estadístico general."),
+                   ("rango percentil", "la inversa: qué % de los datos queda por debajo de un valor dado")],
+        derivacion=["P_p: \\quad \\frac{\\#\\{x_i \\leq P_p\\}}{n} \\geq \\frac{p}{100}, \\quad \\frac{\\#\\{x_i \\geq P_p\\}}{n} \\geq 1 - \\frac{p}{100}",
+                    "p = 50: \\text{ al menos la mitad a cada lado} \\;\\Rightarrow\\; P_{50} = \\text{mediana} = Q_2",
+                    "p = 25,\\, 75: \\quad P_{25} = Q_1, \\quad P_{75} = Q_3",
+                    "\\text{lectura inversa (rango percentil de } v): \\quad 100 \\cdot \\frac{\\#\\{x_i < v\\}}{n}"],
+        contexto=("Los percentiles son la forma más flexible de ubicar un valor dentro de una distribución. "
+                  "El percentil p es el valor por debajo del cual cae el p% de los datos: el percentil 90 "
+                  "de estatura es la altura que supera al 90% de las personas; el percentil 25 de ingresos, "
+                  "el umbral bajo el cual está el cuarto más pobre. Generalizan los cuartiles (e23): el "
+                  "percentil 50 es la mediana, el 25 y el 75 son Q1 y Q3. Admiten dos lecturas. En una "
+                  "dirección se fija un nivel y se obtiene un umbral: '¿cuál es el ingreso del percentil "
+                  "90?'. En la otra —el RANGO PERCENTIL— se fija un valor y se obtiene su posición "
+                  "relativa: '¿en qué percentil quedó mi puntaje?' (en el ejemplo de Anderson y otros, la "
+                  "puntuación bruta de 54 corresponde al percentil 70 del examen). En finanzas, el valor en "
+                  "riesgo es una medida basada en cuantiles (Koenker): un percentil bajo de los "
+                  "rendimientos, por ejemplo el 5, es la pérdida que solo se supera el 5% de las veces. Los "
+                  "percentiles describen la POSICIÓN sin suponer ninguna forma de la distribución; su "
+                  "límite es que, al ser posicionales, ignoran las magnitudes."),
+        autores=("Las obras citadas: Anderson, Sweeney y Williams (2012), para la definición y el examen "
+                 "del percentil 70; Spiegel, Schiller y Srinivasan (2009), para el percentil como corte; "
+                 "Mendenhall (2010), para la figura; Koenker (2006), para el valor en riesgo."),
         supuestos=[
             "Datos al menos ORDINALES: los percentiles solo requieren ordenar; describen posición, no magnitud.",
             "Con n finito hay convenciones de interpolación (aquí la lineal de numpy); irrelevantes con muchos datos.",
             "El percentil describe posición relativa DENTRO de la muestra: comparar percentiles entre grupos exige que sean comparables (misma variable, misma referencia).",
         ],
         ecuaciones=[
-            Ecuacion("P_p = F^{-1}(p/100)", "el percentil como inversa de F",
-                     "el valor donde la proporción acumulada alcanza p/100: fijas el nivel, obtienes el "
-                     "umbral — la inversa de la función de distribución empírica."),
-            Ecuacion("P_{50} = \\text{mediana}, \\; P_{25} = Q_1, \\; P_{75} = Q_3", "generaliza cuartiles y mediana",
-                     "mediana, cuartiles y deciles son percentiles particulares: un solo concepto para todos "
-                     "los cortes posicionales de los datos."),
-            Ecuacion("\\text{rango percentil}(v) = 100 \\cdot F(v)", "la lectura inversa",
-                     "fijas un valor y obtienes su posición: '¿en qué percentil está?' — lo que usan las "
-                     "tablas de crecimiento y los exámenes estandarizados."),
-        ],
+            Ecuacion("\\frac{\\#\\{x_i \\leq P_p\\}}{n} \\geq \\frac{p}{100}, \\quad \\frac{\\#\\{x_i \\geq P_p\\}}{n} \\geq 1 - \\frac{p}{100}", "percentil p",
+                     "por lo menos p% de los datos es menor o igual y por lo menos (100 − p)% es mayor o igual",
+                     Fuente(896, "90", 124, "El percentil p-ésimo es un valor tal que por lo menos p por ciento", "definición de percentil"), "s. n.", relacion="literal",
+                     notacion="la obra lo dice con palabras"),
+            Ecuacion("P_{25} = Q_1, \\quad P_{50} = Q_2 = \\mathrm{mediana}, \\quad P_{75} = Q_3", "cuartiles y mediana son percentiles",
+                     "un solo concepto para todos los cortes",
+                     Fuente(896, "91", 125, "Observe que el percentil 50 coincide con la mediana", "cuartiles y mediana"), "s. n.", relacion="literal")],
         intuicion=("El percentil es la respuesta a '¿dónde me ubico?' sin necesidad "
                    "de saber cuánto valen los demás en términos absolutos: basta con "
                    "cuántos están por debajo. Esa es su magia y su trampa. Su magia: "
                    "hace comparables cosas de escalas distintas (un percentil 90 en "
                    "matemáticas y un percentil 90 en lectura significan lo mismo "
                    "—mejor que el 90%— aunque los puntajes brutos no se parezcan) y "
-                   "es inmune a los outliers (mover al más alto no cambia tu "
+                   "resiste a los outliers (mover al más alto no cambia tu "
                    "percentil). Su trampa: al medir posición y no magnitud, esconde "
-                   "las distancias —subir del percentil 50 al 60 puede requerir "
-                   "muchísimo más esfuerzo que del 89 al 90, según cómo se apiñen los "
-                   "datos—, y en distribuciones muy desiguales (ingresos) percentiles "
-                   "vecinos pueden separar mundos enteros. La lección para leer datos "
+                   "las distancias —aquí, pasar del percentil 50 al 55 son 9 puntos "
+                   "(494 a 503) y pasar del 90 al 95 son 43 (590 a 633), porque los "
+                   "datos se apiñan en el centro—. La lección para leer datos "
                    "con percentiles: son perfectos para UBICAR y COMPARAR posiciones, "
                    "pero para hablar de CUÁNTO —cuánta desigualdad, cuánta mejora— "
                    "hay que volver a las magnitudes (la razón entre percentiles, "
                    "como el decil 90/10 de e25, o directamente los valores)."),
         equilibrio=("El percentil Pₚ es único (dada la interpolación) y monótono "
-                    "creciente en p (es la inversa de F). Robusto como la mediana. "
-                    "Describe posición, no magnitud; su recíproco es el rango "
-                    "percentil. No hay 'equilibrio': es la geometría de la "
-                    "distribución empírica."),
+                    "creciente en p. Los centrales son robustos como la mediana; los "
+                    "extremos dependen de las colas. "
+                    "Describe posición, no magnitud; su lectura inversa es el rango "
+                    "percentil."),
         limitaciones=[
             "Posicional, no de magnitud: ignora las distancias entre valores; dos datos en el mismo percentil pueden diferir mucho en valor absoluto.",
             "Depende de la muestra de referencia: un percentil solo tiene sentido respecto a una población concreta; comparar percentiles de poblaciones distintas puede engañar.",
-            "Interpolación con n pequeño: distintas convenciones dan percentiles algo distintos; y con muy pocos datos los percentiles extremos son inestables.",
+            "Interpolación con n pequeño: distintas convenciones (la de numpy aquí; el redondeo de np/100 en Anderson; (n+1)p en Newbold) dan percentiles algo distintos; y con muy pocos datos los extremos son inestables.",
         ],
         evolucion=("Generalizan los cuartiles (e23) y la mediana (e18) a cualquier "
                    "corte, y se especializan en deciles (e25). Son la base del "
-                   "Valor-en-Riesgo, de las tablas de crecimiento y de los rankings. "
+                   "valor en riesgo y de las posiciones relativas en un examen. "
                    "La transformación a percentiles (o a rangos) reaparece en las "
                    "pruebas no paramétricas (e116-e119, que trabajan con rangos en "
                    "vez de valores) y en la estandarización robusta. Conectan la "
                    "descriptiva con la idea de distribución que abre la probabilidad "
                    "(sección III)."),
+        fuentes=[Fuente(896, "90", 124, "por lo menos p por ciento de las observaciones es menor o igual que",
+                        "definición formal del percentil p"),
+                 Fuente(9855, "84", 93, "The median would be the 50th percentile",
+                        "el percentil como corte del área; la mediana es el 50")],
+        graficos=[FuenteGrafica("reproduce", Fuente(723, "77", 101, "para la variable x es un punto en el eje horizontal",
+                                           "el percentil como corte del histograma de frecuencia relativa"),
+                                "FIGURA 2.14", ejes="valor de x (x) y frecuencia relativa (y)",
+                                como="el histograma de frecuencia relativa con la vertical del percentil p (la obra marca el 60)")],
     ),
     escenarios=[
-        Escenario("percentil_alto", "un corte alto (p = 90)",
-                  {"p": 90.0},
-                  "el percentil 90 marca el umbral que supera solo el 10% superior: "
-                  "el 'muy por encima del promedio'. Es el corte de las becas de "
-                  "excelencia, los sueldos altos, la estatura de los más altos.",
-                  cadena=["fijar p = 90", "buscar el valor con 90% de datos por debajo",
-                          "solo el 10% superior lo supera", "el umbral de 'destacado'"]),
-        Escenario("percentil_bajo", "un corte bajo (p = 5): cola inferior",
-                  {"p": 5.0},
-                  "el percentil 5 marca la cola inferior: el 5% más bajo. Es el "
-                  "Valor-en-Riesgo en finanzas (la pérdida que solo se supera 5% de "
-                  "las veces) y el umbral de las alertas (bajo peso, bajo "
-                  "rendimiento).",
-                  cadena=["fijar p = 5 (cola inferior)", "el valor bajo el cual está el 5% más bajo",
-                          "en finanzas: el Valor-en-Riesgo (VaR)", "el umbral de alarma de la cola"]),
+        Escenario("mediana", "el corte central (p = 50)",
+                  {"p": 50.0},
+                  "el percentil 50 es la mediana: la mitad de los puntajes queda por debajo. Bajar el "
+                  "nivel de 90 a 50 mueve el corte al centro de la distribución.",
+                  cadena=["p de 90 a 50", "el corte pasa al dato central", "P50 = mediana = Q2",
+                          "la mitad de los datos a cada lado"],
+                  fuente=Fuente(896, "91", 125, "Observe que el percentil 50 coincide con la mediana", "el percentil 50")),
+        Escenario("percentil_70", "el percentil 70 de un examen",
+                  {"p": 70.0},
+                  "quien está en el percentil 70 obtuvo más que cerca del 70% de los examinados; el puntaje bruto, por sí "
+                  "solo, no lo dice.",
+                  cadena=["p de 90 a 70", "el corte baja", "cerca del 70% por debajo", "cerca del 30% por encima"],
+                  fuente=Fuente(896, "90", 124, "si la puntuación bruta de 54 corresponde al percentil 70", "el examen del percentil 70")),
+        Escenario("primer_cuartil", "el primer cuartil (p = 25)",
+                  {"p": 25.0},
+                  "el percentil 25 es Q1: deja por debajo un cuarto de los puntajes.",
+                  cadena=["p de 90 a 25", "el corte pasa a la cola izquierda", "P25 = Q1", "un cuarto por debajo"],
+                  fuente=Fuente(896, "91", 125, "El cálculo de los cuartiles Q1 y Q3 requiere el uso de la regla", "el cálculo del percentil 25")),
     ],
     verificaciones=[
         Verificacion("el percentil 50 es la mediana", _v_p50_es_mediana),
@@ -214,5 +214,5 @@ MODELO = Modelo(
         Verificacion("el percentil p deja ~p% de datos por debajo", _v_p_por_ciento_debajo),
         Verificacion("los percentiles crecen con p (monótonos)", _v_monotono),
     ],
-    notas="Percentil p = valor con el p% de datos por debajo (inversa de F). Generaliza mediana (P50) y cuartiles (P25=Q1, P75=Q3). Su lectura inversa (rango percentil) es la de las tablas de crecimiento y el VaR (percentil 5 de pérdidas). Posición, no magnitud.",
+    notas="Percentil p = valor con el p% de datos por debajo. Generaliza mediana (P50) y cuartiles (P25=Q1, P75=Q3). Su lectura inversa (rango percentil) dice qué % queda por debajo de un valor. Posición, no magnitud.",
 )

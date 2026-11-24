@@ -12,7 +12,7 @@ se queda corta.
 
 import numpy as np
 
-from base import Ecuacion, Escenario, Ficha, Modelo, Parametro, Verificacion
+from base import Ecuacion, Escenario, Ficha, Fuente, FuenteGrafica, Modelo, Parametro, Verificacion
 import config
 
 # Población conocida (para Bessel) y un dataset chico (para las identidades).
@@ -64,8 +64,9 @@ def _resultados(p):
 
 def _ecuaciones_calibradas(p):
     n = int(p["n"])
-    return [f"\\sigma^2 = \\frac{{1}}{{N}}\\sum (x_i-\\mu)^2 \\qquad \\sigma = \\sqrt{{\\sigma^2}}\\ \\text{{(unidades originales)}}",
-            f"s^2 = \\frac{{1}}{{n-1}}\\sum (x_i-\\bar x)^2\\ \\text{{(insesgada, Bessel: }}n-1\\text{{)}}"]
+    return [f"\\sigma^2 = \\frac{{\\sum (x_i-\\mu)^2}}{{{len(_POB)}}} = {_SIGMA2:.1f},\\qquad \\sigma = \\sqrt{{{_SIGMA2:.1f}}} = {_SIGMA:.2f}",
+            f"s^2 = \\frac{{1}}{{{n - 1}}}\\sum_{{i=1}}^{{{n}}} (x_i-\\bar x)^2,\\qquad E(s^2) = \\sigma^2 = {_SIGMA2:.1f}",
+            f"\\text{{dividiendo entre }} n:\\quad \\frac{{{n - 1}}}{{{n}}} \\times {_SIGMA2:.1f} = {(n - 1) / n * _SIGMA2:.1f}"]
 
 
 _P0 = {"n": 5}
@@ -74,7 +75,10 @@ _P0 = {"n": 5}
 def _v_definicion():
     var = float(np.mean((_D - _D.mean()) ** 2))
     desv = float(np.sqrt(var))
-    return abs(var - _D.var()) < 1e-9 and abs(desv - _D.std()) < 1e-9, \
+    # otra vía, sin la media: Σᵢ<ⱼ (xᵢ−xⱼ)² = n²·Var; y el ejemplo de Newbold (grupo 1: s² = 250, s = 15,8)
+    pares = float(sum((a - b) ** 2 for i, a in enumerate(_D) for b in _D[:i]) / len(_D) ** 2)
+    s1 = float(np.std([50, 60, 70, 80, 90], ddof=1))
+    return abs(var - pares) < 1e-9 and abs(s1 ** 2 - 250) < 1e-9, \
         (f"la varianza es el promedio de las desviaciones al cuadrado (={var:.2f}) y la desviación estándar su "
          f"raíz (={desv:.2f}): elevar al cuadrado evita que se cancelen (Σ(xᵢ−x̄)=0, e17); la raíz devuelve las unidades")
 
@@ -92,9 +96,12 @@ def _v_bessel():
     n = 5
     s2_n, s2_n1 = _muestrear_s2(n)
     sesgo_n = float(s2_n.mean()) / _SIGMA2
-    ok_n1 = abs(float(s2_n1.mean()) - _SIGMA2) / _SIGMA2 < 0.03
-    ok_n = abs(sesgo_n - (n - 1) / n) < 0.03
-    return ok_n1 and ok_n, \
+    ee = np.sqrt(2 / (n - 1)) / np.sqrt(len(s2_n1))   # error estándar relativo de E[s²] con una población normal
+    ok_n1 = abs(float(s2_n1.mean()) / _SIGMA2 - 1) < 4 * ee
+    ok_n = abs(sesgo_n - (n - 1) / n) < 4 * ee
+    # y S, su raíz, sí queda sesgada (Larsen y Marx): E[S]/σ = c₄(5) = 0,9400
+    c4 = float(np.sqrt(s2_n1).mean()) / _SIGMA
+    return ok_n1 and ok_n and abs(c4 - 0.9400) < 4 * 0.341 / np.sqrt(len(s2_n1)), \
         (f"CORRECCIÓN DE BESSEL: dividir entre n subestima (E[s²ₙ]/σ²={sesgo_n:.2f}≈(n−1)/n={(n-1)/n:.2f}); "
          f"dividir entre n−1 corrige (E[s²ₙ₋₁]={float(s2_n1.mean()):.0f}≈σ²={_SIGMA2:.0f}) — por eso la varianza muestral usa n−1")
 
@@ -122,11 +129,11 @@ MODELO = Modelo(
         variables=[("σ², σ", "varianza y desviación estándar POBLACIONALES (parámetros)"),
                    ("s²", "varianza muestral (con n−1: insesgada)"),
                    ("xᵢ−x̄", "desviaciones respecto a la media"),
-                   ("(n−1)/n", "factor por el que s²ₙ subestima σ²")],
-        derivacion=["\\sigma^2 = \\tfrac{1}{N}\\sum (x_i-\\mu)^2 \\quad(\\text{promedio de desviaciones}^2)",
-                    "\\sigma = \\sqrt{\\sigma^2} \\quad(\\text{devuelve las unidades originales})",
-                    "\\text{fórmula: } \\sigma^2 = E[X^2] - \\mu^2",
-                    "\\text{muestral insesgada: } E\\!\\left[\\tfrac{1}{n-1}\\sum (x_i-\\bar x)^2\\right] = \\sigma^2 \\;(\\text{Bessel})"],
+                   ("(n−1)/n", "lo que queda de σ², en promedio, al dividir entre n")],
+        derivacion=["\\sigma^2 = \\frac{\\sum (x_i-\\mu)^2}{N} = \\frac{\\sum x_i^2}{N} - 2\\mu\\,\\frac{\\sum x_i}{N} + \\mu^2 = \\frac{\\sum x_i^2}{N} - \\mu^2",
+                    "\\sum (x_i-\\mu)^2 = \\sum (x_i-\\bar x)^2 + n(\\bar x-\\mu)^2 \\quad (\\text{se suma y resta } \\bar x)",
+                    "E: \\quad n\\,\\sigma^2 = E\\Big[\\sum (x_i-\\bar x)^2\\Big] + n\\,\\frac{\\sigma^2}{n} \\;\\Rightarrow\\; E\\Big[\\sum (x_i-\\bar x)^2\\Big] = (n-1)\\,\\sigma^2",
+                    "E[s^2] = \\frac{(n-1)\\,\\sigma^2}{n-1} = \\sigma^2, \\quad \\text{y dividiendo entre } n: \\; \\frac{n-1}{n}\\,\\sigma^2 < \\sigma^2"],
         contexto=("La media dice dónde está el centro; la varianza dice cuán "
                   "APIÑADOS o DISPERSOS están los datos a su alrededor —y dos "
                   "conjuntos con la misma media pueden ser completamente distintos si "
@@ -148,31 +155,29 @@ MODELO = Modelo(
                   "media MUESTRAL x̄ (no la poblacional μ) como referencia, y x̄ "
                   "está —por construcción— más cerca de sus propios datos que μ, así "
                   "que las desviaciones respecto a x̄ salen artificialmente "
-                  "pequeñas. La corrección de Bessel divide entre n−1 en vez de n, y "
-                  "el laboratorio lo demuestra por simulación: sobre miles de "
-                  "muestras, s²ₙ₋₁ se centra exactamente en σ² mientras que s²ₙ se "
+                  "pequeñas. La corrección (llamada de Bessel) divide entre n−1 en vez de n, y "
+                  "el laboratorio lo muestra por simulación: sobre 6000 "
+                  "muestras, s²ₙ₋₁ se centra en σ² mientras que s²ₙ se "
                   "queda corta por el factor (n−1)/n. Con n grande la diferencia es "
                   "trivial; con n pequeño, importa mucho."),
-        autores=("La varianza y la desviación estándar: Karl Pearson acuñó "
-                 "'desviación estándar' (1893); la corrección n−1: Friedrich Bessel "
-                 "/ teoría de estimación insesgada — menciones. Conocimiento "
-                 "estadístico general."),
+        autores=("Las obras citadas: Newbold, Carlson y Thorne (2008), para las dos varianzas; Blitzstein "
+                 "y Hwang (2019), para la insesgadez y su prueba; Larsen y Marx (2011), para el sesgo de "
+                 "s."),
         supuestos=[
             "Datos cuantitativos: la dispersión al cuadrado exige distancias con sentido (no aplica a categorías).",
             "σ² poblacional se conoce SOLO aquí (para comparar); en la práctica se estima con s² —y por eso importa que sea insesgada (n−1)—.",
             "La media es la referencia (dispersión respecto al centro de e17); usar la media muestral en vez de la poblacional es justo lo que obliga a la corrección de Bessel.",
         ],
         ecuaciones=[
-            Ecuacion("\\sigma^2 = \\tfrac{1}{N}\\sum (x_i-\\mu)^2", "varianza",
-                     "promedio de las desviaciones al cuadrado; se elevan al cuadrado para que no se "
-                     "cancelen (Σ(xᵢ−x̄)=0) y para castigar más lo lejano."),
-            Ecuacion("\\sigma = \\sqrt{\\sigma^2}", "desviación estándar",
-                     "la raíz de la varianza: devuelve las unidades originales, así que es comparable con "
-                     "la media (la varianza queda en unidades²)."),
-            Ecuacion("s^2 = \\tfrac{1}{n-1}\\sum (x_i-\\bar x)^2 \\;\\Rightarrow\\; E[s^2]=\\sigma^2", "corrección de Bessel",
-                     "usar x̄ (no μ) subestima la dispersión; dividir entre n−1 en lugar de n corrige el "
-                     "sesgo — la varianza muestral insesgada."),
-        ],
+            Ecuacion("\\sigma^2 = \\frac{\\sum_{i=1}^N (x_i-\\mu)^2}{N}", "varianza poblacional",
+                     "promedio de las desviaciones al cuadrado",
+                     Fuente(715, "57", 81, "es la suma de los cuadrados de las diferencias entre cada observación", "varianza"), "(3.5)", relacion="literal"),
+            Ecuacion("s^2 = \\frac{\\sum_{i=1}^n (x_i-\\bar x)^2}{n-1}", "varianza muestral",
+                     "se divide entre n − 1, no entre n",
+                     Fuente(715, "57", 81, "en el caso de los datos muestrales, en la ecuación 3.6 la varianza se halla", "varianza muestral"), "(3.6)", relacion="literal"),
+            Ecuacion("E(S_n^2) = \\sigma^2", "insesgadez",
+                     "la varianza muestral con n − 1 acierta en promedio; dividir entre n subestima por (n−1)/n",
+                     Fuente(9802, "278", 295, "the sample variance", "Theorem 6.3.4"), "Theorem 6.3.4", relacion="literal")],
         intuicion=("La desviación estándar es la 'regla' natural de los datos: dice, "
                    "en las mismas unidades que la media, cuánto se aparta "
                    "típicamente una observación del centro. En una normal, ~68% de "
@@ -186,9 +191,9 @@ MODELO = Modelo(
                    "trampa a tu favor sin querer—, así que el resultado sale "
                    "demasiado pequeño; dividir entre n−1 (un dato menos, el 'grado "
                    "de libertad' que gastaste al estimar la media) lo compensa "
-                   "exactamente. No es una convención arbitraria: es la única "
-                   "manera de que, en promedio sobre todas las muestras posibles, "
-                   "aciertes σ². Y la moraleja para leer datos: la media sin la "
+                   "exactamente. No es una convención arbitraria: con ese divisor, "
+                   "en promedio sobre todas las muestras posibles, "
+                   "aciertas σ². Y la moraleja para leer datos: la media sin la "
                    "desviación es media verdad —'el vuelo promedio se retrasa 10 "
                    "minutos' significa cosas muy distintas si la desviación es 2 "
                    "minutos o 40—."),
@@ -197,7 +202,7 @@ MODELO = Modelo(
                     "con n−1 es insesgada (E[s²]=σ²); con n es sesgada baja por el "
                     "factor (n−1)/n, que → 1 cuando n → ∞. Escala: Var(cX)=c²Var(X)."),
         limitaciones=[
-            "NO es robusta: como la media, se apoya en el cuadrado de las desviaciones, así que un outlier la dispara (su versión robusta es la MAD, e32).",
+            "NO es robusta: como la media, se apoya en el cuadrado de las desviaciones, así que un outlier la dispara (la medida robusta de dispersión que usa el laboratorio es el RIC, e32).",
             "Unidades al cuadrado: la varianza no es directamente interpretable; hay que usar la desviación (√) para comparar con la media o entre variables.",
             "Bessel corrige el sesgo de s² (la varianza), pero s (la desviación, su raíz) sigue siendo levemente sesgada —la raíz es no lineal—; en la práctica se ignora salvo con n muy pequeño.",
         ],
@@ -206,9 +211,16 @@ MODELO = Modelo(
                    "dispersión relativa), la asimetría y curtosis (e30-31, momentos "
                    "superiores), y es la base del error estándar σ/√n (e02) que "
                    "sostiene la inferencia. Su fragilidad ante atípicos motiva la "
-                   "MAD y las medidas robustas (e32). Y el 'grado de libertad' de "
+                   "mediana, el RIC y las medidas robustas (e32). Y el 'grado de libertad' de "
                    "Bessel reaparece en toda la teoría de estimación (t de Student "
                    "e62, regresión e135)."),
+        fuentes=[Fuente(715, "58", 82, "es un estimador mejor de la varianza poblacional si el denominador",
+                        "la varianza muestral con n−1"),
+                 Fuente(542, "316", 327, "S is the most commonly used estimator for σ even though",
+                        "E(S²) = σ² pero E(S) ≠ σ")],
+        graficos=[FuenteGrafica("deriva", Fuente(715, "57", 81, "en el caso de los datos muestrales, en la ecuación 3.6 la varianza se halla", "varianza muestral"), "(3.6)", ejes="valor de la varianza muestral (x) y densidad (y), como la figura 8.1 de 715 (p. 297)",
+                                como="las densidades simuladas de s² con n y con n − 1; la figura 8.1 dibuja un estimador sesgado y otro insesgado cualesquiera",
+                                busqueda=[715, 896, 723, 542, 250])],
     ),
     escenarios=[
         Escenario("n_pequeno", "muestra pequeña (n = 3): Bessel importa mucho",
@@ -217,14 +229,16 @@ MODELO = Modelo(
                   "2/3): s²ₙ se queda muy corta y solo n−1 la corrige. Con muestras "
                   "chicas, usar n en vez de n−1 es un error grave.",
                   cadena=["n = 3 (muestra chica)", "factor de sesgo (n−1)/n = 2/3 (grande)",
-                          "s²ₙ subestima σ² en un tercio", "n−1 corrige: E[s²ₙ₋₁] = σ²"]),
+                          "s²ₙ subestima σ² en un tercio", "n−1 corrige: E[s²ₙ₋₁] = σ²"],
+                  fuente=Fuente(723, "64", 88, "da estimaciones mejores de", "por qué n − 1")),
         Escenario("n_grande", "muestra grande (n = 40): Bessel casi no importa",
                   {"n": 40},
                   "con n=40 el factor (n−1)/n = 0.975: el sesgo de dividir entre n "
                   "es trivial. La corrección de Bessel importa con muestras "
-                  "pequeñas; con muchas, n y n−1 dan casi lo mismo.",
+                  "pequeñas; con muchos datos, n y n−1 dan casi lo mismo.",
                   cadena=["n = 40 (muestra grande)", "factor (n−1)/n = 0.975 ≈ 1",
-                          "s²ₙ y s²ₙ₋₁ casi iguales", "el sesgo se desvanece con n"]),
+                          "s²ₙ y s²ₙ₋₁ casi iguales", "el sesgo se desvanece con n"],
+                  fuente=Fuente(715, "298", 322, "sería un estimador sesgado de la varianza poblacional. Sin embargo, es consistente", "el sesgo desaparece con n")),
     ],
     verificaciones=[
         Verificacion("varianza = media de desviaciones²; desv = √varianza", _v_definicion),
@@ -232,5 +246,5 @@ MODELO = Modelo(
         Verificacion("corrección de Bessel: n−1 da E[s²]=σ² (n subestima)", _v_bessel),
         Verificacion("escala: Var(cX) = c²·Var(X)", _v_escala),
     ],
-    notas="Varianza = promedio de desviaciones² (se cuadra para no cancelar y castigar lo lejano); desviación = √varianza (unidades originales). Bessel: la muestral usa n−1 para ser insesgada (usar x̄ subestima). No robusta (→ MAD, e32).",
+    notas="Varianza = promedio de desviaciones² (se cuadra para no cancelar y castigar lo lejano); desviación = √varianza (unidades originales). Bessel: la muestral usa n−1 para ser insesgada (usar x̄ subestima). No robusta (→ RIC, e32).",
 )

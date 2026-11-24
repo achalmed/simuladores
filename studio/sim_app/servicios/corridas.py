@@ -28,6 +28,8 @@ def sin_mathtext(texto: str) -> str:
         "alpha": "α", "beta": "β", "gamma": "γ", "delta": "δ", "sigma": "σ", "mu": "μ", "pi": "π", "lambda": "λ",
         "theta": "θ", "rho": "ρ", "epsilon": "ε", "phi": "φ", "omega": "ω"}[m.group(1)], t)
     t = re.sub(r"\^\{?\*\}?", "*", t)
+    t = re.sub(r"_(?:\{(-?\d+)\}|(\d))", lambda m: "".join("₀₁₂₃₄₅₆₇₈₉₋"["0123456789-".index(c)] for c in m.group(1) or m.group(2)), t)
+    t = re.sub(r"\^(?:\{(-?\d+)\}|(\d))", lambda m: "".join("⁰¹²³⁴⁵⁶⁷⁸⁹⁻"["0123456789-".index(c)] for c in m.group(1) or m.group(2)), t)
     t = t.replace("$", "").replace("\\,", " ").replace("\\;", " ").replace("\\ ", " ").replace("{", "").replace("}", "")
     t = re.sub(r"\\([a-zA-Z]+)", r"\1", t)
     return re.sub(r"\s+", " ", t).strip()

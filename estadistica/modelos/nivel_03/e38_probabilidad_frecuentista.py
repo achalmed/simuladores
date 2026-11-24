@@ -6,19 +6,22 @@ contar, se ESTIMA la probabilidad repitiendo el experimento muchas veces y
 tomando la frecuencia relativa —P(A) = límite de #éxitos/n cuando n→∞ (e34)—.
 Su poder práctico es la SIMULACIÓN DE MONTE CARLO: estimar cualquier
 probabilidad (o área, o integral) tirando 'dardos' al azar. El modelo estima π
-lanzando dardos a un cuadrado y contando los que caen en el cuarto de círculo,
+lanzando dardos al cuadrado [−1, 1]² y contando los que caen en el círculo unidad,
 y muestra la ley clave de la estimación por simulación: el error decrece como
 1/√n —para reducirlo a la mitad hay que CUADRUPLICAR los ensayos—.
 """
 
 import numpy as np
 
-from base import Ecuacion, Escenario, Ficha, Modelo, Parametro, Verificacion
+from base import Ecuacion, Escenario, Ficha, Fuente, FuenteGrafica, Modelo, Parametro, Verificacion
+from modelos import _figuras as F
 import config
+
+_DIBUJADOS = 1500                                    # dardos que se dibujan (la estimación usa todos)
 
 
 def _estimar_pi(n, semilla=2024):
-    """Estimación de π por Monte Carlo: 4 × fracción de dardos en el cuarto de círculo."""
+    """Estimación de π por Monte Carlo: 4 × fracción de dardos en el círculo (por simetría, un cuarto de círculo en [0, 1]²)."""
     rng = np.random.default_rng(semilla)
     x = rng.random(int(n)); y = rng.random(int(n))
     dentro = (x ** 2 + y ** 2) <= 1.0
@@ -29,16 +32,18 @@ def _estimar_pi(n, semilla=2024):
 def _curvas(p):
     N = int(p["n"])
     est = _estimar_pi(N)
-    n = np.arange(1, N + 1)
-    # banda de error ~ c/√n alrededor de π
-    banda = 1.64 / np.sqrt(n)                          # aprox del error estándar × 4
-    return {"lineas": {"estimación de π (Monte Carlo)": (n, est, config.AZUL2),
-                       "π verdadero = 3.1416": (n, np.full(N, np.pi), config.ROJO),
-                       "π + error ~1/√n": (n, np.pi + banda, config.GRIS)},
-            "puntos": [(N, est[-1], f"n={N}: π≈{est[-1]:.3f}")],
-            "anotacion": (f"P(dardo en el círculo) = área = π/4 (no equiprobable, no contable)\n"
+    rng = np.random.default_rng(2024)                 # los mismos dardos de la estimación, llevados a [−1, 1]²
+    x, y = rng.random(N), rng.random(N)
+    signo = np.where(np.random.default_rng(5).random((2, N)) < 0.5, -1, 1)
+    x, y = (x * signo[0])[:_DIBUJADOS], (y * signo[1])[:_DIBUJADOS]
+    d = x ** 2 + y ** 2 <= 1
+    a = np.linspace(0, 2 * np.pi, 200)
+    return {"lineas": {"dardos dentro": (*F.nube(x[d], y[d], 3), config.AZUL2),
+                       "dardos fuera": (*F.nube(x[~d], y[~d], 3), config.ROJO),
+                       "círculo de radio 1": (np.cos(a), np.sin(a), config.GRIS)},
+            "anotacion": (f"P(dardo en el círculo) = π/4: área del círculo entre la del cuadrado\n"
                           f"se ESTIMA repitiendo: {N} dardos → π ≈ {est[-1]:.3f} (verdadero 3.1416)\n"
-                          "el error decrece como 1/√n: cuadruplicar n lo reduce a la mitad")}
+                          f"error estándar 4√(p(1−p)/n) = {4 * np.sqrt(np.pi / 4 * (1 - np.pi / 4) / N):.3f}")}
 
 
 def _resultados(p):
@@ -58,8 +63,8 @@ def _resultados(p):
 def _ecuaciones_calibradas(p):
     N = int(p["n"])
     est = _estimar_pi(N)
-    return [f"P(A) = \\lim_{{n\\to\\infty}} \\frac{{\\#\\,\\text{{éxitos}}}}{{n}}\\ \\text{{(definición frecuentista)}}",
-            f"\\text{{error}} \\sim \\frac{{c}}{{\\sqrt{{n}}}}:\\ n{{=}}{N} \\Rightarrow \\hat\\pi = {est[-1]:.3f}\\ (\\text{{verdadero }} 3.1416)"]
+    return [f"\\hat I = \\frac{{4\\, n(A)}}{{n}} = \\frac{{4 \\times {N * est[-1] / 4:.0f}}}{{{N}}} = {est[-1]:.4f}\\ (\\pi = 3.1416)",
+            f"4\\,\\mathrm{{se}} = 4\\sqrt{{\\frac{{{np.pi / 4:.4f}\\,(1-{np.pi / 4:.4f})}}{{{N}}}}} = {4 * np.sqrt(np.pi / 4 * (1 - np.pi / 4) / N):.4f}"]
 
 
 _P0 = {"n": 5000}
@@ -67,7 +72,7 @@ _P0 = {"n": 5000}
 
 def _v_estima_probabilidad():
     est = _estimar_pi(50000)
-    return abs(est[-1] - np.pi) < 0.05, \
+    return abs(est[-1] - np.pi) < 4 * 4 * np.sqrt(np.pi / 4 * (1 - np.pi / 4) / 50000), \
         (f"la probabilidad frecuentista ESTIMA por repetición: 50000 dardos dan π ≈ {est[-1]:.3f} (verdadero "
          "3.1416) — sin contar ni suponer equiprobabilidad, solo repitiendo el experimento y midiendo la frecuencia")
 
@@ -85,10 +90,11 @@ def _v_tasa_raiz_n():
     e_n = rms_error(2500)
     e_4n = rms_error(10000)                                    # 4× los dardos
     ratio = e_n / e_4n                                         # debería ≈ 2 = √4
-    return 1.6 < ratio < 2.5, \
+    teo = 4 * np.sqrt(np.pi / 4 * (1 - np.pi / 4) / 2500)      # el RMS es el error estándar 4√(p(1−p)/n)
+    return abs(ratio / 2 - 1) < 4 / np.sqrt(400) and abs(e_n / teo - 1) < 4 / np.sqrt(800), \
         (f"el error decrece como 1/√n —sobre la magnitud ESPERADA, promediando 400 corridas, no una sola—: al "
          f"cuadruplicar n (2500→10000) el error RMS baja de {e_n:.4f} a {e_4n:.4f}, factor {ratio:.2f}× ≈ 2 = √4. "
-         "La maldición de Monte Carlo: para UN dígito decimal más de precisión hacen falta ~100× más ensayos")
+         "Para UN dígito decimal más de precisión hacen falta ~100× más ensayos")
 
 
 def _v_monte_carlo():
@@ -96,15 +102,17 @@ def _v_monte_carlo():
     rng = np.random.default_rng(7)
     d = rng.integers(1, 7, (100000, 2)).sum(axis=1)
     p_sim = float(np.mean(d >= 10))
-    return abs(p_sim - 6 / 36) < 0.01, \
+    return abs(p_sim - 6 / 36) < 4 * np.sqrt(5 / 36 / 100000), \
         (f"Monte Carlo estima CUALQUIER probabilidad: P(suma≥10) simulando = {p_sim:.3f} ≈ clásica 6/36 = {6/36:.3f}. "
          "Cuando contar es difícil o imposible, simular resuelve — el motor de la estadística computacional (e176)")
 
 
 def _v_coincide_clasica():
-    # P(dardo en el círculo) frecuentista ≈ π/4 clásica (probabilidad geométrica)
-    est = _estimar_pi(50000)[-1] / 4                  # fracción en el círculo
-    return abs(est - np.pi / 4) < 0.02, \
+    # P(dardo en el círculo) frecuentista ≈ π/4 (probabilidad geométrica), con otra semilla y contra una malla regular
+    est = _estimar_pi(50000, semilla=5)[-1] / 4       # fracción en el círculo
+    g = (np.arange(1000) + 0.5) / 1000
+    malla = float(np.mean(g[:, None] ** 2 + g[None, :] ** 2 <= 1))
+    return abs(est - np.pi / 4) < 4 * np.sqrt(np.pi / 4 * (1 - np.pi / 4) / 50000) and abs(malla - np.pi / 4) < 1e-3, \
         (f"frecuentista y clásica coinciden: la fracción de dardos en el círculo ({est:.3f}) ≈ el área π/4 "
          f"({np.pi/4:.3f}) — la probabilidad geométrica (área favorable/área total) es la clásica en continuo, y la frecuencia la confirma")
 
@@ -112,7 +120,7 @@ def _v_coincide_clasica():
 MODELO = Modelo(
     id="e38", nivel=3,
     nombre="La probabilidad frecuentista (Monte Carlo)",
-    xlabel="número de dardos  n", ylabel="estimación de π",
+    xlabel="x", ylabel="y",
     parametros=[
         Parametro("n", _P0["n"], 100, 20000, 100, "Número de dardos (ensayos)",
                   grupo="probabilidad", definicion="más dardos, mejor estimación; el error decrece como 1/√n (lento)"),
@@ -124,93 +132,55 @@ MODELO = Modelo(
         pregunta="Cuando no se puede contar (resultados no equiprobables o infinitos), ¿cómo se obtiene una probabilidad?",
         variables=[("frecuencia relativa", "#éxitos / #ensayos"),
                    ("P(A)", "el límite de la frecuencia relativa cuando n→∞"),
-                   ("error ~ 1/√n", "la lenta convergencia de la estimación por simulación")],
-        derivacion=["\\text{clásica (e37) exige equiprobabilidad; frecuentista, no}",
-                    "P(A) = \\lim_{n\\to\\infty} \\frac{\\#\\,\\text{éxitos}}{n} \\;(\\text{ley de los grandes números, e64})",
-                    "\\text{estimador } \\hat P = \\frac{\\#\\,\\text{éxitos}}{n};\\ \\text{error} \\sim \\frac{1}{\\sqrt{n}}",
-                    "\\text{Monte Carlo: estimar } P \\text{ (o área, integral) simulando}"],
-        contexto=("La definición clásica (e37) es elegante pero frágil: se rompe en "
-                  "cuanto los resultados no son equiprobables (un dado cargado, la "
-                  "probabilidad de que llueva mañana, de que un paciente sane) o no "
-                  "se pueden enumerar. La definición FRECUENTISTA rescata todos esos "
-                  "casos con una idea sencilla y poderosa, la misma que vimos "
-                  "estabilizarse en e34: la probabilidad de un evento es el valor al "
-                  "que tiende su frecuencia relativa cuando el experimento se repite "
-                  "indefinidamente, P(A) = lím (#éxitos / n). En la práctica no se "
-                  "puede repetir infinitas veces, así que se ESTIMA con muchas: la "
-                  "frecuencia observada en n ensayos es un estimador de la "
-                  "probabilidad verdadera. Esta es la definición operativa que usan "
-                  "las aseguradoras (estiman P(accidente) con millones de pólizas), "
-                  "los epidemiólogos (P(complicación) con datos de pacientes) y "
-                  "cualquiera que mida una probabilidad en el mundo real. Su "
-                  "encarnación computacional es la SIMULACIÓN DE MONTE CARLO, una de "
-                  "las herramientas más importantes de la ciencia moderna: para "
-                  "estimar una probabilidad —o un área, o una integral, o el "
-                  "resultado de un sistema complejo— se simula el experimento "
-                  "miles o millones de veces y se cuenta. El modelo lo muestra "
-                  "estimando π: se tiran dardos al azar en un cuadrado, y como la "
-                  "probabilidad de caer dentro del cuarto de círculo inscrito es "
-                  "exactamente su área, π/4, la fracción de dardos dentro, "
-                  "multiplicada por 4, estima π —sin usar geometría, solo "
-                  "contando—. Pero el modelo enseña también la gran LIMITACIÓN de "
-                  "Monte Carlo, que hay que respetar: la convergencia es LENTA. El "
-                  "error de la estimación decrece como 1/√n, lo que significa que "
-                  "para DUPLICAR la precisión (un dígito más) hace falta CUADRUPLICAR "
-                  "—en realidad, multiplicar por 100 para cada dígito decimal— el "
-                  "número de simulaciones. Estimar π a tres decimales por Monte "
-                  "Carlo requiere millones de dardos; a seis, sería inviable. Esta "
-                  "tasa 1/√n no es un defecto del método sino una ley profunda —la "
-                  "misma que gobierna el error estándar (e89) y el teorema central "
-                  "del límite (e67)—: la precisión estadística es cara, y comprar "
-                  "cada dígito extra cuesta cien veces más datos. Frecuentismo y "
-                  "clasicismo no compiten: cuando ambos aplican, coinciden (la "
-                  "fracción de dardos confirma el área π/4); el frecuentismo "
-                  "simplemente extiende la probabilidad a donde contar no llega."),
-        autores=("La definición frecuentista: John Venn (1866), Richard von Mises "
-                 "(1919); Monte Carlo: Stanislaw Ulam y John von Neumann (Los "
-                 "Álamos, 1940s), bautizado por el casino — menciones. Conocimiento "
-                 "estadístico general."),
+                   ("se = √(p(1−p)/n)", "error estándar de la frecuencia: cae con √n")],
+        derivacion=["P(A) = \\lim_{n\\to\\infty} \\frac{n(A)}{n} \\;\\Rightarrow\\; \\hat p = \\frac{n(A)}{n} \\;\\text{ con } n \\text{ ensayos}",
+                    "\\text{puntos uniformes en } [-1,1]^2: \\quad p = \\frac{\\text{área del círculo}}{\\text{área del cuadrado}} = \\frac{\\pi}{4}",
+                    "w = 4\\cdot 1\\{x^2+y^2 \\leq 1\\} \\;\\Rightarrow\\; \\hat I = \\frac{1}{n}\\sum w(X_i) = 4\\,\\hat p \\to \\pi",
+                    "\\mathrm{se}(\\hat I) = 4\\,\\mathrm{se}(\\hat p) = 4\\sqrt{\\frac{p(1-p)}{n}} \\approx \\frac{1.64}{\\sqrt{n}}"],
+        contexto=("La definición clásica (e37) se rompe en cuanto los resultados no son equiprobables (un dado cargado,"
+                  " la probabilidad de que un paciente sane) o no se pueden enumerar. La definición FRECUENTISTA cubre "
+                  "esos casos con la idea que vimos estabilizarse en e34: la probabilidad de un evento es el valor al "
+                  "que tiende su frecuencia relativa cuando el experimento se repite indefinidamente, P(A) = lím "
+                  "n(A)/n. En la práctica no se puede repetir infinitas veces, así que se ESTIMA con muchas: la "
+                  "frecuencia observada en n ensayos es un estimador de la probabilidad verdadera. Su versión "
+                  "computacional es la SIMULACIÓN DE MONTE CARLO: para estimar una probabilidad, un área o una integral"
+                  " se simula el experimento muchas veces y se cuenta. El modelo lo muestra estimando π: se tiran "
+                  "dardos al azar en el cuadrado [−1, 1]², de área 4, y como la probabilidad de caer dentro del círculo"
+                  " unidad es π/4, la fracción de dardos dentro, multiplicada por 4, estima π. Pero el modelo enseña "
+                  "también la LIMITACIÓN de Monte Carlo: la convergencia es LENTA. El error estándar es 1,64/√n: para "
+                  "reducirlo a la mitad hay que CUADRUPLICAR el número de simulaciones, y para un dígito decimal más, "
+                  "multiplicarlo por 100. Con 20000 dardos es 0,012; para llevarlo a 0,0005 harían falta casi 11 "
+                  "millones. Esta tasa es la misma que gobierna el error estándar (e89) y el teorema central del límite"
+                  " (e67). Cuando la clásica y la frecuentista aplican, coinciden (la fracción de dardos confirma π/4);"
+                  " la frecuentista extiende la probabilidad a donde contar no llega."),
+        autores="La definición empírica como límite de m/n: Richard von Mises, según Larsen y Marx.",
         supuestos=[
             "El experimento es repetible en condiciones iguales y los ensayos son independientes (e41): la frecuencia converge a la probabilidad (ley de los grandes números, e64).",
             "La estimación tiene error ~1/√n: es INSESGADA pero de convergencia LENTA; la precisión exige muchísimos ensayos (cada dígito, ~100× más).",
             "Monte Carlo requiere un buen generador de números aleatorios y saber traducir el problema a un experimento simulable (contar éxitos sobre ensayos).",
         ],
         ecuaciones=[
-            Ecuacion("P(A) = \\lim_{n\\to\\infty} \\frac{\\#\\,\\text{éxitos}}{n}", "definición frecuentista",
-                     "la probabilidad es el límite de la frecuencia relativa: se estima repitiendo el "
-                     "experimento, sin necesidad de equiprobabilidad ni de contar."),
-            Ecuacion("\\hat P = \\frac{\\#\\,\\text{éxitos}}{n}, \\quad \\text{error} \\sim \\frac{1}{\\sqrt{n}}", "estimación por simulación",
-                     "la frecuencia observada estima P; el error decrece como 1/√n — lento: cada dígito extra "
-                     "de precisión cuesta ~100 veces más ensayos."),
-            Ecuacion("\\hat\\pi = 4 \\times \\frac{\\#\\,\\text{dardos en el círculo}}{n}", "Monte Carlo de π",
-                     "como P(dardo en el círculo)=π/4, la fracción por 4 estima π: simular resuelve lo que "
-                     "contar no puede — el motor de la estadística computacional."),
-        ],
-        intuicion=("La probabilidad frecuentista es la que le da los pies en la "
-                   "tierra a la probabilidad: cuando no puedes razonar la respuesta, "
-                   "la MIDES repitiendo. Es la definición del experimentador, del "
-                   "actuario, del que corre simulaciones. Monte Carlo es su "
-                   "superpoder: convierte problemas de matemática pura (¿cuánto vale "
-                   "esta integral imposible? ¿cuál es la probabilidad de que este "
-                   "sistema de mil piezas falle?) en algo tan simple como tirar "
-                   "dardos y contar. Por eso es omnipresente en física, finanzas, "
-                   "ingeniería e inteligencia artificial. Pero su lección más "
-                   "honesta es la del costo: la tasa 1/√n es implacable. Estimar "
-                   "algo a un decimal es barato; a dos, cien veces más caro; a tres, "
-                   "diez mil veces. Esta 'maldición de la raíz de n' es una de las "
-                   "verdades más importantes y menos apreciadas de la estadística, y "
-                   "aparece en todas partes: es la razón por la que las encuestas "
-                   "grandes no son mucho mejores que las medianas (duplicar la "
-                   "muestra solo mejora el margen de error en un factor √2), por la "
-                   "que el error estándar de la media es σ/√n (e89), y por la que la "
-                   "estadística siempre tiene que elegir entre precisión y costo. "
-                   "Entender que la información crece con la raíz del esfuerzo, no "
-                   "linealmente, es entender por qué la certeza absoluta es "
-                   "inalcanzable y por qué hay que aprender a decidir bajo "
-                   "incertidumbre —de lo que trata el resto de la estadística—."),
+            Ecuacion("P(A) = \\lim_{n \\to \\infty} \\frac{n(A)}{n}", "definición frecuentista",
+                     "se estima repitiendo el experimento",
+                     Fuente(383, "28", 34, "no es humanamente posible llevar a cabo una infinidad de veces el experimento aleatorio", "definición 1.4"), "Definición 1.4", relacion="literal"),
+            Ecuacion("\\hat I = \\frac{1}{N}\\sum_{i=1}^{N} w(X_i) \\to I", "integración de Monte Carlo",
+                     "el promedio de los valores simulados estima la integral; con el indicador del círculo, π/4",
+                     Fuente(250, "404", 420, "This is the basic Monte Carlo integration method", "Monte Carlo"), "(24.2)", relacion="literal",
+                     notacion="w = 4·indicador del círculo"),
+            Ecuacion("\\mathrm{se} = \\sqrt{\\frac{p(1-p)}{n}}", "error estándar de la frecuencia",
+                     "cae con la raíz de n; el de π̂ es cuatro veces este",
+                     Fuente(250, "91", 107, "so pn is unbiased. The standard error is se", "error estándar"), "s. n.", relacion="literal")],
+        intuicion=("Cuando no puedes razonar la respuesta, la MIDES repitiendo: es la definición del experimentador y "
+                   "de quien corre simulaciones. Monte Carlo convierte problemas difíciles (¿cuánto vale esta "
+                   "integral?, ¿cuál es la probabilidad de que falle este sistema?) en algo tan simple como tirar "
+                   "dardos y contar. Su costo es la tasa 1/√n: si un decimal cuesta cierto número de ensayos, dos "
+                   "cuestan cien veces más y tres, diez mil. Aparece en todas partes: duplicar la muestra de una "
+                   "encuesta solo divide su margen de error entre √2, y el error estándar de la media es σ/√n (e89). La"
+                   " información crece con la raíz del esfuerzo, no linealmente, y por eso la estadística tiene que "
+                   "elegir entre precisión y costo."),
         equilibrio=("La probabilidad frecuentista es el límite de la frecuencia "
-                    "relativa (garantizado por la LGN, e64). El estimador #éxitos/n "
-                    "es insesgado, con error ~1/√n (convergencia lenta). Monte Carlo "
+                    "relativa (la LGN, e64, la justifica). El estimador #éxitos/n "
+                    "es insesgado, con error estándar √(p(1−p)/n) (convergencia lenta). Monte Carlo "
                     "estima cualquier probabilidad/área/integral simulando. Coincide "
                     "con la clásica cuando ambas aplican. No hay 'equilibrio': es "
                     "estimación por repetición."),
@@ -227,22 +197,31 @@ MODELO = Modelo(
                    "MCMC bayesiano (e170). El contraste frecuentista vs. la "
                    "probabilidad de eventos únicos abre, más adelante, el debate con "
                    "el enfoque bayesiano (e161)."),
+        fuentes=[Fuente(383, "28", 34, "no es humanamente posible llevar a cabo una infinidad de veces el experimento aleatorio",
+                        "definición frecuentista y su límite práctico"),
+                 Fuente(542, "100", 111, "simulating repetitions of an experiment (usually with a computer) are referred to as Monte Carlo",
+                        "Monte Carlo como aproximación m/n")],
+        graficos=[FuenteGrafica("reproduce", Fuente(9802, "485", 502, "Monte Carlo estimate of",
+                                           "los puntos uniformes en el cuadrado y el disco"),
+                                "FIGURE 10.8", ejes="x e y en [−1, 1]",
+                                como="los puntos uniformes en el cuadrado, dentro y fuera del círculo unidad (se dibujan hasta 1500)")],
     ),
     escenarios=[
         Escenario("pocos_dardos", "pocos dardos (n = 500): estimación burda",
                   {"n": 500},
-                  "con 500 dardos, la estimación de π es aproximada y ruidosa "
-                  "(puede dar 3.05 o 3.25): pocas repeticiones, mucho error. La "
-                  "frecuentista necesita MUCHOS ensayos para ser precisa.",
-                  cadena=["500 dardos (pocos)", "la fracción en el círculo es ruidosa",
-                          "estimación de π burda (±0.1)", "el error ~1/√n aún es grande"]),
+                  "con 500 dardos el error estándar sube de 0,023 a 0,073: estimaciones como 3,07 o 3,21 son corrientes, y esta "
+                  "corrida da 3,184. La frecuentista necesita MUCHOS ensayos para ser precisa.",
+                  cadena=["n de 5000 a 500", "la fracción en el círculo es ruidosa",
+                          "error estándar 1,64/√500 = 0,073", "π ≈ 3,184 en esta corrida"],
+                  fuente=Fuente(542, "313", 324, "has only a 67% chance of lying in the range from 0.50 to 0.70", "con pocos ensayos la frecuencia es poco precisa")),
         Escenario("muchos_dardos", "muchos dardos (n = 20000): mejor, pero caro",
                   {"n": 20000},
-                  "con 20000 dardos la estimación se acerca a π, pero fíjate cuánto "
-                  "esfuerzo para pocos decimales: la tasa 1/√n hace que la precisión "
-                  "sea cara. Para un decimal más habría que multiplicar por 100.",
-                  cadena=["20000 dardos (40× más que antes)", "el error baja solo ~√40 ≈ 6×",
-                          "estimación más precisa pero costosa", "la maldición de 1/√n: precisión cara"]),
+                  "con 20000 dardos, cuatro veces los de la base, el error estándar baja a la mitad (de 0,023 a 0,012). Esta "
+                  "corrida da 3,1408, más cerca de lo que el error estándar promete. Para un decimal más habría que "
+                  "multiplicar los dardos por 100.",
+                  cadena=["n de 5000 a 20000 (×4)", "el error estándar baja solo √4 = 2 veces",
+                          "de 0,023 a 0,012", "la tasa 1/√n: la precisión es cara"],
+                  fuente=Fuente(542, "313", 324, "the larger sample size produces a more precise estimator", "más ensayos, más precisión")),
     ],
     verificaciones=[
         Verificacion("estima la probabilidad repitiendo (π por Monte Carlo)", _v_estima_probabilidad),

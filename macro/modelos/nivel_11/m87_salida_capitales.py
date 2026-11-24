@@ -1,22 +1,15 @@
 """simuladores/macro/modelos/nivel_11/m87_salida_capitales.py — salida de capitales de un emergente (nivel 11).
 
-El sudden stop (m75) con el gatillo del apetito global de riesgo. La entrada
-de capital de un emergente se descompone en:
-  CF = pull (fundamentos locales: crecimiento, tasa) + push (apetito global)
-Cuando el push se revierte (risk-off: FED m86, guerra, pánico), el capital
-huye AUNQUE los fundamentos locales no cambien — el "sudden stop" de Calvo
-(m75) por contagio. La defensa: reservas (m50) que permiten un ajuste
-ordenado en vez de un colapso. Combina m75 (sudden stop), m86 (FED), m43
-(reservas) y m84 (la devaluación resultante).
+La entrada neta de capitales de Dancourt y Mendoza (2016, (9)): FK = α18·(n·i − i* − Ee + E). Los términos internos
+(n·i + E) son lo que atrae (`fundamentos`); los externos y de expectativas (−i* − Ee), lo que empuja (`apetito_global`).
+Con la balanza de pagos (7), ΔRIN = BC + FK, la balanza comercial tiene que cubrir lo que no cubran las reservas.
 
-Procedencia: descomposición push/pull de flujos (Calvo-Leiderman-Reinhart
-1993 — mención); sudden stop (m75, Calvo en biblioteca) — conocimiento
-general; calibración didáctica.
+Procedencia: Dancourt y Mendoza (2016), en la biblioteca; calibración ilustrativa.
 """
 
 import numpy as np
 
-from base import Ecuacion, Escenario, Ficha, Modelo, Parametro, Verificacion
+from base import Ecuacion, Escenario, Ficha, Fuente, FuenteGrafica, Modelo, Parametro, Verificacion
 import config
 
 
@@ -61,7 +54,7 @@ def _resultados(p):
 def _ecuaciones_calibradas(p):
     f = _flujo(p)
     return [f"$CF = pull + push = {f['pull']:.0f} + ({f['push']:.0f}) = {f['cf']:.0f}$",
-            f"ajuste $= \\max(0, -CF - reservas) = {f['ajuste_con_reservas']:.0f}$"]
+            f"ajuste $= \\max(0, {-f['cf']:.0f} - {p['reservas']:.0f}) = {f['ajuste_con_reservas']:.0f}$"]
 
 
 _P0 = {"fundamentos": 15.0, "apetito_global": -35.0, "reservas": 20.0}
@@ -71,29 +64,28 @@ def _v_push_domina():
     f = _flujo(_P0)
     return f["cf"] < 0 and _P0["fundamentos"] > 0, \
         (f"con fundamentos SANOS ({_P0['fundamentos']:+.0f}) el capital HUYE igual (CF {f['cf']:+.0f}) "
-         "porque el push global (risk-off) domina: el sudden stop por contagio (m75)")
+         "porque lo externo domina: el freno súbito (m75)")
 
 
 def _v_reservas_amortiguan():
     f = _flujo(_P0)
     return f["ajuste_con_reservas"] < f["ajuste"], \
         (f"las reservas cortan el ajuste ({f['ajuste']:.0f}→{f['ajuste_con_reservas']:.0f}): "
-         "convierten un colapso desordenado en un ajuste manejable (m50, el colchón peruano)")
+         "pagan la salida hasta agotarse (m50)")
 
 
 def _v_risk_on_no_ajuste():
     f = _flujo(dict(_P0, apetito_global=20.0))
     return f["ajuste"] == 0, \
-        ("en risk-on (apetito global positivo), el capital ENTRA y no hay ajuste: "
-         "los emergentes son cuenta bancaria del apetito global — bendición y maldición")
+        (f"con apetito global de +20 el capital entra (CF = {f['cf']:+.0f}) y no hay ajuste")
 
 
 def _v_fundamentos_no_bastan():
     f_bueno = _flujo(dict(_P0, fundamentos=25.0))
     f_malo = _flujo(dict(_P0, fundamentos=5.0))
     return f_bueno["cf"] < 0 and f_malo["cf"] < 0, \
-        ("aun con fundamentos excelentes, un push suficientemente negativo fuerza salida: "
-         "el contagio no discrimina — 'globalización de la ignorancia' (Calvo, m75)")
+        (f"con un push de {_P0['apetito_global']:.0f} el capital sale con fundamentos de +25 (CF {f_bueno['cf']:+.0f}) "
+         f"y de +5 (CF {f_malo['cf']:+.0f})")
 
 
 MODELO = Modelo(
@@ -102,121 +94,159 @@ MODELO = Modelo(
     xlabel="", ylabel="Flujos de capital (u.m.)",
     parametros=[
         Parametro("apetito_global", _P0["apetito_global"], -50, 30, 5, "Apetito global de riesgo (push)",
-                  grupo="global", definicion="risk-on (>0) vs risk-off (<0): lo que el emergente NO controla"),
+                  grupo="global", definicion="−α18·(i* + Ee), en nivel: lo que el emergente no controla; negativo, el capital sale",
+                  unidad="u.m."),
         Parametro("fundamentos", _P0["fundamentos"], -10, 30, 5, "Fundamentos locales (pull)",
-                  grupo="local", definicion="crecimiento, tasa, estabilidad: lo que SÍ controla"),
+                  grupo="local", definicion="α18·(n·i + E), en nivel: la tasa local y el tipo de cambio", unidad="u.m."),
         Parametro("reservas", _P0["reservas"], 0, 60, 5, "Reservas disponibles (m50)",
-                  grupo="defensa", definicion="el colchón que amortigua el ajuste"),
+                  grupo="defensa", definicion="el colchón que amortigua el ajuste", unidad="u.m."),
     ],
     curvas=_curvas,
     resultados=_resultados,
     ecuaciones_calibradas=_ecuaciones_calibradas,
     ficha=Ficha(
-        pregunta="¿Por qué el capital huye de un emergente con buenos fundamentos — y qué lo protege?",
-        variables=[("pull", "fundamentos locales — lo que el país controla"),
-                   ("push", "apetito global de riesgo — lo que NO controla"),
-                   ("reservas", "el colchón que convierte colapso en ajuste ordenado")],
-        derivacion=["CF = pull\\;(fundamentos) + push\\;(apetito\\;global)",
-                    "risk\\text{-}off: \\;push < 0 \\Rightarrow CF < 0\\;aun\\;con\\;pull > 0",
-                    "ajuste = \\max(0, -CF - reservas) \\;\\;(m50\\;amortigua)"],
-        contexto=("Los flujos de capital hacia los emergentes se descomponen en dos "
-                  "fuerzas (Calvo-Leiderman-Reinhart 1993, mención): el 'pull' de "
-                  "los fundamentos locales (¿crece?, ¿paga buena tasa?, ¿es "
-                  "estable?) y el 'push' del apetito global de riesgo (¿los "
-                  "inversores del mundo quieren riesgo o seguridad?). La lección "
-                  "amarga es que el PUSH suele dominar: cuando el mundo entra en "
-                  "'risk-off' — por un alza de la FED (m86), una guerra, un pánico "
-                  "— el capital huye de TODOS los emergentes a la vez, sin "
-                  "distinguir el bueno del malo. Es el sudden stop de Calvo (m75) "
-                  "disparado por contagio, lo que él llamó la 'globalización de la "
-                  "ignorancia': los inversores tratan a los emergentes como una "
-                  "clase de activo, no como países. La única defensa real es "
-                  "acumular reservas (m50) en las buenas, que permiten un ajuste "
-                  "ordenado — vender reservas para suavizar la salida — en vez de "
-                  "un colapso cambiario (m84) o un default (m76). Por eso el Perú, "
-                  "escaldado por los 80, acumuló reservas masivas: no puede "
-                  "controlar el push, pero puede sobrevivirlo (m110-m111)."),
-        autores=("Descomposición push/pull: Calvo, Leiderman y Reinhart (1993 — "
-                 "mención); sudden stop y 'globalización de la ignorancia': Calvo "
-                 "(m75, en biblioteca) — conocimiento general."),
+        pregunta="¿Por qué el capital huye de un emergente con buenos fundamentos, y qué lo protege?",
+        variables=[
+            ("pull = α18·(n·i + E)", "lo interno: lo que el país controla (fundamentos)"),
+            ("push = −α18·(i* + Ee)", "lo externo y lo esperado: lo que no controla (apetito global)"),
+            ("reservas", "el colchón: pagan la salida hasta agotarse"),
+        ],
+        derivacion=[
+            "FK = \\alpha_{18}(n\\,i - i^* - E^e + E) \\quad (9)",
+            "CF = pull + push, \\quad pull = \\alpha_{18}(n\\,i + E), \\quad push = -\\alpha_{18}(i^* + E^e)",
+            "\\Delta RIN = BC + CF \\geq -reservas \\Rightarrow BC \\geq -CF - reservas \\quad (7)",
+            "ajuste = \\max(0,\\,-CF - reservas)",
+        ],
+        contexto=("La entrada neta de capitales de Dancourt y Mendoza (2016) depende de dos grupos de "
+         "términos: los internos, la tasa local y el tipo de cambio, y los externos y de "
+         "expectativas, la tasa de fuera y el tipo de cambio esperado. Los primeros atraen (el "
+         "«pull»); los segundos empujan (el «push»). En la obra, la sensibilidad a la tasa externa"
+         " es mucho mayor que a la local: por eso el capital puede salir aunque dentro nada haya "
+         "cambiado. Krugman, Obstfeld y Melitz llaman «sudden stop» a esa interrupción repentina "
+         "de los préstamos exteriores. Para el Perú, Dancourt (2016) la trata como un choque de "
+         "demanda negativo y también de oferta, por el alza del tipo de cambio, y señala que en 6 "
+         "de las 7 grandes recesiones de los últimos 60 años el banco central se quedó sin "
+         "reservas; la excepción fue 2008-2009, porque había acumulado dólares en las vacas "
+         "gordas. El modelo pone esa cuenta: lo que no cubran las reservas lo tiene que ganar la "
+         "balanza comercial."),
+        autores=("Dancourt y Mendoza (2016), la balanza de pagos y la entrada de capitales; Dancourt "
+         "(2016), la experiencia peruana; Krugman, Obstfeld y Melitz, el «sudden stop»."),
         supuestos=[
-            "CF lineal en pull + push: la realidad tiene no linealidades (los umbrales de pánico son abruptos, m74).",
-            "Reservas amortiguan uno a uno hasta agotarse: en la práctica su uso señala debilidad y puede acelerar la fuga (m74).",
-            "Sin balances en dólares: si la deuda es en dólares, la salida + devaluación quiebra deudores (m84) — el círculo mortal.",
+            "CF lineal, como (9): no hay umbrales de pánico (m74).",
+            "Las reservas cubren uno a uno hasta agotarse: usarlas no acelera la salida.",
+            "Sin balances en dólares: lo que la devaluación hace a los deudores es m84.",
         ],
         ecuaciones=[
-            Ecuacion("CF = pull + push", "las dos fuerzas del flujo",
-                     "el apetito global (push) puede voltear el flujo aunque los fundamentos "
-                     "(pull) sean sólidos: el emergente es tomador del ciclo global (verificado)."),
-            Ecuacion("ajuste = \\max(0, -CF - reservas)", "el colchón que salva",
-                     "las reservas absorben la salida hasta agotarse: convierten un colapso en un "
-                     "ajuste manejable — la diferencia entre crisis y molestia (verificado)."),
+            Ecuacion("FK = \\alpha_{18}\\,(n\\,i - i^* - E^e + E)",
+                     "la entrada neta de capitales",
+                     "entra capital si la tasa de casa, ajustada por la depreciación esperada, gana a la "
+                     "de fuera.",
+                     fuente=Fuente(1159, "10", 15, "Respecto a la balanza de capitales, enfocamos nuestra atención en la entrada neta de",
+                                   "FK = α18(ni − i* − Ee + E)"), numero="(9)",
+                     relacion="literal"),
+            Ecuacion("CF = pull + push",
+                     "las dos fuerzas",
+                     "lo que el país ofrece y lo que el mundo quita: con un push muy negativo el capital "
+                     "sale aunque los fundamentos sean buenos.",
+                     fuente=Fuente(1159, "10", 15, "Respecto a la balanza de capitales, enfocamos nuestra atención en la entrada neta de",
+                                   "FK = α18(ni − i* − Ee + E)"), numero="(9)",
+                     relacion="algebra",
+                     pasos="se agrupa (9): pull = α18·(n·i + E), lo interno; push = −α18·(i* + Ee), lo externo y "
+                           "lo esperado",
+                     notacion="FK → CF"),
+            Ecuacion("ajuste = \\max(0,\\, -CF - reservas)",
+                     "el colchón",
+                     "las reservas pagan la salida hasta agotarse; el resto lo tiene que ganar la balanza "
+                     "comercial.",
+                     fuente=Fuente(1159, "9", 14, "saldo de la balanza de pagos es igual al cambio en las reservas de divisas",
+                                   "ΔRIN = BC + FK"), numero="(7)",
+                     relacion="algebra",
+                     pasos="en (7), con ΔRIN ≥ −reservas, BC ≥ −CF − reservas; si el lado derecho es negativo no "
+                           "hace falta ajuste",
+                     notacion="FK → CF"),
         ],
-        intuicion=("La salida de capitales enseña la lección más humillante para un "
-                   "emergente: hacer bien las cosas no basta. Un país puede tener "
-                   "crecimiento sólido, inflación anclada y cuentas ordenadas, y "
-                   "aun así sufrir una fuga masiva porque un inversor en Nueva York "
-                   "decidió reducir riesgo. Esta es la asimetría fundamental del "
-                   "sistema financiero global: los emergentes reciben capital "
-                   "cuando el mundo está eufórico (y a menudo demasiado, inflando "
-                   "burbujas locales) y lo pierden cuando el mundo se asusta (y a "
-                   "menudo demasiado, forzando ajustes brutales). Como no pueden "
-                   "controlar el push, la estrategia racional es la resiliencia: "
-                   "reservas altas (m50), baja dolarización (m84), deuda en moneda "
-                   "local (m76), ancla creíble (m85). Todo lo que permite decir 'que "
-                   "huya el capital, tenemos con qué aguantar' — la doctrina "
-                   "peruana post-crisis (m110)."),
-        equilibrio=("El flujo es la suma pull+push; el ajuste forzado (si CF<0) lo "
-                    "amortiguan las reservas hasta agotarse (verificado). Con "
-                    "reservas suficientes, la salida es ordenada; sin ellas, es "
-                    "colapso (m74/m84)."),
+        intuicion=("La salida de capitales enseña que hacer bien las cosas no basta: en la base los "
+         "fundamentos suman +15 y el capital sale igual, porque lo externo suma −35. Lo que el "
+         "país decide es con cuánto colchón lo espera. Con 20 de reservas la salida de 20 no "
+         "obliga a ningún ajuste; si el pánico llega a −50, faltan 15 y la balanza comercial tiene"
+         " que ganarlos. Las reservas no cambian el flujo: cambian quién lo paga."),
+        equilibrio=("El flujo es la suma de pull y push. Si es negativo, las reservas lo pagan hasta agotarse"
+         " y el resto es el ajuste de la balanza comercial (comprobado)."),
         limitaciones=[
-            "El uso de reservas puede señalar debilidad y acelerar la fuga (segunda generación, m74) — el colchón tiene un límite psicológico, no solo contable.",
-            "Push exógeno: en realidad hay retroalimentación (la fuga de un emergente contagia a otros — m80 aplicado a países).",
-            "Sin distinción por tipo de flujo: la IED estable no huye como la cartera (m75) — la COMPOSICIÓN del CF importa para la fragilidad.",
+            ("Usar reservas puede señalar debilidad y acelerar la salida (segunda generación, m74): "
+             "aquí no ocurre."),
+            "Push exógeno: no hay contagio entre países (m80).",
+            "Sin distinción por tipo de flujo: la inversión directa y la de cartera cuentan igual (m75).",
+            "Calibración ilustrativa en unidades monetarias: no son datos.",
         ],
-        evolucion=("Es el sudden stop (m75) con gatillo global (m86), y la razón de "
-                   "ser de las reservas (m50). Conecta con m84 (la devaluación que "
-                   "la salida fuerza) y m85 (la inflación importada resultante). La "
-                   "versión peruana — FED y flujos hacia el Perú — es m111."),
+        evolucion=("Es el sudden stop (m75) con gatillo externo (m86), y la razón de las reservas (m50). "
+         "Conecta con m84 (la devaluación) y m85 (la inflación importada). La versión peruana, la "
+         "FED y los flujos hacia el Perú, es m111."),
+        fuentes=[Fuente(1145, "11", 16, "una salida de capitales constituyen un choque de demanda negativo y también un choque de",
+                        "qué produce la salida de capitales en el Perú"),
+                 Fuente(200, "521", 553, "como una interrupción repentina («sudden stop») de los préstamos exteriores",
+                        "el freno súbito")],
+        graficos=[FuenteGrafica("deriva", Fuente(1159, "9", 14, "saldo de la balanza de pagos es igual al cambio en las reservas de divisas",
+                                       "ΔRIN = BC + FK"),
+                                "(7)",
+                                ejes="concepto en abscisas; flujo en ordenadas",
+                                como="Barras de los componentes del flujo (9), de su suma y del ajuste con y sin "
+                                     "reservas (7).",
+                                busqueda=[1159, 1145, 200, 182])],
+        referencias=[],
     ),
     escenarios=[
-        Escenario("risk_off", "pánico global con fundamentos sanos",
-                  {"apetito_global": -35.0, "fundamentos": 15.0},
-                  "el capital huye pese a los buenos fundamentos: el contagio no "
-                  "discrimina — hacer bien las cosas no inmuniza (Calvo).",
-                  cadena=["risk-off global (FED, guerra, pánico)", "push muy negativo",
-                          "domina sobre los fundamentos sanos", "CF se vuelve negativo",
-                          "sudden stop por contagio (m75)"]),
-        Escenario("con_reservas", "el mismo shock con reservas altas (Perú)",
-                  {"apetito_global": -35.0, "reservas": 40.0},
-                  "las reservas cortan el ajuste a la mitad: el colchón convierte "
-                  "una crisis en un ajuste manejable — para esto se acumularon "
-                  "(m50, m110).",
-                  cadena=["misma fuga de capital", "reservas amortiguan (m50)",
-                          "ajuste ordenado en vez de colapso", "sin devaluación caótica",
-                          "la resiliencia comprada en las buenas"]),
+        Escenario("risk_off", "pánico global más hondo (−50) con fundamentos sanos",
+                  {"apetito_global": -50.0, "fundamentos": 15.0},
+                  ("el flujo pasa de −20 a −35 con los mismos fundamentos (+15): las reservas de 20 ya no "
+                   "bastan y quedan 15 de ajuste."),
+                  cadena=["apetito global de −35 a −50",
+                          "fundamentos iguales (+15)",
+                          "CF = −35",
+                          "reservas de 20: se agotan",
+                          "ajuste de 15 en la balanza comercial"],
+                  fuente=Fuente(1159, "10", 15, "externa es mucho mayor que a la tasa de interés local",
+                                "lo externo pesa más que lo interno")),
+        Escenario("con_reservas", "el mismo pánico (−50) con reservas de 30",
+                  {"apetito_global": -50.0, "reservas": 30.0},
+                  ("las reservas cortan el ajuste de 35 a 5: la política que amortigua el choque requiere "
+                   "grandes reservas de divisas en el banco central (m50)."),
+                  cadena=["misma salida: CF = −35",
+                          "reservas de 30 (m50)",
+                          "pagan 30 de los 35",
+                          "ajuste de 5",
+                          "menos que los 15 con reservas de 20"],
+                  fuente=Fuente(1145, "12", 17, "La aplicación de estas políticas keynesianas requiere grandes reservas de divisas en el",
+                                "las reservas permiten amortiguar")),
         Escenario("risk_on", "euforia global: apetito +20",
                   {"apetito_global": 20.0},
-                  "el capital ENTRA en masa: la otra cara de la moneda — los "
-                  "emergentes reciben demasiado en los booms, sembrando la próxima "
-                  "burbuja (m72).",
-                  cadena=["risk-on global (búsqueda de rendimiento)", "push positivo fuerte",
-                          "capital entra en masa", "apreciación y crédito fácil",
-                          "posible burbuja local (la semilla del próximo ciclo)"]),
-        Escenario("sin_colchon", "fuga severa sin reservas (emergente frágil)",
+                  ("el capital entra (CF = +35) y no hay ajuste: es la otra cara del mismo término externo, "
+                   "que nadie decide dentro."),
+                  cadena=["apetito global +20",
+                          "push positivo",
+                          "CF = +35: entra capital",
+                          "ajuste cero",
+                          "las reservas no se usan"],
+                  fuente=Fuente(1145, "5", 10, "El otro choque externo que ha causado este enfriamiento",
+                                "el crédito en dólares y los factores externos")),
+        Escenario("sin_colchon", "salida fuerte (−45) con reservas de 5",
                   {"apetito_global": -45.0, "reservas": 5.0},
-                  "el ajuste cae casi entero sobre la economía: sin reservas, la "
-                  "salida se vuelve colapso cambiario (m84) o default (m76) — el "
-                  "destino de los 80.",
-                  cadena=["fuga severa", "reservas insuficientes", "el ajuste no se amortigua",
-                          "colapso cambiario o default", "la crisis que las reservas evitan"]),
+                  ("de los 30 que salen, las reservas pagan 5 y quedan 25 de ajuste: es lo que pasó, según "
+                   "Dancourt (2016), en 6 de las 7 grandes recesiones, cuando el banco central se quedó sin "
+                   "divisas."),
+                  cadena=["apetito global −45",
+                          "CF = −30",
+                          "reservas de 5: se agotan",
+                          "ajuste de 25",
+                          "la balanza comercial tiene que ganarlo (m84)"],
+                  fuente=Fuente(1145, "11", 16, "quedó sin reservas de divisas",
+                                "sin reservas en 6 de 7 recesiones")),
     ],
     verificaciones=[
         Verificacion("el push domina: huye con fundamentos sanos", _v_push_domina),
         Verificacion("las reservas amortiguan el ajuste (m50)", _v_reservas_amortiguan),
         Verificacion("risk-on: el capital entra (no hay ajuste)", _v_risk_on_no_ajuste),
-        Verificacion("los fundamentos no bastan contra el contagio", _v_fundamentos_no_bastan),
+        Verificacion("los fundamentos no bastan contra el choque externo", _v_fundamentos_no_bastan),
     ],
-    notas="Hacer bien las cosas no basta: el push global domina. La defensa es resiliencia comprada en las buenas.",
+    notas="Hacer bien las cosas no basta: lo externo puede dominar. Las reservas deciden quién paga la salida.",
 )

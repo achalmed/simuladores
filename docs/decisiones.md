@@ -41,7 +41,77 @@ de la ventana.
      `raN` al pegar los ítems en su banco (`main.py pedagogia REF --formato banco`). El simulador no escribe en
      docencia.
 
+- **2026-11-23 · La campaña de los simuladores: sustento comprobado, auditoría de todo el rango y una matriz sin
+  duplicados.** Encargo del autor: listas de 975 temas (macro 115, micro 138, estadística 239, econometría 263,
+  matemática 220), como propuesta a evaluar.
+  1. **Un modelo con escenarios, no un simulador por tema.** La matriz (`docs/matriz.md`, generada desde
+     `docs/temas.yml` y los `temario.yml`; los 975 temas con el título y la numeración del autor) da a cada tema un solo destino: un modelo, un escenario o variante de otro, o el
+     motivo por el que no se simula. `main.py matriz --verificar` falla si un tema queda sin destino o con dos. La
+     regresión y la inferencia causal viven en econometría y no se repiten en estadística; la probabilidad, en
+     estadística y no en matemática; la dinámica de crecimiento, en macro.
+  2. **Ningún modelo nuevo entra sin citas comprobadas.** `config.EXIGIR_FUENTES = True` en micro, econometría y mate
+     (por `estilo.py`): `verificar` falla si un modelo no trae citas que `fuentes.py` encuentre en su hoja.
+     `main.py pasaje` busca la hoja en la biblioteca, en solo lectura.
+  3. **Verificar la base no basta.** `auditoria.py` (`main.py auditar`) mueve cada parámetro a sus extremos y prueba 40
+     combinaciones: halló fallos que las 572 verificaciones de macro no veían (m32, m71, m72, m96), nueve parámetros que
+     no movían nada (m54, m73, m78, m101–m104, m109, m113), 33 fórmulas que no se dibujaban y 128 solapes de etiquetas.
+  4. **Las etiquetas se colocan por medida, no por estimación.** `graficos.py` mide la caja real del texto y las curvas
+     densificadas; si la leyenda o la anotación no caben, amplía el eje. `auditar --figuras` mide el resultado dibujado.
+  5. **Una sola traducción de fórmulas** (`mathtexto.py`) para las láminas, la app y el studio; antes había dos que
+     no coincidían.
+  6. **`disciplina.py` y `estilo.py`** evitan copiar el CLI y la paleta en cada disciplina nueva. Sus ids: `u` micro,
+     `r` econometría, `x` matemática.
+  7. **Candidatos a fusión en macro** (no hechos: es un cambio estructural y los ids son contrato): los episodios que
+     repiten un aparato con otra calibración (m93 de m24, m95 de m12, m96 de m76, m82 y m92 de m19) y los casos de otro
+     modelo (m27 de m26, m63 de m64). Van señalados en `macro/temario.yml`.
+
+- **2026-11-24 · Los gráficos no se inventan: cada uno reproduce una figura publicada o sale de una ecuación citada.**
+  Corrección del autor: citar la ecuación no basta, el gráfico también debe estar en la bibliografía.
+  1. `base.FuenteGrafica` (en `Ficha.graficos`): «reproduce» (mismas curvas y mismos ejes que la figura, con su rótulo
+     impreso, hoja y pasaje) o «deriva» (ninguna obra consultada la trae; cada curva sale de una ecuación numerada y se
+     dice dónde se buscó). `fuentes.comprobar_grafico` lo comprueba y `auditar` da error sin él en las cinco disciplinas.
+  2. La hoja se mira antes de programar, y las curvas se comprueban contra su ecuación en una verificación.
+  3. Lo primero que falló la regla fueron dos gráficos de este mismo lote: u19 dibujaba beneficio contra cantidad y u20,
+     valor presente contra descuento, formas que no están en la obra. Se rehicieron como las figuras 13.6 y 8.8 de Church y Ware.
+  4. **Sin excepción y para todo** (el autor, el mismo día): cada `Ecuacion` lleva su hoja y su número impreso, y cada
+     `Escenario`, la hoja que respalda el experimento (`fuentes.origen`); es ERROR en las cinco disciplinas. Un experimento
+     que ninguna obra analiza se quita: salieron «más demanda» de u17 y «mercado grande» de u19, y u18 pasó del modelo
+     de γ, que no estaba desarrollado en ninguna obra leída, al de λ de Coloma (2002, pp. 48-50).
+  5. **Respaldar la idea no es traer la ecuación**: al revisar macro, 164 de 262 ecuaciones no tenían número impreso y varias eran
+     formas reducidas del laboratorio (`fuga = κ·mov·(i* − i)`) con un pasaje que solo afirma el signo. `Ecuacion.relacion`
+     lo hace explícito («literal», «algebra» con sus pasos, «propia») y «propia» es error. Ocho gráficos de macro bajaron de «reproduce» a «deriva».
+  6. **Cotejar es mirar**: `main.py cotejo` pone la hoja del libro junto a lo que dibuja el modelo (en las salidas de cada disciplina, fuera
+     de git por derechos de autor). Cotejando apareció una errata de la obra: Coloma (p. 50) imprime (a + c) en la elasticidad cruzada
+     de Bertrand y la derivada numérica da (a − c); se usa la correcta y se dice en la ficha.
+  7. Un «deriva» no es una segunda categoría cómoda: la matriz lo lista para revisarlo con el autor.
+
 ## La ventana
+
+- **2026-11-23 · El recorrido guiado entra en la ventana y pide predecir antes de ver.** La propuesta del autor traía
+  una secuencia de 20 apartados y una plantilla fija; se evaluó con la bibliografía y se cambió así:
+  1. **El orden es pregunta → supuestos → ecuaciones → derivación → curvas una a una → equilibrio → experimentos →
+     límites.** Cada experimento tiene tres tiempos: predecir (↑, =, ↓), observar y explicar. Predecir es constructivo
+     y mover un control es apenas activo (Chi y Wylie, 2014, pp. 222 y 224); la guía del GAISE pide predicciones antes
+     de analizar (2016, p. 19). Por eso **el escenario no se ve hasta predecir** y una de las magnitudes, si la hay, es
+     de las que no cambian.
+  2. **No son 20 pantallas obligatorias.** El GAISE advierte contra las actividades que llevan al alumno paso a paso por
+     una lista de procedimientos (2016, p. 19): el selector del pie salta a cualquier paso, y los apartados que ya tienen
+     vista propia (sensibilidad, comparación, diagnóstico) no se repiten. Los 20 apartados existen, repartidos entre
+     Recorrido, Simulación, Comparación, Sensibilidad, Ficha y Verificaciones.
+  3. **Los ejes no cambian dentro de un experimento** (base y escenario con los mismos límites): lo que se mueve en
+     pantalla es lo que el modelo mueve.
+  4. **Un solo punto de entrada**: `python3 main.py` abre el studio; «Recorrido» es la primera vista. La app de
+     matplotlib (`main.py app` de cada disciplina) queda como herramienta técnica.
+  5. **Parámetros → ecuaciones → curvas en la vista libre**: Simulación muestra las ecuaciones del modelo con los valores
+     vigentes, dibujadas, y Comparación, todos los escenarios en una tabla. La propuesta de esconder los parámetros tras
+     un «modo avanzado» se resuelve con las dos vistas: el recorrido plantea el experimento con solo lo que cambia;
+     Simulación los muestra todos, por grupos.
+  6. **Los rótulos de los puntos** van numerados (①②…) y su nombre en la línea de la leyenda cuando no caben:
+     `GraficoXY` los dibuja siempre en el mismo sitio. La colocación automática dentro del componente es de
+     `gui-comun` (pendiente, su repo).
+  7. **Lo que queda por fundar**: el efecto de la simulación guiada (Rutten et al., 2012; D'Angelo et al., 2014; delMas
+     et al., 1999) y los principios de diseño multimedia (Mayer, 2008) se vieron solo en fichas o resúmenes; las obras
+     no tienen archivo en la biblioteca (`docs/pedagogia.md` §5). La decisión se apoya en lo leído.
 
 - **2026-11-18 · Simuladores Studio toma su forma propia, el laboratorio, con los colores del tema y los avisos en
   Plasma.** El autor aprobó para los diez programas de la familia una forma propia cada uno, sin colores propios («el

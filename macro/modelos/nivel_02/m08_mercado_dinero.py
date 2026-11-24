@@ -8,13 +8,13 @@ Gráfico en el plano (saldos reales, r): demanda decreciente en r, oferta
 vertical. Es el modelo gemelo de m06: allí r era exógena y salía Y*; aquí Y
 es exógeno y sale r*.
 
-Procedencia: teoría de la preferencia por la liquidez (Keynes 1936) en su
-versión lineal de manual — conocimiento general, no verificado contra edición.
+Procedencia: la preferencia por la liquidez en la versión lineal de Dornbusch, Fischer y Startz
+(Calibre 746) y Mankiw (1052); las citas comprobadas están en la ficha.
 """
 
 import numpy as np
 
-from base import Ecuacion, Escenario, Ficha, Modelo, Parametro, Verificacion
+from base import Ecuacion, Escenario, Ficha, Fuente, FuenteGrafica, Modelo, Parametro, Verificacion
 import config
 
 
@@ -24,7 +24,7 @@ def _r_eq(p):
 
 def _curvas(p):
     r = np.linspace(0, 12, 200)
-    L = p["k"] * p["Y"] - p["h"] * r          # saldos demandados a cada tasa
+    L = np.maximum(0.0, p["k"] * p["Y"] - p["h"] * r)          # saldos demandados a cada tasa
     r_star = _r_eq(p)
     r_oferta = np.linspace(0, 12, 2)
     return {"lineas": {"demanda $L(Y,r) = kY - hr$": (L, r, config.AZUL2),
@@ -41,6 +41,12 @@ def _resultados(p):
             "L en r* (= M/P)": p["k"] * p["Y"] - p["h"] * r_star,
             "dr*/d(M/P) = −1/h": -1 / p["h"],
             "dr*/dY = k/h": p["k"] / p["h"]}
+
+
+def _ecuaciones_calibradas(p):
+    return [f"$L = {p['k']:.2f} \\times {p['Y']:.0f} - {p['h']:.0f}\\,r = {p['k'] * p['Y']:,.1f} - {p['h']:.0f}\\,r$",
+            f"$M/P = {p['MP']:.0f}$",
+            f"$r^* = ({p['k'] * p['Y']:,.1f} - {p['MP']:.0f})/{p['h']:.0f} = {_r_eq(p):.2f}$"]
 
 
 _P0 = {"Y": 700.0, "k": 0.5, "h": 10.0, "MP": 300.0}
@@ -68,13 +74,19 @@ MODELO = Modelo(
     nombre="Mercado monetario (preferencia por la liquidez)",
     xlabel="Saldos reales ($M/P$, $L$)", ylabel="Tasa de interés ($r$)",
     parametros=[
-        Parametro("MP", _P0["MP"], 100, 600, 10, "Oferta real de dinero M/P"),
-        Parametro("Y", _P0["Y"], 300, 1100, 25, "Ingreso Y (exógeno aquí)"),
-        Parametro("k", _P0["k"], 0.1, 1.0, 0.05, "Sensibilidad de L a Y (k)"),
-        Parametro("h", _P0["h"], 2, 30, 1, "Sensibilidad de L a r (h)"),
+        Parametro("MP", _P0["MP"], 100, 600, 10, "Oferta real de dinero M/P",
+                  grupo="mercado de dinero", unidad="u.m.",
+                  definicion="saldos reales que ofrece el banco central; desplaza la LM"),
+        Parametro("Y", _P0["Y"], 300, 1100, 25, "Ingreso Y (exógeno aquí)", grupo="actividad", unidad="u.m.",
+                  definicion="ingreso dado; aquí no se determina"),
+        Parametro("k", _P0["k"], 0.1, 1.0, 0.05, "Sensibilidad de L a Y (k)", grupo="mercado de dinero",
+                  definicion="dinero que se demanda por cada unidad de ingreso, para transacciones"),
+        Parametro("h", _P0["h"], 2, 30, 1, "Sensibilidad de L a r (h)",
+                  grupo="mercado de dinero", unidad="u.m. por pp",
+                  definicion="dinero que se deja de demandar por cada punto más de tasa de interés"),
     ],
     curvas=_curvas,
-    resultados=_resultados,
+    resultados=_resultados, ecuaciones_calibradas=_ecuaciones_calibradas,
     ficha=Ficha(
         pregunta="¿Qué determina la tasa de interés cuando el banco central fija la cantidad de dinero?",
         contexto=("¿Por qué alguien guardaría dinero, que no rinde, en vez de bonos, que "
@@ -83,9 +95,9 @@ MODELO = Modelo(
                   "si el premio r compensa (cae con r). Con ello la tasa de interés dejó "
                   "de ser el precio que equilibra ahorro e inversión (visión clásica de "
                   "fondos prestables) y pasó a ser el precio de la LIQUIDEZ."),
-        autores=("Keynes (1936): motivos transacción, precaución y especulación; "
-                 "formalización lineal de manual (síntesis); refinamientos posteriores: "
-                 "Baumol-Tobin (demanda transaccional por inventarios, años 50)."),
+        autores=("Keynes, Teoría General (1936), por Mankiw (Calibre 1052, p. 450); forma lineal "
+                 "de Dornbusch, Fischer y Startz (746); refinamiento posterior: la demanda "
+                 "para transacciones de Baumol y Tobin (746, p. 391)."),
         supuestos=[
             "Dos activos: dinero (líquido, rinde 0) y bonos (rinden r) — equilibrar el dinero equilibra los bonos (ley de Walras).",
             "Y exógeno: el mercado de bienes está 'congelado' mientras se analiza el del dinero.",
@@ -94,13 +106,25 @@ MODELO = Modelo(
         ],
         ecuaciones=[
             Ecuacion("L(Y,r) = k\\,Y - h\\,r", "demanda de saldos reales",
-                     "kY: dinero para transar, proporcional a la actividad; −hr: costo de "
-                     "oportunidad — con r alta se economiza liquidez y se prefieren bonos."),
+                     "kY: dinero para transar, proporcional a la actividad; −hr: costo de oportunidad — con r alta "
+                     "se economiza liquidez y se prefieren bonos.",
+                     fuente=Fuente(746, "234", 262, "la demanda de saldos reales aumenta con el nivel del in",
+                                   "L = kY − hi"), numero="(6)",
+                     relacion="literal",
+                     notacion="i → r"),
             Ecuacion("\\frac{M}{P} = k\\,Y - h\\,r", "equilibrio del mercado",
-                     "la oferta real (vertical: no depende de r) debe ser absorbida por la demanda."),
+                     "la oferta real (vertical: no depende de r) debe ser absorbida por la demanda.",
+                     fuente=Fuente(746, "235", 263, "la demanda tiene que ser igual a la oferta",
+                                   "M/P = kY − hi"), numero="(7)",
+                     relacion="literal",
+                     notacion="i → r"),
             Ecuacion("r^* = \\frac{k\\,Y - M/P}{h}", "tasa de equilibrio",
-                     "dado Y: más dinero baja r (sobra liquidez → se compran bonos → sube su precio "
-                     "→ cae su rendimiento); más actividad sube r (falta liquidez)."),
+                     "dado Y: más dinero baja r (sobra liquidez → se compran bonos → sube su precio → cae su "
+                     "rendimiento); más actividad sube r (falta liquidez).",
+                     fuente=Fuente(746, "235", 263, "Si se despeja la tasa de interés",
+                                   "i = (1/h)(kY − M/P)"), numero="(7a)",
+                     relacion="literal",
+                     notacion="i → r"),
         ],
         intuicion=("El ajuste ocurre por el precio de los bonos: si hay exceso de dinero, "
                    "los agentes compran bonos, su precio sube y su rendimiento (r) cae "
@@ -111,33 +135,59 @@ MODELO = Modelo(
                     "r baja); con r < r* falta (se venden bonos, r sube)."),
         limitaciones=[
             "Y no es exógeno en la realidad: la tasa que aquí 'sale' afecta la inversión y por tanto Y — exige resolver ambos mercados a la vez (m10).",
-            "Los bancos centrales modernos no fijan M: fijan la propia r y dejan M endógena (m39, m51).",
-            "Sin inflación esperada: confunde tasa nominal y real (Fisher llega en m34/m38).",
+            "El banco central también puede fijar la propia r y dejar que M se acomode (m39, m51).",
+            "Sin inflación esperada: no distingue la tasa nominal de la real.",
             "La dicotomía dinero/bonos es extrema: sin depósitos remunerados, crédito bancario ni riesgo.",
         ],
         evolucion=("m09 barre este modelo sobre Y para trazar la curva LM (igual que m07 "
-                   "barrió m06 sobre r). Cuando el instrumento pasa de M a la tasa "
-                   "(práctica moderna del BCRP y todo banco central), la LM se vuelve "
-                   "horizontal en la tasa de política: esa es la ruta a IS-MP (m51)."),
+                   "barrió m06 sobre r). Cuando el instrumento pasa de M a la tasa, la regla "
+                   "de política reemplaza a la LM: esa es la ruta a IS-MP (m51)."),
+        variables=[
+            ("r", "tasa de interés — endógena"),
+            ("L", "saldos reales demandados — endógena"),
+            ("M/P", "oferta real de dinero — exógena (banco central)"),
+            ("Y", "ingreso — exógeno en este modelo"),
+        ],
+        derivacion=[
+            "\\frac{M}{P} = L(Y,r) = k\\,Y - h\\,r",
+            "h\\,r = k\\,Y - \\frac{M}{P}",
+            "r^* = \\frac{k\\,Y - M/P}{h}",
+            "\\frac{dr^*}{d(M/P)} = -\\frac{1}{h}, \\quad \\frac{dr^*}{dY} = \\frac{k}{h}",
+        ],
+        fuentes=[Fuente(1052, "190", 191, "la demanda de liquidez de los saldos monetarios reales es una función de la renta",
+                        "la demanda de saldos reales L(i, Y)"),
+                 Fuente(1052, "498", 499, "El parámetro e mide la sensibilidad de la demanda de dinero a la renta",
+                        "la versión lineal L = eY − fr")],
+        graficos=[FuenteGrafica("reproduce", Fuente(1052, "451", 452, "La teoría de la preferencia por la liquidez",
+                                       "la oferta vertical y la demanda decreciente"),
+                                "Figura 11.9",
+                                ejes="saldos reales M/P en abscisas; tipo de interés r en ordenadas",
+                                como="La oferta vertical M/P y la demanda L(r) decreciente; su cruce es r*.")],
     ),
     escenarios=[
         Escenario("inyeccion_liquidez", "el banco central sube M/P de 300 a 330",
                   {"MP": 330.0},
-                  "sobra liquidez → se compran bonos → r* cae de 5% a 2%: el mecanismo "
-                  "diario de la política monetaria expansiva.",
+                  "sobra liquidez → se compran bonos → r* cae de 5% a 2%: el canal de "
+                  "la política monetaria expansiva.",
                   cadena=["↑M/P", "exceso de liquidez al r vigente", "compra de bonos",
-                          "↑ precio de los bonos", "↓r*"]),
+                          "↑ precio de los bonos", "↓r*"],
+                  fuente=Fuente(182, "517", 538, "El aumento del dinero genera un exceso de oferta del mismo, con un exceso",
+                                "exceso de dinero, demanda de bonos, baja la tasa")),
         Escenario("contraccion", "venta de bonos del banco central (M/P: 300→250)",
                   {"MP": 250.0},
                   "falta liquidez → r* salta a 10%: el costo del dinero como freno.",
                   cadena=["↓M/P", "escasez de liquidez", "venta de bonos",
-                          "↓ precio de los bonos", "↑r*"]),
+                          "↓ precio de los bonos", "↑r*"],
+                  fuente=Fuente(182, "512", 533, "Si esta autoridad decide reducir la oferta de dinero",
+                                "la oferta real cae y la tasa de equilibrio aumenta")),
         Escenario("auge_de_actividad", "el ingreso sube de 700 a 800 con M fija",
                   {"Y": 800.0},
                   "más transacciones demandan más liquidez y, con oferta fija, r* sube a "
                   "10%: por esto la curva LM tendrá pendiente positiva (m09).",
                   cadena=["↑Y", "↑ demanda transaccional kY", "M/P fija: falta liquidez",
-                          "↑r* — la semilla de la LM"]),
+                          "↑r* — la semilla de la LM"],
+                  fuente=Fuente(182, "511", 532, "desplaza la curva de la demanda por dinero hacia la derecha",
+                                "más ingreso, más demanda de dinero, tasa mayor")),
     ],
     verificaciones=[
         Verificacion("vaciado del mercado: L(r*) = M/P", _v_vaciado),

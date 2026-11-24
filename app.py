@@ -288,8 +288,7 @@ class Laboratorio:
         e = F.ecuaciones[i]
         for j in range(i):                        # lo ya construido, arriba y pequeño
             self._texto(0.10, 0.86 - 0.045 * j,
-                        f"${F.ecuaciones[j].latex}$" if laboratorio._math_seguro(F.ecuaciones[j].latex)
-                        else F.ecuaciones[j].nombre, 10, config.GRIS)
+                        laboratorio._math_seguro(F.ecuaciones[j].latex) or F.ecuaciones[j].nombre, 10, config.GRIS)
         centro = laboratorio._math_seguro(e.latex)
         self._texto(0.50, 0.62, centro or e.nombre, 20, config.AZUL, ha="center")
         self._texto(0.14, 0.44, _wrap(e.significado, 92), 11.5)

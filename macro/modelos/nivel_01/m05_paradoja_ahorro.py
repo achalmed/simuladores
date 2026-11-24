@@ -6,13 +6,13 @@ Experimento: los hogares desean ahorrar más (C0 baja en dC0).
 Resultado (con I, G, T fijos): Y* cae en k·dC0 y el ahorro agregado de
 equilibrio NO cambia — S* = I + (G−T) siempre. Esa es la paradoja.
 
-Procedencia: Keynes (1936) y manuales keynesianos — conocimiento general;
-antecedente retórico: Mandeville, La fábula de las abejas (1714).
+Procedencia: la paradoja de la frugalidad de De Gregorio (Calibre 182, pp. 505-506) y Mankiw (1052);
+las citas comprobadas están en la ficha.
 """
 
 import numpy as np
 
-from base import Ecuacion, Escenario, Ficha, Modelo, Parametro, Verificacion
+from base import Ecuacion, Escenario, Ficha, Fuente, FuenteGrafica, Modelo, Parametro, Verificacion
 import config
 
 
@@ -47,6 +47,14 @@ def _resultados(p):
             "Δ ahorro (la paradoja)": (Yd_ - p["T"] - Cd) - (Ya - p["T"] - Ca)}
 
 
+def _ecuaciones_calibradas(p):
+    Ya, Yd_ = _equilibrio(p["C0"], p), _equilibrio(p["C0"] - p["dC0"], p)
+    return [f"$DA = {p['C0']:.0f} + {p['c']:.2f}\\,(Y - {p['T']:.0f}) + {p['I']:.0f} + {p['G']:.0f}$",
+            f"$Y^* = ({p['C0']:.0f} - {p['c']:.2f} \\times {p['T']:.0f} + {p['I']:.0f} + {p['G']:.0f})/(1-{p['c']:.2f}) = {Ya:,.1f}$",
+            f"$\\Delta Y^* = -{p['dC0']:.0f}/(1-{p['c']:.2f}) = {Yd_ - Ya:,.1f}$",
+            f"$S^* = {p['I']:.0f} + {p['G']:.0f} - {p['T']:.0f} = {p['I'] + p['G'] - p['T']:.0f}$"]
+
+
 _P0 = {"C0": 150.0, "dC0": 50.0, "c": 0.8, "I": 200.0, "G": 150.0, "T": 100.0}
 
 
@@ -75,25 +83,31 @@ MODELO = Modelo(
     nombre="Paradoja del ahorro",
     xlabel="Producto ($Y$)", ylabel="Demanda agregada ($DA$)",
     parametros=[
-        Parametro("C0", _P0["C0"], 50, 300, 10, "Consumo autónomo inicial C0"),
-        Parametro("dC0", _P0["dC0"], 0, 120, 5, "Aumento del ahorro deseado (caída de C0)"),
-        Parametro("c", _P0["c"], 0.1, 0.95, 0.05, "Propensión marginal a consumir c"),
-        Parametro("I", _P0["I"], 50, 400, 10, "Inversión (exógena y fija)"),
-        Parametro("G", _P0["G"], 0, 400, 10, "Gasto público G"),
-        Parametro("T", _P0["T"], 0, 400, 10, "Impuestos T"),
+        Parametro("C0", _P0["C0"], 50, 300, 10, "Consumo autónomo inicial C0", grupo="hogares", unidad="u.m.",
+                  definicion="consumo que no depende del ingreso, antes del cambio"),
+        Parametro("dC0", _P0["dC0"], 0, 120, 5, "Aumento del ahorro deseado (caída de C0)",
+                  grupo="hogares", unidad="u.m.",
+                  definicion="cuánto recortan los hogares su consumo autónomo para ahorrar más"),
+        Parametro("c", _P0["c"], 0.1, 0.95, 0.05, "Propensión marginal a consumir c", grupo="hogares",
+                  definicion="fracción de cada unidad adicional de renta disponible que se consume"),
+        Parametro("I", _P0["I"], 50, 400, 10, "Inversión (exógena y fija)", grupo="gasto autónomo", unidad="u.m.",
+                  definicion="inversión fijada fuera del modelo; es la clave de la paradoja"),
+        Parametro("G", _P0["G"], 0, 400, 10, "Gasto público G", grupo="gasto autónomo", unidad="u.m.",
+                  definicion="compras del gobierno"),
+        Parametro("T", _P0["T"], 0, 400, 10, "Impuestos T", grupo="gasto autónomo", unidad="u.m.",
+                  definicion="impuestos de suma fija"),
     ],
     curvas=_curvas,
-    resultados=_resultados,
+    resultados=_resultados, ecuaciones_calibradas=_ecuaciones_calibradas,
     ficha=Ficha(
         pregunta="Si todos los hogares deciden ahorrar más, ¿ahorra más la sociedad?",
         contexto=("Si cada hogar decide ahorrar más, ¿ahorra más la sociedad? La "
                   "respuesta keynesiana en recesión es NO: el menor consumo reduce el "
-                  "ingreso de otros, y con él su capacidad de ahorrar. La virtud privada "
-                  "puede ser vicio público — intuición que Mandeville escandalizó en 1714 "
-                  "y que Keynes convirtió en teoría durante la Depresión, cuando la "
-                  "austeridad de todos hundía la demanda de todos."),
-        autores=("Keynes (1936) y la tradición keynesiana de manuales; antecedente "
-                 "retórico: Mandeville, La fábula de las abejas (1714)."),
+                  "ingreso de otros, y con él su capacidad de ahorrar. Es la paradoja de la "
+                  "frugalidad: contradice el resultado de largo plazo, donde más ahorro es "
+                  "más capital y más ingreso (De Gregorio, Calibre 182, p. 506)."),
+        autores=("Modelo keynesiano simple de los manuales: De Gregorio (Calibre 182, cap. 19) y "
+                 "Mankiw (1052, cap. 11)."),
         supuestos=[
             "La inversión es EXÓGENA y fija: no responde al mayor ahorro disponible ni a la tasa de interés (supuesto crucial).",
             "Precios fijos y capacidad ociosa: el ajuste es por cantidades (Y), no por precios.",
@@ -102,15 +116,30 @@ MODELO = Modelo(
         ],
         ecuaciones=[
             Ecuacion("DA = C_0 + c\\,(Y-T) + I + G", "demanda agregada",
-                     "consumo keynesiano (m03) más gasto autónomo; la cruz keynesiana "
-                     "grafica DA contra Y."),
+                     "consumo keynesiano (m03) más gasto autónomo; la cruz keynesiana grafica DA contra Y.",
+                     fuente=Fuente(182, "501", 522, "la ecuación para la demanda agregada es",
+                                   "A = C̄ + c(Y − T) + I + G"), numero="(19.3)",
+                     relacion="literal",
+                     notacion="A → DA; C̄ → C0"),
             Ecuacion("Y^* = \\frac{C_0 - c\\,T + I + G}{1-c}", "equilibrio (DA = Y)",
-                     "el gasto autónomo multiplicado por k = 1/(1−c) (m04)."),
+                     "el gasto autónomo multiplicado por k = 1/(1−c) (m04).",
+                     fuente=Fuente(182, "502", 523, "y despejando el producto",
+                                   "Y* = (C̄ + I + G − cT)/(1 − c)"), numero="(19.5)",
+                     relacion="literal",
+                     notacion="C̄ → C0"),
             Ecuacion("\\Delta Y^* = -\\frac{\\Delta C_0}{1-c}", "efecto del mayor ahorro deseado",
-                     "la caída del consumo autónomo se multiplica igual que cualquier shock de gasto."),
+                     "la caída del consumo autónomo se multiplica igual que cualquier shock de gasto.",
+                     fuente=Fuente(182, "506", 527, "lo que según los multiplicadores genera",
+                                   "el consumo autónomo baja en ΔC"), numero="s. n.",
+                     relacion="literal",
+                     notacion="la caída del consumo autónomo es aquí ΔC0 > 0 (en la obra, ΔC < 0)"),
             Ecuacion("S^* = I + (G - T)", "ahorro privado de equilibrio",
-                     "de la condición de equilibrio: el ahorro agregado queda determinado por la "
-                     "inversión (y el déficit público), NO por el deseo de ahorrar."),
+                     "de la condición de equilibrio: el ahorro agregado queda determinado por la inversión (y el "
+                     "déficit público), NO por el deseo de ahorrar.",
+                     fuente=Fuente(182, "501", 522, "la ecuación para la demanda agregada es",
+                                   "A = C + I + G con A = Y en el equilibrio"), numero="(19.3)",
+                     relacion="algebra",
+                     pasos="de Y = C + I + G (19.3 con A = Y) y S = Y − T − C: S = I + G − T"),
         ],
         intuicion=("El ahorro individual y el agregado obedecen lógicas distintas (falacia "
                    "de composición). Un hogar que consume menos ahorra más PORQUE su "
@@ -133,27 +162,55 @@ MODELO = Modelo(
                    "con la tasa de interés (IS-LM, m06-m12) y el nivel 5 (Solow, m26) "
                    "reconcilia el corto plazo keynesiano con el largo plazo, donde el "
                    "ahorro vuelve a ser virtud."),
-        referencias=["Keynes (1936), Teoría General — mención, no verificado contra edición",
-                     "Mandeville (1714), La fábula de las abejas — antecedente histórico (mención)"],
+        referencias=[],
+        variables=[
+            ("Y", "producto — endógena"),
+            ("C, S", "consumo y ahorro privado — endógenas"),
+            ("I, G, T", "inversión, gasto público e impuestos — exógenas"),
+            ("C0, dC0, c", "consumo autónomo, su recorte y propensión a consumir — exógenas"),
+        ],
+        derivacion=[
+            "Y = C_0 + c\\,(Y - T) + I + G",
+            "(1-c)\\,Y = C_0 - c\\,T + I + G",
+            "Y^* = \\frac{C_0 - c\\,T + I + G}{1-c} \\;\\Rightarrow\\; \\Delta Y^* = -\\frac{\\Delta C_0}{1-c}",
+            "S = Y - T - C = I + G - T",
+            "\\Delta S^* = 0 \\quad (I,\\,G,\\,T \\;\\; \\mathrm{fijos})",
+        ],
+        fuentes=[Fuente(182, "506", 527, "el ahorro es igual a la inversión, que está dada y es igual a",
+                        "la paradoja: el ahorro de equilibrio lo fija la inversión"),
+                 Fuente(1052, "460", 461, "Examine el efecto de un aumento de la frugalidad en el aspa keynesiana",
+                        "el ejercicio del modelo: caída del consumo autónomo en la cruz keynesiana")],
+        graficos=[FuenteGrafica("reproduce", Fuente(182, "504", 525, "Efecto multiplicador de la",
+                                       "la cruz keynesiana con un cambio del gasto autónomo"),
+                                "Figura 19.2",
+                                ejes="Y en abscisas; demanda agregada A en ordenadas",
+                                como="Las dos rectas de demanda (antes y después) y la de 45°; aquí el gasto "
+                                     "autónomo baja en vez de subir.")],
     ),
     escenarios=[
         Escenario("frugalidad_leve", "los hogares recortan el consumo autónomo en 25",
                   {"dC0": 25.0},
                   "Y* cae 125 (= 5×25); el ahorro agregado no se mueve un céntimo.",
                   cadena=["↓C0 (deseo de ahorrar más)", "↓DA", "↓Y (multiplicador en reversa)",
-                          "↓ renta disponible", "S* anclado en I+G−T", "ΔS = 0: paradoja"]),
+                          "↓ renta disponible", "S* anclado en I+G−T", "ΔS = 0: paradoja"],
+                  fuente=Fuente(182, "505", 526, "por cada unidad que aumenta el ahorro",
+                                "el producto cae y el ahorro no sube")),
         Escenario("frugalidad_fuerte", "recorte severo del consumo autónomo (100)",
                   {"dC0": 100.0},
                   "la renta cae 500 y el ahorro sigue clavado en I+G−T: mientras más "
                   "intentan ahorrar todos, más pobres terminan todos — sin ahorrar más.",
                   cadena=["↓↓C0", "↓↓DA", "↓↓Y (k=5 amplifica)", "el ingreso cae hasta que el",
-                          "ahorro DESEADO vuelve a caber en I+G−T", "ΔS = 0"]),
+                          "ahorro DESEADO vuelve a caber en I+G−T", "ΔS = 0"],
+                  fuente=Fuente(182, "506", 527, "a pesar de que el público quiera aumentar el ahorro, no puede hacerlo",
+                                "la paradoja, con un recorte mayor")),
         Escenario("hogares_gastadores", "con PMC alta (c = 0.9) el castigo es mayor",
                   {"c": 0.9},
                   "k = 10: la misma frugalidad hunde el doble la renta — economías de "
                   "alto re-gasto amplifican la paradoja.",
                   cadena=["↑c", "↑k = 10", "la misma frugalidad", "↓↓Y (doble caída)",
-                          "paradoja amplificada"]),
+                          "paradoja amplificada"],
+                  fuente=Fuente(997, "22", 22, "Cuanto mayor es c, mayor es el multiplicador",
+                                "con c mayor la misma caída de C0 cuesta más producto")),
     ],
     verificaciones=[
         Verificacion("ΔS* = 0 (la paradoja, exacta)", _v_paradoja),

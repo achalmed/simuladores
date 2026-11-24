@@ -1,0 +1,1 @@
+"""VI · Información asimétrica."""

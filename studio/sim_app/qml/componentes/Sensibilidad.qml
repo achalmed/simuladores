@@ -18,8 +18,16 @@ ColumnLayout {
         if (m.cargado && nombres.length) m.calcularSensibilidad(nombres[Math.max(0, parametro.currentIndex)], magnitud.currentIndex >= 0 ? magnitud.currentText : "")
     }
     function numero(x) { return x === null || x === undefined ? "—" : Number(x).toLocaleString(Qt.locale(), "g", 4) }
+    // como en Comparacion: los datos llegan un instante después de verse (un Canvas pintado oculto quedaba borroso)
+    property bool listo: false
+    Component.onCompleted: if (visible) espera.restart()
+    Timer { id: espera; interval: 80; onTriggered: raiz.listo = true }
     spacing: 0
-    onVisibleChanged: if (visible && (s.x === undefined || s.parametro !== m.parametroSensibilidad)) barrer()
+    onVisibleChanged: {
+        listo = false
+        if (visible) espera.restart()
+        if (visible && (s.x === undefined || s.parametro !== m.parametroSensibilidad)) barrer()
+    }
     Connections { target: raiz.m; function onActualCambiado() { if (raiz.visible) Qt.callLater(raiz.barrer) } }
     // un parámetro movido: el barrido sigue al escenario si el modelo es rápido (en vivo); si no, «Barrer»
     Connections { target: raiz.m; function onValoresCambiados() { if (raiz.visible && raiz.m.vivo) rebarrer.restart() } }
@@ -56,11 +64,11 @@ ColumnLayout {
         }
         Item { Layout.fillWidth: true }
     }
-    GraficoXY {
+    GraficoModelo {
         Layout.fillWidth: true
         Layout.fillHeight: true
         Layout.margins: Kirigami.Units.smallSpacing
-        datos: raiz.s.grafico || ({})
+        datos: raiz.listo ? (raiz.s.grafico || ({})) : ({})
         marcaX: raiz.s.valorActual !== undefined ? raiz.s.valorActual : NaN
         invalido: raiz.m.hayCorrida && raiz.v.valido !== true ? (raiz.v.titulo || "") : ""
         nivelInvalido: raiz.v.nivel || "negativo"

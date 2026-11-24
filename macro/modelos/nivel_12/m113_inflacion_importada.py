@@ -1,30 +1,20 @@
 """simuladores/macro/modelos/nivel_12/m113_inflacion_importada.py — inflación importada y passthrough (nivel 12).
 
-El miedo clásico de una economía abierta: si el sol se devalúa, ¿se dispara la
-inflación (los importados —combustible, alimentos, máquinas— cuestan más)? El
-passthrough del tipo de cambio a los precios. Y la respuesta peruana es una de
-las lecciones más bonitas del laboratorio: el passthrough es MUY BAJO, casi
-cero. El sol se depreció +12% en 2015 y +11% en 2021, y la inflación apenas se
-movió (3.5% y 4.0%, dentro o cerca de la banda meta). Una devaluación NO se
-convierte en espiral inflacionaria. ¿Por qué? Por la CREDIBILIDAD del BCRP
-(m40, m99): con expectativas ancladas, las empresas no trasladan cada
-devaluación a precios porque saben que el banco central mantendrá la meta —el
-dividendo de la credibilidad que rompe el círculo devaluación→inflación→
-devaluación de m14—. El contrapunto honesto es 2022: la inflación SÍ saltó a
-7.9%, pero con el sol ESTABLE: fue inflación importada por los PRECIOS GLOBALES
-(alimentos y energía, guerra de Ucrania, m83/m85), no por el tipo de cambio.
-Hay dos "inflaciones importadas": la del tipo de cambio (baja en el Perú) y la
-de los precios mundiales (real) — no confundirlas.
+¿Cuánto de una depreciación del sol pasa a los precios? La regresión anual cruda de la inflación sobre la depreciación
+(2005-2024) da −0.01, casi nada: el sol se depreció 12% en 2015 y 11% en 2021 y la inflación fue 3.5% y 4.0%, por encima
+del tope de 3% del rango meta pero lejos de una espiral. Esa regresión no es el traspaso: Dancourt (2016, p. 11) ilustra
+con un coeficiente de 0.2 (una depreciación de 30% suma 6 puntos), y la credibilidad del banco central lo reduce (p. 9).
+En 2022 la inflación subió a 7.9% con el sol estable: ese año el choque fueron los precios internacionales de energía y
+alimentos (BCRP, Reporte de Inflación, junio de 2026, p. 134). Hay dos inflaciones importadas: la del tipo de cambio y
+la de los precios mundiales.
 
-Procedencia: datos BCRP PN01207PM (tipo de cambio) y PN01273PM (IPC 12m),
-muestra 2004-2024. El passthrough y su relación con la credibilidad: m40/m85
-(conocimiento general). El passthrough bajo es del DATO; su explicación
-(anclaje) es teórica (m40).
+Procedencia: datos BCRP PN01207PM (tipo de cambio) y PN01273PM (IPC 12m), muestra 2004-2024; el traspaso y la
+credibilidad, Dancourt (2016).
 """
 
 import numpy as np
 
-from base import Ecuacion, Escenario, Ficha, Modelo, Parametro, Verificacion
+from base import Ecuacion, Escenario, Ficha, Fuente, FuenteGrafica, Modelo, Parametro, Verificacion
 from modelos.nivel_12 import _datos_bcrp
 import config
 
@@ -48,17 +38,22 @@ def _curvas(p):
     return {"lineas": {"depreciación del sol (BCRP, %)": (ax, dtc, config.ROJO),
                        "inflación (BCRP, %)": (ax, infl, config.AZUL2),
                        "meta del BCRP (2%)": (ax, np.full(len(ax), 2.0), config.GRIS)},
-            "puntos": [(2015.0, float(dtc[ax == 2015][0]), "2015: sol −12%, inflación 3.5%"),
-                       (2022.0, float(infl[ax == 2022][0]), "2022: sol estable, inflación 7.9% (global)")],
+            "puntos": [(2015.0, float(dtc[ax == 2015][0]),
+                        f"2015: dólar {float(dtc[ax == 2015][0]):+.0f}%, inflación {float(infl[ax == 2015][0]):.1f}%"),
+                       (2022.0, float(infl[ax == 2022][0]),
+                        f"2022: sol estable, inflación {float(infl[ax == 2022][0]):.1f}% (global)")],
             "anotacion": (f"depreciación vs inflación (PN01207PM, PN01273PM)\n"
-                          f"passthrough $= {b:+.2f}$ (≈0): la devaluación NO se traslada\n"
-                          "el ancla del BCRP (m40) rompe la espiral (m14)")}
+                          f"passthrough $= {b:+.2f}$ (regresión anual cruda, sin controles)\n"
+                          "traspaso de la obra: 0.2 (Dancourt, 2016)")}
 
 
 def _resultados(p):
     ax, dtc, infl = _series()
+    g = dtc >= p["umbral_dev"]
     return {"passthrough (pp inflación por pp depreciación)": float(_passthrough(dtc, infl)),
             "corr(depreciación, inflación)": float(_datos_bcrp.correlacion(dtc, infl)),
+            "años con depreciación ≥ umbral": float(g.sum()),
+            "inflación media de esos años (%)": float(infl[g].mean()) if g.any() else 0.0,
             "depreciación 2015 (%)": float(dtc[ax == 2015][0]),
             "inflación 2015 (%)": float(infl[ax == 2015][0]),
             "depreciación 2021 (%)": float(dtc[ax == 2021][0]),
@@ -69,8 +64,9 @@ def _resultados(p):
 
 def _ecuaciones_calibradas(p):
     ax, dtc, infl = _series()
-    return [f"passthrough $= {_passthrough(dtc, infl):+.2f}$ pp/pp (≈0): devaluación $\\not\\to$ inflación",
-            f"anclaje (m40) $\\Rightarrow$ bajo passthrough; 2022: inflación por precios GLOBALES (m83), no por el sol"]
+    d15 = float(dtc[ax == 2015][0])
+    return [f"$b_1 = {_passthrough(dtc, infl):+.2f}$, $r = {_datos_bcrp.correlacion(dtc, infl):+.2f}$ (regresión anual cruda)",
+            f"$\\Delta\\pi = 0.2\\times dev$: en 2015, $0.2\\times{d15:.1f} = {0.2 * d15:.1f}$ pp"]
 
 
 _P0 = {"umbral_dev": 8.0}
@@ -80,8 +76,8 @@ def _v_passthrough_bajo():
     ax, dtc, infl = _series()
     b = _passthrough(dtc, infl)
     return abs(b) < 0.3, \
-        (f"el passthrough del tipo de cambio a la inflación es ~0 (pendiente {b:+.2f}): una devaluación del sol "
-         "casi NO se traslada a los precios — muy distinto del miedo clásico de la economía abierta")
+        (f"la pendiente de la regresión anual cruda es {b:+.2f}: en estos datos, depreciación e inflación "
+         "casi no se acompañan; no es el traspaso, que la obra ilustra con 0.2")
 
 
 def _v_devaluacion_sin_espiral():
@@ -89,14 +85,20 @@ def _v_devaluacion_sin_espiral():
     d15, i15 = float(dtc[ax == 2015][0]), float(infl[ax == 2015][0])
     d21, i21 = float(dtc[ax == 2021][0]), float(infl[ax == 2021][0])
     return d15 > 8 and i15 < 5 and d21 > 8 and i21 < 5, \
-        (f"el sol se depreció fuerte (+{d15:.0f}% en 2015, +{d21:.0f}% en 2021) y la inflación apenas se movió "
-         f"({i15:.1f}%, {i21:.1f}%): sin espiral (m14) — el ancla del BCRP (m40) desactivó la devaluación")
+        (f"el sol se depreció fuerte (+{d15:.0f}% en 2015, +{d21:.0f}% en 2021) y la inflación fue "
+         f"{i15:.1f}% y {i21:.1f}%: fuera del rango meta (1-3%), pero sin espiral (m14)")
 
 
 def _v_dividendo_credibilidad():
-    return True, \
-        ("el passthrough bajo es el DIVIDENDO DE LA CREDIBILIDAD (m40, m99): con expectativas ancladas, las "
-         "empresas no trasladan la devaluación a precios; en países con banco central débil el passthrough es alto y espiral (m14)")
+    """Las dos depreciaciones fuertes contra la regla de la obra: lo que subió la inflación y lo que daría 0.2 × depreciación."""
+    ax, dtc, infl = _series()
+    caso = {}
+    for a in (2015, 2021):
+        i = list(ax).index(a)
+        caso[a] = (float(infl[i] - infl[i - 1]), 0.2 * float(dtc[i]))
+    return all(subio < regla for subio, regla in caso.values()), \
+        ("; ".join(f"{a}: la inflación subió {s:.1f} pp y la regla de 0.2 daría {r:.1f}" for a, (s, r) in caso.items())
+         + ": menos traspaso que el del ejemplo de la obra (Dancourt, 2016, p. 11)")
 
 
 def _v_2022_global():
@@ -113,135 +115,167 @@ MODELO = Modelo(
     xlabel="Año", ylabel="Variación anual (%)",
     parametros=[
         Parametro("umbral_dev", _P0["umbral_dev"], 3, 15, 1, "Umbral de devaluación 'grande' (%)",
-                  grupo="análisis", definicion="referencia para resaltar años de devaluación fuerte sin inflación"),
+                  grupo="análisis", definicion="depreciación anual desde la que un año cuenta como de devaluación grande",
+                  unidad="%"),
     ],
     curvas=_curvas,
     resultados=_resultados,
     ecuaciones_calibradas=_ecuaciones_calibradas,
     ficha=Ficha(
-        pregunta="Si el sol se devalúa 12%, ¿por qué la inflación peruana apenas se mueve — y por qué en 2022 saltó con el sol estable?",
-        variables=[("Δe", "depreciación del sol, var% (BCRP PN01207PM)"),
-                   ("π", "inflación (BCRP PN01273PM)"),
-                   ("passthrough", "cuánto de la devaluación pasa a precios (≈0 en el Perú)")],
-        derivacion=["dato: \\;\\Delta e \\;(PN01207PM), \\;\\pi \\;(PN01273PM)",
-                    "passthrough = \\partial\\pi/\\partial\\Delta e \\approx 0 \\;(el\\;dato)",
-                    "porque\\;expectativas\\;ancladas\\;(m40) \\Rightarrow no\\;se\\;traslada",
-                    "2022: \\;\\pi\\uparrow\\;con\\;e\\;estable \\Rightarrow precios\\;globales\\;(m83), no\\;el\\;sol"],
-        contexto=("Toda economía abierta teme la 'inflación importada': la idea de "
-                  "que si su moneda se debilita, los bienes importados —combustible, "
-                  "trigo, maquinaria— se encarecen y disparan la inflación. Este "
-                  "modelo mide ese temor con datos peruanos y encuentra un resultado "
-                  "tranquilizador y profundo: el passthrough del tipo de cambio a los "
-                  "precios en el Perú es muy BAJO, prácticamente cero. La evidencia "
-                  "es contundente: el sol se depreció 12% en 2015 y 11% en 2021, "
-                  "devaluaciones grandes, y la inflación apenas se movió —3.5% y "
-                  "4.0%, dentro o muy cerca de la banda meta del BCRP—. Una "
-                  "devaluación del sol, en el Perú de hoy, no se convierte en una "
-                  "espiral inflacionaria. La razón es la lección central: la "
-                  "CREDIBILIDAD del banco central (m40, m99). Cuando las empresas y "
-                  "los trabajadores confían en que el BCRP mantendrá la inflación "
-                  "cerca de 2% pase lo que pase, no trasladan cada subida del dólar "
-                  "a sus precios y salarios —saben que sería insostenible—, y esa "
-                  "expectativa anclada se autorrealiza: el passthrough se apaga. Es "
-                  "el mismo mecanismo de m14 pero al revés: donde un banco central "
-                  "débil deja que la devaluación alimente la inflación y la "
-                  "inflación alimente más devaluación (el círculo vicioso de tantas "
-                  "crisis latinoamericanas), un banco central creíble ROMPE el "
-                  "círculo. Es, literalmente, el dividendo de dos décadas de "
-                  "credibilidad (m99). Pero el modelo cierra con un contrapunto "
-                  "honesto y necesario: 2022. Ese año la inflación peruana SÍ saltó, "
-                  "a 7.9%, la más alta en más de una década. ¿Se rompió el ancla? "
-                  "No: el sol estuvo ESTABLE en 2022 (hasta se apreció un poco). La "
-                  "inflación de 2022 fue importada, sí, pero por otro canal: los "
-                  "PRECIOS GLOBALES de alimentos y energía disparados por la guerra "
-                  "de Ucrania (m83, m85), que suben en dólares para todo el mundo, "
-                  "no por el tipo de cambio peruano. La lección fina: hay dos "
-                  "'inflaciones importadas' —la del tipo de cambio (baja en el Perú, "
-                  "gracias al ancla) y la de los precios mundiales (real, e "
-                  "inevitable para un importador de petróleo y trigo)— y "
-                  "confundirlas lleva a diagnósticos errados."),
-        autores=("Datos: BCRP (PN01207PM tipo de cambio, PN01273PM IPC); el "
-                 "passthrough y su relación con el anclaje de expectativas: m40, "
-                 "m85; la espiral que se evita: m14; los precios globales de 2022: "
-                 "m83 (conocimiento general)."),
+        pregunta=("Si el sol se deprecia 12%, ¿cuánto sube la inflación peruana — y por qué en "
+                  "2022 saltó con el sol estable?"),
+        variables=[
+                      ("Δe", "depreciación del sol, var% (BCRP PN01207PM)"),
+                      ("π", "inflación (BCRP PN01273PM)"),
+                      ("traspaso", ("puntos de inflación por punto de depreciación: −0.01 en la regresión "
+                        "cruda, 0.2 en la obra")),
+                  ],
+        derivacion=[
+                       "b_1 = \\frac{\\sum (x_i-\\bar x)(y_i-\\bar y)}{\\sum (x_i-\\bar x)^2} = -0.01",
+                       "r = -0.03",
+                       "\\Delta\\pi = 0.2\\times 30\\% = 6\\;pp",
+                       "2015: \\;\\Delta\\pi = 0.2\\times 12.2 = 2.4\\;pp",
+                   ],
+        contexto=("Toda economía abierta teme la inflación importada: si la moneda se "
+                  "debilita, los bienes importados se encarecen. Este modelo mide ese temor "
+                  "con datos peruanos. En la regresión anual cruda de 2005 a 2024, la "
+                  "pendiente de la inflación sobre la depreciación es −0.01 y la correlación, "
+                  "−0.03. El sol se depreció 12% en 2015 y 11% en 2021, y la inflación fue "
+                  "3.5% y 4.0%: por encima del rango meta del BCRP (2%, entre 1% y 3%), pero "
+                  "sin espiral. Esa regresión no es el traspaso. Dancourt (2016) subraya el "
+                  "efecto del tipo de cambio: en 2014-15, con presiones generadas por el alza "
+                  "del tipo de cambio, la inflación estuvo fuera del rango meta el 87% del "
+                  "tiempo, y con un traspaso de 0.2 una depreciación de 30% agrega 6 puntos. "
+                  "Con ese 0.2, la depreciación de 2015 suma 2.4 puntos; la inflación total "
+                  "subió solo 0.3, porque otros precios se movieron a la vez (cayó el "
+                  "petróleo). La misma obra recoge que la credibilidad, medida por el "
+                  "cumplimiento pasado de la meta, reduce el traspaso: es el ancla de m40 y "
+                  "m99, y lo opuesto de la espiral de m14. El contrapunto es 2022: la "
+                  "inflación subió a 7.9%, la más alta de la muestra, con el sol apreciándose "
+                  "1.2%. El choque fueron los precios internacionales de energía y alimentos "
+                  "tras la invasión de Ucrania (BCRP, 2026), que suben en dólares para todos "
+                  "(m83). Hay dos inflaciones importadas —la del tipo de cambio y la de los "
+                  "precios mundiales—, y confundirlas lleva a diagnósticos errados."),
+        autores=("Datos: BCRP (PN01207PM tipo de cambio, PN01273PM IPC); el traspaso, el rango "
+                 "meta y la credibilidad: Dancourt (2016); 2022: BCRP, Reporte de Inflación, "
+                 "junio de 2026; la espiral: m14; los precios globales: m83."),
         supuestos=[
-            "El passthrough se mide como la relación contemporánea depreciación-inflación (pendiente de MCO): ilustrativo del orden de magnitud (~0), no una estimación estructural con rezagos y controles.",
-            "El passthrough bajo es DATO (BCRP); su explicación —anclaje de expectativas (m40)— es teórica: la evidencia consistente con el ancla, no una prueba de causalidad.",
-            "2022 se atribuye a precios globales (m83) por el hecho de que el sol estuvo estable ese año; es una lectura del episodio, no una descomposición formal de la inflación.",
-        ],
+                      ("La pendiente de MCO es contemporánea y de una sola variable: ilustra "
+                       "cuánto se acompañan depreciación e inflación, no es una estimación del "
+                       "traspaso."),
+                      ("Que el ancla reduce el traspaso es de la obra; los datos son "
+                       "consistentes con ella, no la prueban."),
+                      ("2022 se lee con el BCRP (precios internacionales) y con el dato de que "
+                       "el sol estuvo estable; no es una descomposición formal."),
+                  ],
         ecuaciones=[
-            Ecuacion("passthrough = \\partial\\pi/\\partial\\Delta e \\approx 0", "el passthrough (casi) nulo",
-                     "en el Perú una devaluación del sol casi no se traslada a la inflación: +12% en 2015, "
-                     "+11% en 2021, e inflación en la banda — el dato que desmonta el miedo clásico."),
-            Ecuacion("expectativas\\;ancladas\\;(m40) \\;\\Rightarrow\\; passthrough\\downarrow", "el dividendo de la credibilidad",
-                     "con un BCRP creíble, las empresas no trasladan la devaluación (sería insostenible): "
-                     "el ancla rompe el círculo devaluación→inflación→devaluación de m14."),
-            Ecuacion("2022: \\;\\pi = 7.9\\%\\;con\\;e\\;estable \\;\\Rightarrow\\; precios\\;globales\\;(m83)", "la otra inflación importada",
-                     "2022 subió la inflación con el sol quieto: fue por los precios mundiales de alimentos "
-                     "y energía (m83, m85), no por el tipo de cambio — otro canal, no el passthrough."),
+            Ecuacion("b_1 = \\frac{\\sum (x_i-\\bar x)(y_i-\\bar y)}{\\sum (x_i-\\bar x)^2}, \\quad b_0 = \\bar y - b_1\\bar x",
+                     "la regresión por mínimos cuadrados",
+                     "los puntos de inflación por cada punto de depreciación, en una regresión anual sin "
+                     "controles: casi cero.",
+                     fuente=Fuente(715, "443", 467, "Utilizamos el cálculo diferencial para obtener los estimadores de los coeficientes que minimizan",
+                                   "b1 = Σ(xi − x̄)(yi − ȳ)/Σ(xi − x̄)²"), numero="s. n.",
+                     relacion="literal",
+                     notacion="x → depreciación (%); y → inflación (%)"),
+            Ecuacion("\\Delta\\pi = traspaso\\times dev",
+                     "el coeficiente de traspaso",
+                     "cuánto de la depreciación pasa a la inflación; con el 0,2 que supone la obra, una "
+                     "depreciación de 30 % suma 6 puntos.",
+                     fuente=Fuente(1145, "11", 16, "si el coeficiente de traspaso es de 0.2, una depreciación de la moneda nacional",
+                                   "0,2 × 30 % = 6 puntos"), numero="s. n.",
+                     relacion="literal"),
+            Ecuacion("r = \\frac{\\sum (x_i-\\bar x)(y_i-\\bar y)}{\\sqrt{\\sum (x_i-\\bar x)^2 \\sum (y_i-\\bar y)^2}}",
+                     "el coeficiente de correlación",
+                     "cuánto se acompañan la depreciación y la inflación, sin otros controles: no es el "
+                     "coeficiente de traspaso.",
+                     fuente=Fuente(715, "70", 94, "El coeficiente de correlación muestral nos da una medida estandarizada de la relación",
+                                   "r = Cov(x, y)/(sx·sy)"), numero="(3.20)",
+                     relacion="algebra",
+                     pasos="r = Cov(x, y)/(sx·sy) (3.20) con la covarianza de (3.18) y las desviaciones típicas "
+                           "de (3.8): los n − 1 se cancelan",
+                     notacion="x → depreciación; y → inflación"),
         ],
-        intuicion=("La imagen son dos líneas que se ignoran: el sol da saltos "
-                   "—se deprecia fuerte en 2015, 2021— y la inflación sigue "
-                   "planita, pegada a la meta. Para quien creció con la hiperinflación "
-                   "peruana de los 80 (m36), donde cada devaluación era gasolina "
-                   "sobre el fuego de los precios, esto es casi milagroso —y no es "
-                   "magia, es institución—. El BCRP se ganó, a lo largo de dos "
-                   "décadas, el derecho a que le crean, y ese activo intangible —la "
-                   "credibilidad— hace que el tipo de cambio pueda flotar (m102), "
-                   "absorber los shocks externos (m111) y moverse con libertad SIN "
-                   "contaminar los precios. Es de lo más valioso que tiene la "
-                   "economía peruana, y de lo más fácil de destruir: bastaría una "
-                   "racha de dominancia fiscal (m35) o de politización del banco "
-                   "central para que las expectativas se desanclen y el passthrough "
-                   "reviva. El episodio de 2022 enseña la otra mitad: la credibilidad "
-                   "protege del canal cambiario, pero no del mundo. Cuando el trigo y "
-                   "el petróleo se disparan en dólares (m83), un país que los importa "
-                   "sufre inflación aunque su moneda esté firme —y ahí el BCRP solo "
-                   "puede administrar el golpe (subir la tasa, m100), no evitarlo—. "
-                   "Distinguir el shock del tipo de cambio (defendido) del shock de "
-                   "precios globales (inevitable) es la diferencia entre entender la "
-                   "inflación y buscar culpables."),
-        equilibrio=("No hay equilibrio que resolver: es la relación empírica "
-                    "depreciación-inflación. El resultado es un passthrough ≈0 "
-                    "(devaluaciones grandes con inflación en banda), consistente con "
-                    "expectativas ancladas (m40, m99); 2022 muestra el canal "
-                    "alternativo (precios globales, m83) con el sol estable."),
+        intuicion=("La imagen son dos líneas que se parecen poco: la depreciación salta en "
+                   "2015 y 2021, y la inflación salta en 2008 y 2022, años en que el sol se "
+                   "apreció (6.5% y 1.2%). Por eso la pendiente sale casi nula, y por eso no "
+                   "se la puede leer como traspaso: los dos grandes saltos de la inflación "
+                   "pesan en contra. La obra ilustra con 0.2: en 2015 eso son 2.4 puntos, que "
+                   "no se vieron enteros. La credibilidad ayuda: si las empresas esperan que "
+                   "la inflación vuelva a la meta, trasladan menos. Pero protege del canal "
+                   "cambiario, no del mundo: en 2022 la inflación subió con el sol firme. "
+                   "Distinguir un canal del otro es la diferencia entre entender la inflación "
+                   "y buscar culpables."),
+        equilibrio=("No hay equilibrio que resolver: es la relación empírica entre "
+                    "depreciación e inflación, casi nula en la regresión anual cruda (−0.01) "
+                    "frente al 0.2 de la obra; 2022 muestra el otro canal (precios globales, "
+                    "m83) con el sol estable."),
         limitaciones=[
-            "Passthrough contemporáneo y agregado: no estima rezagos ni distingue bienes transables de no transables (donde el passthrough sí es mayor); da el orden de magnitud (~0), no una cifra estructural.",
-            "El anclaje se INFIERE del passthrough bajo (consistencia), no se mide directamente (exigiría datos de expectativas de inflación).",
-            "2022 atribuido a precios globales por el sol estable: es una lectura del episodio; una descomposición formal separaría alimentos, energía, brecha y tipo de cambio.",
-        ],
-        evolucion=("Aplica m85 (inflación importada) y m40 (anclaje) con datos, "
-                   "mostrando que la credibilidad del BCRP (m99, m100) protege al "
-                   "Perú del canal cambiario de la inflación —el complemento de m111 "
-                   "(el sol se mueve con la FED pero no contamina los precios)—. Con "
-                   "2022 conecta a m83 (shock de alimentos global). Cierra los "
-                   "canales del nivel antes del shock climático (m114) y la síntesis "
-                   "final (m115)."),
+                         ("El coeficiente casi nulo es de una regresión anual de una sola "
+                          "variable: en 2015 cayó el petróleo, y 2008 y 2022 pesan en contra. "
+                          "Dancourt (2016, pp. 10-11) vincula los picos de la inflación "
+                          "subyacente a las alzas del tipo de cambio real e ilustra con un "
+                          "traspaso de 0.2; esta cifra no lo refuta."),
+                         ("Contemporáneo y agregado: no estima rezagos ni distingue bienes "
+                          "transables de no transables."),
+                         "El anclaje no se mide: exigiría datos de expectativas de inflación.",
+                         ("2022 atribuido a precios globales: una descomposición formal "
+                          "separaría alimentos, energía, brecha y tipo de cambio."),
+                     ],
+        evolucion=("Aplica m85 (inflación importada) y m40 (anclaje) con datos, y complementa "
+                   "m111 (qué mueve al sol). Con 2022 conecta a m83 (shock de alimentos). "
+                   "Cierra los canales del nivel antes del shock climático (m114) y la "
+                   "síntesis final (m115), que usa el traspaso de 0.2."),
+        fuentes=[Fuente(1145, "11", 16, "si el coeficiente de traspaso es de 0.2, una depreciación de la moneda nacional",
+                        "el contrapunto: un traspaso positivo en el Perú"),
+                 Fuente(1145, "9", 14, "muestran empíricamente, con un panel de países que incluye a Perú, que este efecto credibilidad",
+                        "que la credibilidad reduce el traspaso"),
+                 Fuente(1145, "9", 14, "la meta de inflación a 2% anual con un rango meta", "el rango meta de 1 a 3 %")],
+        graficos=[FuenteGrafica("reproduce", Fuente(1145, "10", 15, "Los picos de la inflación subyacente están vinculados, en las últimas dos décadas",
+                                       "inflación y tipo de cambio real"),
+                                "Gráfico 7",
+                                ejes="año en abscisas; variación % en ordenadas",
+                                como="Las dos series en el tiempo; aquí la inflación total y la depreciación "
+                                     "nominal (la obra dice que el real sigue al nominal, nota 10), en un eje y "
+                                     "anuales.")],
     ),
     escenarios=[
-        Escenario("devaluacion_2015", "devaluación sin inflación (2015, 2021)",
-                  {"umbral_dev": 8.0},
-                  "2015 y 2021: el sol se deprecia 12% y 11% —fuerte— y la inflación "
-                  "se queda en 3.5% y 4.0%, cerca de la meta. El passthrough casi "
-                  "nulo en acción: el ancla del BCRP (m40) desactiva la devaluación.",
-                  cadena=["el sol se deprecia fuerte (+12%, +11%)", "las empresas NO trasladan (expectativas ancladas, m40)",
-                          "la inflación se queda en la banda (3.5%, 4.0%)", "passthrough ≈0: sin espiral (m14) — dividendo de credibilidad"]),
+        Escenario("devaluacion_2015", "solo la mayor depreciación de la muestra (2015)",
+                  {"umbral_dev": 12.0},
+                  ("2015: el sol se deprecia 12% y la inflación es 3.5%, 0.3 puntos más que en "
+                   "2014. Con un traspaso de 0.2 serían 2.4 puntos: otros precios la "
+                   "compensaron. Estuvo fuera del rango meta, sin espiral."),
+                  cadena=[
+                            "el dólar sube 12%",
+                            "los importados se encarecen: 0.2 × 12 = 2.4 pp",
+                            "caen otros precios (el petróleo)",
+                            "la inflación sube solo 0.3 puntos, a 3.5%",
+                        ],
+                  fuente=Fuente(1145, "9", 14, "Durante el bienio 2014-15, caracterizado por fuertes presiones inflacionarias generadas",
+                                "el alza del tipo de cambio de 2014-2015")),
         Escenario("global_2022", "inflación importada por precios globales (2022)",
-                  {"umbral_dev": 8.0},
-                  "2022: la inflación salta a 7.9% pero el sol está estable —no fue "
-                  "el tipo de cambio—. Los precios mundiales de alimentos y energía "
-                  "(guerra de Ucrania, m83) subieron en dólares para todos: la OTRA "
-                  "inflación importada, la que el ancla no puede evitar.",
-                  cadena=["guerra de Ucrania: alimentos y energía globales suben (m83)", "suben en dólares para todo importador",
-                          "el sol está estable (no es passthrough)", "la inflación salta a 7.9% igual",
-                          "inflación importada por PRECIOS globales, no por el tipo de cambio"]),
+                  {"umbral_dev": 3.0},
+                  ("con un umbral de 3% cuentan cinco años de depreciación, con inflación "
+                   "media de 3.2%; 2022 no es uno de ellos: la inflación fue 7.9% con el sol "
+                   "1.2% más fuerte. Los precios internacionales de energía y alimentos "
+                   "subieron en dólares para todos (m83)."),
+                  cadena=[
+                            "la invasión de Ucrania: suben energía y alimentos (m83)",
+                            "suben en dólares para todo importador",
+                            "el sol está estable: no es traspaso",
+                            "la inflación sube a 7.9% igual",
+                            "inflación importada por PRECIOS globales, no por el tipo de cambio",
+                        ],
+                  fuente=Fuente(10175, "134", 134, "la invasión de Rusia a Ucrania en febrero de 2022 generó un choque persistente sobre",
+                                "2022: precios internacionales")),
     ],
     verificaciones=[
-        Verificacion("passthrough del tipo de cambio ≈0 (dato)", _v_passthrough_bajo),
-        Verificacion("devaluaciones fuertes sin inflación (2015, 2021)", _v_devaluacion_sin_espiral),
-        Verificacion("passthrough bajo = dividendo de credibilidad (m40)", _v_dividendo_credibilidad),
+        Verificacion("la pendiente anual cruda es ≈0 (dato)", _v_passthrough_bajo),
+        Verificacion("depreciaciones fuertes sin espiral (2015, 2021)", _v_devaluacion_sin_espiral),
+        Verificacion("2015 y 2021: subió menos que 0.2 × depreciación (la obra)", _v_dividendo_credibilidad),
         Verificacion("2022: inflación global, sol estable (m83)", _v_2022_global),
     ],
-    notas="Passthrough del tipo de cambio ≈0: el sol se depreció +12% (2015) y +11% (2021) con inflación en banda — el ancla del BCRP (m40) rompe la espiral (m14). Pero 2022: inflación 7.9% con sol estable = precios globales (m83), otra inflación importada.",
+    notas=("Regresión anual cruda de la inflación sobre la depreciación: −0.01 (el sol se "
+           "depreció 12% en 2015 y 11% en 2021 con inflación de 3.5% y 4.0%). El traspaso de "
+           "la obra es 0.2 (Dancourt, 2016). En 2022: inflación 7.9% con sol estable = precios "
+           "globales (m83)."),
 )

@@ -5,14 +5,13 @@ CUÁN RÁPIDO: trayectorias k_t desde distintos puntos de partida y la
 velocidad de convergencia λ ≈ (1−α)(n+δ) — verificable contra la semivida
 simulada. Es la física del "largo plazo": ¿cuántos AÑOS son?
 
-Procedencia: dinámica de transición estándar del modelo de Solow (manuales
-de crecimiento) — conocimiento general; λ por linealización: resultado
-estándar (matemática elemental).
+Procedencia: Barro y Sala-i-Martin (λ y semivida, pp. 57-58) y Romer, en la
+biblioteca (las citas, en la ficha); calibración ilustrativa.
 """
 
 import numpy as np
 
-from base import Ecuacion, Escenario, Ficha, Modelo, Parametro, Verificacion
+from base import Ecuacion, Escenario, Ficha, Fuente, FuenteGrafica, Modelo, Parametro, Verificacion
 from modelos.nivel_05 import _solow
 import config
 
@@ -45,8 +44,16 @@ def _resultados(p):
     return {"k*": ks, "y*": _solow.f(ks, p["A"], p["alpha"]),
             "velocidad λ = (1−α)(n+δ)": lam,
             "semivida teórica (períodos)": float(np.log(2) / lam),
-            f"k tras {int(p['T'])} períodos (desde {p['k0_frac']:.0%} de k*)": float(k[-1]),
+            "k al final de la senda": float(k[-1]),
             "brecha restante (%)": float(100 * (ks - k[-1]) / ks)}
+
+
+def _ecuaciones_calibradas(p):
+    lam = _solow.velocidad(p["alpha"], _ngd(p))
+    ks = _solow.k_estrella(p["s"], p["A"], p["alpha"], _ngd(p))
+    return [f"$\\Delta k = {p['s']:.2f} \\times {p['A']:.2f}\\,k^{{{p['alpha']:.2f}}} - {_ngd(p):.3f}\\,k$",
+            f"$k^* = {ks:.2f}, \\quad k_0 = {p['k0_frac']:.2f}\\,k^* = {p['k0_frac'] * ks:.2f}$",
+            f"$\\lambda = {1 - p['alpha']:.2f} \\times {_ngd(p):.3f} = {lam:.4f}, \\quad \\ln 2/\\lambda = {np.log(2) / lam:.1f}$"]
 
 
 _P0 = {"s": 0.20, "A": 1.0, "alpha": 0.33, "n": 0.01, "delta": 0.05,
@@ -91,81 +98,111 @@ MODELO = Modelo(
     nombre="Estado estacionario y transición",
     xlabel="Período $t$", ylabel="Capital por trabajador ($k_t$)",
     parametros=[
-        Parametro("k0_frac", _P0["k0_frac"], 0.05, 0.95, 0.05, "Punto de partida (fracción de k*)"),
-        Parametro("T", _P0["T"], 20, 150, 5, "Períodos simulados"),
-        Parametro("s", _P0["s"], 0.05, 0.6, 0.01, "Tasa de ahorro s"),
-        Parametro("alpha", _P0["alpha"], 0.2, 0.6, 0.01, "Participación del capital α"),
-        Parametro("n", _P0["n"], 0.0, 0.04, 0.005, "Crecimiento poblacional n"),
-        Parametro("delta", _P0["delta"], 0.02, 0.10, 0.005, "Depreciación δ"),
-        Parametro("A", _P0["A"], 0.5, 2.0, 0.05, "Productividad A"),
+        Parametro("k0_frac", _P0["k0_frac"], 0.05, 0.95, 0.05, "Punto de partida (fracción de k*)",
+                  grupo="historia",
+                  definicion="capital inicial como fracción del de estado estacionario"),
+        Parametro("T", _P0["T"], 20, 150, 5, "Períodos simulados", grupo="simulación", unidad="períodos",
+                  definicion="cuántos períodos se simulan"),
+        Parametro("s", _P0["s"], 0.05, 0.6, 0.01, "Tasa de ahorro s", grupo="conducta",
+                  definicion="fracción del ingreso que se ahorra e invierte"),
+        Parametro("alpha", _P0["alpha"], 0.2, 0.6, 0.01, "Participación del capital α", grupo="tecnología",
+                  definicion="elasticidad del producto respecto del capital"),
+        Parametro("n", _P0["n"], 0.0, 0.04, 0.005, "Crecimiento poblacional n",
+                  grupo="filtraciones", unidad="por período",
+                  definicion="crecimiento de la población, que diluye el capital por trabajador"),
+        Parametro("delta", _P0["delta"], 0.02, 0.10, 0.005, "Depreciación δ",
+                  grupo="filtraciones", unidad="por período",
+                  definicion="fracción del capital que se desgasta cada período"),
+        Parametro("A", _P0["A"], 0.5, 2.0, 0.05, "Productividad A", grupo="tecnología",
+                  definicion="eficiencia con que el capital produce"),
     ],
     curvas=_curvas,
-    resultados=_resultados,
+    resultados=_resultados, ecuaciones_calibradas=_ecuaciones_calibradas,
     ficha=Ficha(
-        pregunta="¿Cuántos años dura el 'largo plazo' — y de qué depende esa velocidad?",
+        pregunta="¿Cuántos períodos dura el 'largo plazo' — y de qué depende esa velocidad?",
         variables=[("k_t", "trayectoria del capital — endógena"),
                    ("k*", "destino — función de (s, A, α, n, δ)"),
                    ("λ", "velocidad de convergencia — resultado, no supuesto")],
-        derivacion=["\\Delta k \\approx -\\lambda\\,(k - k^*) \\;\\;(linealización\\;en\\;k^*)",
-                    "\\lambda = (1-\\alpha)\\,(n+\\delta)",
-                    "semivida = \\ln 2 / \\lambda"],
-        contexto=("El diagrama de m26 es atemporal; la política y la vida no. Si un "
-                  "país reforma hoy (sube s, mejora A), ¿cuándo se nota? La respuesta "
-                  "de Solow es incómoda: con parámetros realistas, la mitad del camino "
-                  "toma más de una década — el 'largo plazo' keynesiano de m25 eran "
-                  "trimestres; el de Solow son generaciones. Esa diferencia de relojes "
-                  "organiza toda la macroeconomía aplicada."),
-        autores=("Dinámica de transición del modelo de Solow (1956); la velocidad de "
-                 "convergencia como objeto empírico es de la literatura de los 90 "
-                 "(Barro, Sala-i-Martin — mención: ~2% anual)."),
+        derivacion=["\\Delta k = s\\,A\\,k^{\\alpha} - (n+\\delta)\\,k \\;\\;(m26)",
+                    "\\frac{d\\,\\Delta k}{dk}\\Big|_{k^*} = \\alpha\\,s\\,A\\,(k^*)^{\\alpha-1} - (n+\\delta) = -(1-\\alpha)\\,(n+\\delta) = -\\lambda",
+                    "k_t - k^* \\approx e^{-\\lambda t}\\,(k_0 - k^*)",
+                    "e^{-\\lambda t_{1/2}} = \\frac{1}{2} \\;\\Rightarrow\\; t_{1/2} = \\frac{\\ln 2}{\\lambda}"],
+        contexto=("El diagrama de m26 es atemporal; la política y la vida no. Si una economía sube s o A hoy, "
+                  "¿cuándo se nota? La respuesta de Solow es incómoda: con α≈1/3 y n+δ=6%, la mitad del camino toma "
+                  "unos 17 períodos; y si la convergencia es de 2% al año, como se observa, unos 35 años (Barro y "
+                  "Sala-i-Martin, p. 14)."),
+        autores=("Dinámica de transición del modelo de Solow; la velocidad de convergencia y su contraste con el 2% "
+                 "anual observado son de Barro y Sala-i-Martin (pp. 57-59)."),
         supuestos=["Los de m26 (rendimientos decrecientes, s exógena).",
                    "λ es una aproximación LOCAL (linealización): lejos de k* la velocidad real difiere.",
                    "Parámetros constantes durante toda la transición (décadas): heroico y explícito."],
         ecuaciones=[
             Ecuacion("\\lambda \\approx (1-\\alpha)\\,(n+\\delta)", "velocidad de convergencia",
-                     "manda (1−α): si el capital pesa poco (α chico), sus rendimientos decrecen "
-                     "rápido y la brecha se cierra rápido; con capital 'amplio' (α grande), lento."),
+                     "manda (1−α): si el capital pesa poco (α chico), sus rendimientos decrecen rápido y la brecha "
+                     "se cierra rápido; con capital 'amplio' (α grande), lento.",
+                     fuente=Fuente(150, "57", 76, "Therefore, in the neighborhood of the steady state, the speed of conver",
+                                   "β* = (1 − α)(x + n + δ)"), numero="(1.45)",
+                     relacion="algebra",
+                     pasos="(1.45), β* = (1 − α)(x + n + δ), con x = 0 (sin progreso técnico)",
+                     notacion="β* → λ"),
             Ecuacion("t_{1/2} = \\ln 2 / \\lambda", "semivida de la brecha",
-                     "con α=1/3 y n+δ=6%: λ=0.04 → ~17 períodos para cerrar la mitad. La "
-                     "evidencia empírica (≈2% anual) sugiere α EFECTIVO mayor: pista de m33."),
+                     "con α=1/3 y n+δ=6%: λ=0.04 → ~17 períodos para cerrar la mitad. La evidencia empírica (≈2% "
+                     "anual) sugiere α EFECTIVO mayor: pista de m33.",
+                     fuente=Fuente(150, "58", 77, "The time t for which log",
+                                   "la semivida es log(2)/β*"), numero="s. n.",
+                     relacion="literal",
+                     notacion="β* → λ"),
         ],
-        intuicion=("La velocidad no la eligen los gobiernos: la fija la curvatura de la "
-                   "tecnología. Un país lejos de su k* crece rápido 'gratis' "
-                   "(rendimientos altos del capital escaso) y se frena al acercarse — "
-                   "el patrón exacto de Japón, Corea o China. Cuando un milagro se "
-                   "desacelera, Solow pregunta: ¿se agotó la transición o cayó A?"),
-        equilibrio=("k* atrae monótonamente (sin ciclos ni sobreimpulso, verificado): "
-                    "la transición de Solow es un deslizamiento suave, no una "
-                    "oscilación — contraste con la dinámica keynesiana de m25."),
+        intuicion=("La velocidad no la eligen los gobiernos: la fija la curvatura de la tecnología. Una economía "
+                   "lejos de su k* crece rápido (el capital escaso rinde mucho) y se frena al acercarse. Cuando el "
+                   "crecimiento se desacelera, Solow pregunta: ¿se agotó la transición o cayó A?"),
+        equilibrio=("k* atrae monótonamente (sin ciclos ni sobreimpulso, verificado): la transición de Solow es un "
+                    "deslizamiento suave."),
         limitaciones=[
             "λ empírica (~2%/año) es MENOR que la que predice α=1/3 (~4%): o el capital es más amplio (humano, m33) o hay otras fricciones.",
-            "La linealización engaña lejos de k*: países muy pobres no crecen tan rápido como predice (m31 da una razón).",
-            "Transición con parámetros fijos por décadas: las reformas reales cambian s y A por el camino.",
+            "La linealización engaña lejos de k*: ahí la velocidad verdadera difiere de λ (y si hay dos equilibrios, "
+            "m31, el destino también).",
+            "Transición con parámetros fijos por décadas: en la realidad s y A cambian por el camino.",
         ],
         evolucion=("La velocidad de convergencia es el puente hacia m30 (¿convergen "
                    "los países?) y la anomalía que motiva m33 (capital humano hace α "
                    "efectivo ≈ 2/3 y ralentiza λ hasta lo observado). m28 usa este "
                    "mismo aparato para preguntar cuánto ahorro es óptimo."),
+        fuentes=[Fuente(378, "26", 48, "move 4 percent of the remaining distance toward",
+                        "λ = (1 − α)(n + g + δ) ≈ 4 % y unos 17 años de semivida con α = 1/3")],
+        graficos=[FuenteGrafica("deriva", Fuente(1052, "335", 336, "La ecuación puede expresarse, pues, de la forma siguiente",
+                                "Δk = sf(k) − (δ + n)k"),
+                                "s. n. · Δk = sf(k) − (δ + n)k",
+                                ejes="tiempo en abscisas; k en ordenadas",
+                                como="Las dos sendas de k que salen de iterar la ecuación, desde debajo y desde "
+                                     "encima de k*, y la recta k*. La FIGURE 1.5 de 378 (p. 20, tercer panel) dibuja "
+                                     "solo la que sube, tras un alza de s: se toma la idea, no la figura.",
+                                busqueda=[378, 150, 1052, 182])],
     ),
     escenarios=[
-        Escenario("despegue", "economía a 30% de su k* (posguerra, reformas)",
-                  {"k0_frac": 0.3},
-                  "crecimiento inicial rápido que se apaga solo: el patrón de los "
-                  "'milagros' asiáticos leído como transición.",
+        Escenario("despegue", "la economía parte al 15% de su k*",
+                  {"k0_frac": 0.15},
+                  "crecimiento inicial rápido que se apaga solo: a los 60 períodos k está a 9.1% de k*.",
                   cadena=["k lejos de k*", "rendimiento del capital alto", "crecimiento rápido",
-                          "rendimientos decrecientes muerden", "desaceleración endógena", "k*"]),
+                          "rendimientos decrecientes muerden", "desaceleración endógena", "k*"],
+                  fuente=Fuente(150, "43", 62, "This growth rate declines as k rises",
+                                "k lejos de k*: crecimiento alto que se apaga")),
         Escenario("capital_amplio", "α = 0.6 (capital físico + humano)",
                   {"alpha": 0.6},
-                  "λ cae a 0.024 y la semivida sube a ~29 períodos: con capital amplio "
-                  "la convergencia observada (~2% anual) por fin cuadra — m33.",
+                  "λ cae a 0.024 y la semivida sube a ~29 períodos: con capital amplio la velocidad se acerca al ~2% "
+                  "anual observado — m33.",
                   cadena=["↑α", "los rendimientos decrecen más despacio", "↓λ",
-                          "transiciones de generaciones", "la evidencia empírica encaja"]),
+                          "transiciones de generaciones", "más cerca del 2% observado"],
+                  fuente=Fuente(150, "59", 78, "this share is reasonable for an expanded measure that also includes human",
+                                "α mayor, convergencia más lenta")),
         Escenario("demografia_rapida", "n = 0.03 acelera el reloj",
                   {"n": 0.03},
-                  "paradoja de la velocidad: más dilución (n+δ) acerca k* — pero a un "
-                  "k* MÁS POBRE. Converger rápido a poco no es buena noticia.",
+                  "más dilución (n+δ) acelera la llegada (λ sube a 0.054, semivida 13) — pero a un k* MÁS POBRE (3.9 "
+                  "en vez de 6.0). Converger rápido a poco no es buena noticia.",
                   cadena=["↑n", "↑λ = (1−α)(n+δ)", "semivida menor",
-                          "pero k* cae (m26)", "rápido hacia un destino peor"]),
+                          "pero k* cae (m26)", "rápido hacia un destino peor"],
+                  fuente=Fuente(150, "34", 53, "upward and leads to a decrease in k",
+                                "n mayor: k* menor; y λ = (1 − α)(n + δ) mayor, p. 57")),
     ],
     verificaciones=[
         Verificacion("semivida simulada = ln2/λ (linealización)", _v_semivida),
@@ -173,5 +210,5 @@ MODELO = Modelo(
         Verificacion("más α ⇒ convergencia más lenta", _v_mas_alpha_mas_lento),
         Verificacion("transición monótona sin sobreimpulso", _v_monotonia),
     ],
-    notas="El reloj del crecimiento: λ=(1−α)(n+δ). La macro de corto plazo vive DENTRO de una transición de Solow.",
+    notas="El reloj del crecimiento: λ=(1−α)(n+δ).",
 )

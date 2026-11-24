@@ -109,6 +109,9 @@ prueba `test_el_fundamento_se_comprueba_contra_calibre` comprueba cada pasaje en
 | Chi y Wylie (2014), 11161 | 224 (7) | «selecting is only active in our taxonomy» | mover un control o elegir una opción no basta: se pide explicar |
 | Chi y Wylie (2014), 11161 | 235 (18) | «(passive) to an intervention consisting of predicting» | la puesta en común en parejas: modo interactivo |
 | Eberly Center (s. f.), 10516 | s. p. (1) | «The updated version by Anderson and Krathwohl (2001)» | el nivel de Bloom del ítem (el mismo apoyo que usa docencia §10.2) |
+| GAISE College Report (2016), 11176 | 19 (19) | «Encourage predictions from students about the results of a study» | el recorrido pide la predicción antes de mostrar el escenario |
+| GAISE College Report (2016), 11176 | 19 (19) | «Avoid activities that lead students step-by-step through a list of procedures» | el recorrido guía, no obliga: se salta a cualquier paso |
+| GAISE College Report (2016), 11176 | 21 (21) | «Perform simulations to illustrate abstract concepts» | simular para ilustrar, y explorar «qué pasa si» |
 
 **Pendientes** (no están en Calibre, o están sin archivo; se ingresan por `biblioteca-studio`, `lib/ingresar.py`). Los
 DOI se cotejaron en Crossref el 2026-11-24 (título, revista, año, volumen y páginas).
@@ -136,6 +139,19 @@ DOI se cotejaron en Crossref el 2026-11-24 (título, revista, año, volumen y p�
 - Butler, A. C. y Roediger, H. L. (2008). Feedback enhances the positive effects and reduces the negative effects of
   multiple-choice testing. *Memory & Cognition, 36*(3), 604–616. https://doi.org/10.3758/MC.36.3.604. Motivo: la
   retroalimentación por distractor; pendiente también en docencia.
+- Rutten, N., van Joolingen, W. R. y van der Veen, J. T. (2012). The learning effects of computer simulations in science
+  education. *Computers & Education, 58*(1), 136–153. https://doi.org/10.1016/j.compedu.2011.07.017. Motivo: cuándo la
+  simulación mejora la enseñanza y por qué el apoyo instruccional importa más que el realismo gráfico. Vista solo en
+  fichas y resúmenes (2026-11-23); no está en Calibre.
+- D'Angelo, C. et al. (2014). *Simulations for STEM learning: Systematic review and meta-analysis*. SRI International.
+  Motivo: simulación frente a otra enseñanza, y simulación con andamiaje frente a sin él. Vista solo su ficha; no está en Calibre.
+- delMas, R. C., Garfield, J. y Chance, B. L. (1999). A model of classroom research in action: Developing simulation
+  activities to improve students' statistical reasoning. *Journal of Statistics Education, 7*(3).
+  https://doi.org/10.1080/10691898.1999.12131279. Motivo: la simulación sola no garantiza el cambio conceptual. El DOI sale de una búsqueda web;
+  por cotejar en Crossref y por leer.
+- Mayer, R. E. (2008). Applying the science of learning: Evidence-based principles for the design of multimedia
+  instruction. *American Psychologist, 63*(8), 760–769. https://doi.org/10.1037/0003-066X.63.8.760. Calibre 11204, sin
+  archivo. Motivo: coherencia, señalización, segmentación y contigüidad en la pantalla del simulador; por leer.
 - Allgood, S., Walstad, W. B. y Siegfried, J. J. (2015). Research on teaching economics to undergraduates. *Journal of
   Economic Literature, 53*(2), 285–325. https://doi.org/10.1257/jel.53.2.285. Calibre 11139 (el DOI es el de su
   registro), sin archivo. Motivo: la evidencia propia de la enseñanza de la economía; por leer.

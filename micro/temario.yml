@@ -1,0 +1,94 @@
+# micro/temario.yml — la matriz de microeconomía: cada tema propuesto por el autor (2026-11-23) con su destino (el modelo que lo simula,
+# como modelo propio o como escenario de él) o el motivo por el que no se simula; su prioridad, las obras de Calibre que lo
+# sustentan y los temas de curso.yml que ilustra. La numeración del encargo está en docs/temas.yml. El estado (hecho o pendiente) no se
+# escribe aquí: lo dice el disco (`main.py matriz`). Un id declarado no se renumera.
+tipo: temario_laboratorio
+disciplina: micro
+secciones:
+  - nivel: 1
+    nombre: "I · Fundamentos y mercado"
+    temas:
+      - {id: u01, titulo: "Frontera de posibilidades, costo de oportunidad, ventaja absoluta y comparativa, intercambio", prioridad: 1, obra: [727, 1588, 236], cursos: [{curso: comercio-internacional, tema: '1.2'}, {curso: comercio-internacional, tema: '1.3'}, {curso: comercio-internacional, tema: '1.4'}, {curso: comercio-internacional, tema: '1.5'}]}
+      - {id: u02, titulo: "Mercado competitivo: equilibrio, excedentes, elasticidades, impuestos, subsidios y controles", prioridad: 1, obra: [727, 262], cursos: [{curso: microeconomia-i, tema: '2.1'}, {curso: economia-publica, tema: '4.1'}, {curso: economia-publica, tema: '4.2'}, {curso: economia-publica, tema: '4.3'}, {curso: organizacion-industrial, tema: '2.1'}]}
+      - {id: u04, titulo: "Arancel y cuota en país pequeño", prioridad: 1, obra: [727, 236], cursos: [{curso: comercio-internacional, tema: '4.1'}, {curso: comercio-internacional, tema: '4.2'}, {curso: comercio-internacional, tema: '4.6'}]}
+  - nivel: 2
+    nombre: "II · Consumidor"
+    temas:
+      - {id: u05, titulo: "Preferencias, utilidad, restricción y elección óptima (CES; Lagrange)", prioridad: 1, obra: [1654, 262], cursos: [{curso: microeconomia-i, tema: '1.1'}]}
+      - {id: u06, titulo: "Efectos sustitución e ingreso: Slutsky y Hicks; variación equivalente y compensatoria", prioridad: 1, obra: [262, 1654], cursos: [{curso: microeconomia-i, tema: '1.1'}]}
+      - {id: u07, titulo: "Demanda individual y de mercado, Engel, bien normal, inferior y Giffen; sustitutos y complementarios", prioridad: 1, obra: [262, 1588], cursos: [{curso: microeconomia-i, tema: '1.1'}]}
+      - {id: u08, titulo: "Preferencia revelada: WARP, GARP e índice de Afriat", prioridad: 2, obra: [1654, 262]}
+      - {id: u09, titulo: "Elección intertemporal en dos periodos (Fisher)", prioridad: 1, obra: [262], cursos: [{curso: microeconomia-i, tema: '1.3'}, {curso: macroeconomia-ii, tema: '1.2'}]}
+  - nivel: 3
+    nombre: "III · Empresa"
+    temas:
+      - {id: u10, titulo: "Producción: producto total, medio y marginal, rendimientos y escala", prioridad: 1, obra: [727, 1588], cursos: [{curso: microeconomia-i, tema: '1.2'}]}
+      - {id: u11, titulo: "Minimización de costos: isocuantas e isocostos con CES", prioridad: 1, obra: [1654, 1588], cursos: [{curso: microeconomia-i, tema: '1.2'}]}
+      - {id: u12, titulo: "Costos de corto y largo plazo y economías de escala", prioridad: 1, obra: [727, 262], cursos: [{curso: microeconomia-i, tema: '1.2'}]}
+      - {id: u13, titulo: "Empresa competitiva: oferta, cierre y entrada libre", prioridad: 1, obra: [727, 262], cursos: [{curso: microeconomia-i, tema: '2.1'}]}
+  - nivel: 4
+    nombre: "IV · Estructuras de mercado"
+    temas:
+      - {id: u14, titulo: "Monopolio, Lerner, pérdida de eficiencia y regulación", prioridad: 1, obra: [727, 1654], cursos: [{curso: microeconomia-i, tema: '2.2'}, {curso: organizacion-industrial, tema: '2.2'}, {curso: organizacion-industrial, tema: '5.5'}]}
+      - {id: u15, titulo: "Discriminación de precios y tarifa en dos partes", prioridad: 1, obra: [727, 1772], cursos: [{curso: organizacion-industrial, tema: '2.3'}, {curso: organizacion-industrial, tema: '2.4'}]}
+      - {id: u16, titulo: "Competencia monopolística y diferenciación espacial (Salop)", prioridad: 2, obra: [1772, 1654], cursos: [{curso: microeconomia-ii, tema: '3.5'}, {curso: organizacion-industrial, tema: '3.4'}]}
+      - {id: u17, titulo: "Cournot: del monopolio a la competencia; fusiones como escenario", prioridad: 1, obra: [1654, 1772], cursos: [{curso: microeconomia-ii, tema: '3.1'}, {curso: microeconomia-ii, tema: '3.2'}, {curso: organizacion-industrial, tema: '1.6'}, {curso: organizacion-industrial, tema: '3.1'}, {curso: organizacion-industrial, tema: '3.2'}, {curso: organizacion-industrial, tema: '5.6'}]}
+      - {id: u18, titulo: "Bertrand con producto homogéneo y diferenciado", prioridad: 1, obra: [1772, 500], cursos: [{curso: microeconomia-ii, tema: '3.3'}, {curso: organizacion-industrial, tema: '3.3'}]}
+      - {id: u19, titulo: "Stackelberg, compromiso y disuasión de entrada", prioridad: 1, obra: [500, 1772], cursos: [{curso: microeconomia-ii, tema: '3.4'}, {curso: organizacion-industrial, tema: '4.1'}, {curso: organizacion-industrial, tema: '4.2'}, {curso: organizacion-industrial, tema: '4.3'}]}
+      - {id: u20, titulo: "Colusión y juego repetido: gatillo, castigo y factor de descuento crítico", prioridad: 1, obra: [500, 1772], cursos: [{curso: microeconomia-ii, tema: '3.6'}, {curso: organizacion-industrial, tema: '3.5'}, {curso: organizacion-industrial, tema: '3.6'}]}
+  - nivel: 5
+    nombre: "V · Teoría de juegos"
+    temas:
+      - {id: u21, titulo: "Juegos 2×2: dominancia, Nash en puras y mixtas; prisionero, coordinación, suma cero", prioridad: 1, obra: [500, 601], cursos: [{curso: microeconomia-ii, tema: '2.1'}, {curso: microeconomia-ii, tema: '2.2'}, {curso: microeconomia-ii, tema: '2.3'}]}
+      - {id: u22, titulo: "Negociación: solución de Nash y ofertas alternadas (Rubinstein)", prioridad: 2, obra: [601], cursos: [{curso: microeconomia-ii, tema: '2.5'}, {curso: microeconomia-ii, tema: '2.6'}]}
+      - {id: u23, titulo: "Información imperfecta e incompleta: equilibrio bayesiano (Cournot con costo privado)", prioridad: 2, obra: [500], cursos: [{curso: microeconomia-ii, tema: '2.7'}, {curso: microeconomia-ii, tema: '2.8'}]}
+  - nivel: 6
+    nombre: "VI · Información asimétrica"
+    temas:
+      - {id: u24, titulo: "Selección adversa: el mercado de limones", prioridad: 1, obra: [1654, 262], cursos: [{curso: microeconomia-ii, tema: '4.1'}, {curso: microeconomia-ii, tema: '5.3'}]}
+      - {id: u25, titulo: "Señalización en el mercado de trabajo (Spence)", prioridad: 1, obra: [500, 1654], cursos: [{curso: microeconomia-ii, tema: '4.3'}]}
+      - {id: u26, titulo: "Cribado: seguros de Rothschild y Stiglitz", prioridad: 2, obra: [1654], cursos: [{curso: microeconomia-ii, tema: '4.1'}]}
+      - {id: u27, titulo: "Riesgo moral y contrato óptimo principal-agente", prioridad: 1, obra: [2055, 1654], cursos: [{curso: microeconomia-ii, tema: '4.2'}, {curso: microeconomia-ii, tema: '4.4'}]}
+  - nivel: 7
+    nombre: "VII · Riesgo e incertidumbre"
+    temas:
+      - {id: u28, titulo: "Utilidad esperada, aversión al riesgo y prima de riesgo (con Monte Carlo)", prioridad: 1, obra: [1654, 262]}
+      - {id: u29, titulo: "Demanda de seguro", prioridad: 1, obra: [262, 1654]}
+  - nivel: 8
+    nombre: "VIII · Equilibrio general"
+    temas:
+      - {id: u30, titulo: "Caja de Edgeworth: equilibrio walrasiano, núcleo, Pareto y los dos teoremas", prioridad: 1, obra: [1654, 262], cursos: [{curso: microeconomia-i, tema: '3.1'}, {curso: microeconomia-ii, tema: '1.2'}, {curso: microeconomia-ii, tema: '1.3'}, {curso: microeconomia-ii, tema: '1.4'}, {curso: microeconomia-ii, tema: '1.5'}, {curso: microeconomia-ii, tema: '1.6'}, {curso: economia-publica, tema: '1.3'}]}
+  - nivel: 9
+    nombre: "IX · Bienestar y economía pública"
+    temas:
+      - {id: u31, titulo: "Frontera de utilidad y funciones de bienestar", prioridad: 2, obra: [262, 1654], cursos: [{curso: economia-publica, tema: '1.5'}]}
+      - {id: u32, titulo: "Externalidades: Pigou, Coase y permisos", prioridad: 1, obra: [262, 727], cursos: [{curso: microeconomia-i, tema: '3.2'}, {curso: microeconomia-ii, tema: '5.1'}, {curso: economia-publica, tema: '3.1'}, {curso: economia-publica, tema: '3.2'}, {curso: economia-publica, tema: '3.3'}, {curso: economia-publica, tema: '3.4'}, {curso: economia-recursos-naturales-ambientales, tema: '4.1'}, {curso: economia-recursos-naturales-ambientales, tema: '4.2'}]}
+      - {id: u33, titulo: "Bienes públicos: Samuelson y polizón", prioridad: 1, obra: [262, 2055], cursos: [{curso: microeconomia-ii, tema: '5.2'}, {curso: economia-publica, tema: '2.1'}, {curso: economia-publica, tema: '2.2'}, {curso: economia-publica, tema: '2.3'}, {curso: economia-publica, tema: '2.4'}]}
+      - {id: u34, titulo: "Recursos comunes: la pesquería de Gordon y Schaefer", prioridad: 1, cursos: [{curso: economia-recursos-naturales-ambientales, tema: '3.1'}, {curso: economia-recursos-naturales-ambientales, tema: '3.3'}, {curso: economia-recursos-naturales-ambientales, tema: '3.4'}]}
+      - {id: u50, titulo: "Imposición óptima: la regla de Ramsey", prioridad: 2, cursos: [{curso: economia-publica, tema: '4.4'}]}
+      - {id: u49, titulo: "Votante mediano", prioridad: 2, cursos: [{curso: economia-publica, tema: '5.1'}, {curso: economia-publica, tema: '5.2'}]}
+  - nivel: 10
+    nombre: "X · Subastas, mecanismos y emparejamiento"
+    temas:
+      - {id: u36, titulo: "Subastas: primer y segundo precio, equivalencia de ingresos y precio de reserva (Myerson)", prioridad: 1, obra: [500, 1654]}
+      - {id: u37, titulo: "Emparejamiento estable: aceptación diferida (Gale y Shapley)", prioridad: 2}
+  - nivel: 11
+    nombre: "XI · Economía laboral"
+    temas:
+      - {id: u39, titulo: "Oferta de trabajo y equilibrio laboral", prioridad: 1, obra: [194, 262], cursos: [{curso: macroeconomia-i, tema: '2.2'}]}
+      - {id: u40, titulo: "Monopsonio y salario mínimo", prioridad: 1, obra: [194, 727]}
+      - {id: u41, titulo: "Búsqueda y emparejamiento (Diamond, Mortensen y Pissarides)", prioridad: 2, obra: [194, 378], cursos: [{curso: macroeconomia-ii, tema: '3.2'}]}
+      - {id: u42, titulo: "Capital humano y retorno a la educación (Becker y Mincer)", prioridad: 1, obra: [194], cursos: [{curso: economia-del-desarrollo, tema: '4.4'}]}
+      - {id: u51, titulo: "Discriminación laboral por prejuicio", prioridad: 2, obra: [194]}
+  - nivel: 12
+    nombre: "XII · Economía conductual"
+    temas:
+      - {id: u43, titulo: "Teoría prospectiva: aversión a la pérdida, referencia y probabilidades ponderadas (dotación)", prioridad: 1, cursos: [{curso: finanzas-ii, tema: '3.4'}]}
+      - {id: u44, titulo: "Preferencias sociales y cooperación: ultimátum y bien público (Fehr y Schmidt)", prioridad: 2}
+      - {id: u45, titulo: "Descuento hiperbólico, racionalidad limitada y compromiso", prioridad: 2}
+  - nivel: 13
+    nombre: "XIII · Recursos naturales y comercio"
+    temas:
+      - {id: u46, titulo: "Recurso agotable: regla de Hotelling", prioridad: 1, cursos: [{curso: economia-recursos-naturales-ambientales, tema: '2.1'}, {curso: economia-recursos-naturales-ambientales, tema: '2.2'}, {curso: economia-recursos-naturales-ambientales, tema: '2.4'}]}
+      - {id: u47, titulo: "Heckscher-Ohlin: Stolper-Samuelson y Rybczynski", prioridad: 2, obra: [236], cursos: [{curso: comercio-internacional, tema: '2.1'}, {curso: comercio-internacional, tema: '2.3'}, {curso: comercio-internacional, tema: '2.5'}]}
+      - {id: u48, titulo: "Ecuación de gravedad", prioridad: 2, obra: [236], cursos: [{curso: comercio-internacional, tema: '3.5'}]}

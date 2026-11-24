@@ -1,22 +1,20 @@
 """simuladores/macro/modelos/nivel_11/m85_inflacion_importada.py — inflación importada y passthrough (nivel 11).
 
-El canal cambiario de la inflación: cuando el sol se deprecia (E↑, m45), los
-bienes importados suben de precio en soles y arrastran el IPC. El coeficiente
-de PASSTHROUGH (traspaso) mide cuánto de una devaluación llega a los precios:
-  Δπ = passthrough · %devaluación · peso_importado
-El passthrough NO es constante: cae con la credibilidad del banco central
-(m40-m41). Economías con inflación anclada tienen passthrough bajo (~0.1),
-las de alta inflación tienen passthrough alto (~0.8) — la inflación se
-perpetúa. Combina m45/m46 (cambio) con m40 (ancla) — el mecanismo de m113.
+Cuando la moneda se deprecia, lo importado sube de precio y arrastra el IPC. El coeficiente de traspaso (passthrough)
+dice cuánto de la depreciación llega al precio de lo importado:
 
-Procedencia: literatura de exchange-rate passthrough (Taylor 2000 sobre
-passthrough y régimen de baja inflación — mención) — conocimiento general;
-calibración didáctica (passthrough peruano bajo, ~0.1-0.2, por metas).
+  Δp_imp = passthrough · dev          (Krugman y Obstfeld)
+  Δπ = peso_imp · Δp_imp              (el IPC, cesta fija: Mankiw)
+
+Dancourt (2016) da el producto de los dos: con un coeficiente de 0.2, una depreciación de 30 % agrega 6 puntos a la
+inflación; y la credibilidad del banco central lo reduce.
+
+Procedencia: las obras citadas en la ficha, en la biblioteca; calibración ilustrativa.
 """
 
 import numpy as np
 
-from base import Ecuacion, Escenario, Ficha, Modelo, Parametro, Verificacion
+from base import Ecuacion, Escenario, Ficha, Fuente, FuenteGrafica, Modelo, Parametro, Verificacion
 import config
 
 
@@ -29,13 +27,13 @@ def _curvas(p):
     pt = np.linspace(0, 1, 200)
     dpi = pt * p["dev"] * p["peso_imp"] / 100
     return {"lineas": {"$\\Delta\\pi$ importada según passthrough": (pt, dpi, config.ROJO)},
-            "puntos": [(0.1, float(_delta_pi(p, 0.1)), "ancla creíble (~0.1)"),
-                       (0.8, float(_delta_pi(p, 0.8)), "alta inflación (~0.8)"),
-                       (p["passthrough"], float(_delta_pi(p)), "tu economía")],
-            "anotacion": (f"devaluación {p['dev']:.0f}%, peso importado {p['peso_imp']:.0f}%\n"
+            "puntos": [(0.1, float(_delta_pi(p, 0.1)), "traspaso 0.1"),
+                       (0.8, float(_delta_pi(p, 0.8)), "traspaso 0.8"),
+                       (p["passthrough"], float(_delta_pi(p)), "traspaso vigente")],
+            "anotacion": (f"depreciación {p['dev']:.0f}%, peso importado {p['peso_imp']:.0f}%\n"
                           f"passthrough {p['passthrough']:.2f} → $\\Delta\\pi = "
                           f"{float(_delta_pi(p)):.1f}$ pp\n"
-                          "la credibilidad (m40) BAJA el passthrough")}
+                          "la credibilidad (m40) baja el passthrough")}
 
 
 def _resultados(p):
@@ -47,42 +45,53 @@ def _resultados(p):
 
 
 def _ecuaciones_calibradas(p):
-    return [f"$\\Delta\\pi = {p['passthrough']:.2f}\\times{p['dev']:.0f}\\%\\times"
-            f"{p['peso_imp'] / 100:.2f} = {float(_delta_pi(p)):.1f}$ pp"]
+    return [f"$\\Delta p_{{imp}} = {p['passthrough']:.2f}\\times{p['dev']:.0f}\\% = {p['passthrough'] * p['dev']:.1f}\\%$",
+            f"$\\Delta\\pi = {p['peso_imp'] / 100:.2f}\\times{p['passthrough'] * p['dev']:.1f}\\% = {float(_delta_pi(p)):.1f}$ pp"]
 
 
 _P0 = {"dev": 20.0, "peso_imp": 30.0, "passthrough": 0.15}
 
 
 def _v_passthrough_lineal():
-    dpi = _delta_pi(_P0)
-    esperado = _P0["passthrough"] * _P0["dev"] * _P0["peso_imp"] / 100
-    return abs(dpi - esperado) < 1e-9, \
-        (f"Δπ = passthrough×dev×peso = {dpi:.2f} pp exacto: la aritmética del canal importado")
+    """Los precios antes y después: una cesta con una parte importada cuyo precio sube passthrough·dev."""
+    malos = []
+    for pt in (0.1, 0.15, 0.8):
+        for peso in (10.0, 30.0):
+            p = dict(_P0, passthrough=pt, peso_imp=peso)
+            antes = 100.0
+            despues = peso * (1 + pt * p["dev"] / 100) + (100 - peso)
+            if abs(100 * (despues / antes - 1) - _resultados(p)["inflación importada (Δπ, pp)"]) > 1e-9:
+                malos.append((pt, peso))
+    x, y, _c = next(iter(_curvas(_P0)["lineas"].values()))
+    return not malos and abs(float(np.interp(0.15, x, y)) - _delta_pi(_P0)) < 1e-9, \
+        (f"el alza de una cesta con parte importada es la del modelo en seis casos; en la base, {_delta_pi(_P0):.2f} pp, "
+         "también sobre la recta dibujada" if not malos else f"no coincide en {malos}")
 
 
 def _v_credibilidad_baja_passthrough():
     dpi_anclado = _delta_pi(_P0, 0.1)
     dpi_desanclado = _delta_pi(_P0, 0.8)
     return dpi_anclado < dpi_desanclado, \
-        (f"con ancla creíble el passthrough es bajo (Δπ {dpi_anclado:.1f} vs {dpi_desanclado:.1f}): "
-         "la credibilidad (m40-m41) es lo que protege de la inflación importada")
+        (f"Δπ = {dpi_anclado:.1f} con traspaso 0.1 y {dpi_desanclado:.1f} con 0.8: "
+         "lo que baja la credibilidad es el traspaso, y con él la inflación importada")
 
 
 def _v_perу_vs_argentina():
-    # Perú (anclado, pt~0.15) vs alta inflación (pt~0.8)
+    # traspaso de la base (0.15) frente a uno alto (0.8)
     dpi_peru = _delta_pi(_P0, 0.15)
     dpi_alto = _delta_pi(_P0, 0.8)
     return dpi_alto / dpi_peru > 4, \
-        (f"la misma devaluación infla >4× más sin ancla ({dpi_peru:.1f} vs {dpi_alto:.1f} pp): "
-         "por qué el sol se deprecia sin desatar inflación (metas del BCRP, m113)")
+        (f"la misma depreciación infla {dpi_alto / dpi_peru:.1f} veces más con traspaso 0.8 que con 0.15 "
+         f"({dpi_peru:.1f} frente a {dpi_alto:.1f} pp)")
 
 
 def _v_espiral_sin_ancla():
-    # sin ancla, la inflación importada realimenta más devaluación (espiral)
-    return _P0["passthrough"] < 0.3, \
-        ("con passthrough bajo (economía anclada), la devaluación NO desata espiral "
-         "devaluación-inflación: el ancla rompe el círculo vicioso de m14")
+    """El ejemplo de la obra: coeficiente 0,2 y depreciación de 30 % dan 6 puntos, se reparta como se reparta 0,2."""
+    casos = [(0.2, 100.0), (0.5, 40.0), (0.8, 25.0), (1.0, 20.0)]
+    dpi = [_delta_pi(dict(_P0, dev=30.0, passthrough=pt, peso_imp=w)) for pt, w in casos]
+    return all(abs(d - 6.0) < 1e-9 for d in dpi), \
+        ("con passthrough·peso = 0.2 y 30 % de depreciación: " + ", ".join(f"{d:.1f}" for d in dpi)
+         + " puntos, los 6 de Dancourt (2016, p. 11)")
 
 
 MODELO = Modelo(
@@ -91,114 +100,148 @@ MODELO = Modelo(
     xlabel="Coeficiente de passthrough", ylabel="Inflación importada (Δπ, pp)",
     parametros=[
         Parametro("passthrough", _P0["passthrough"], 0.0, 1.0, 0.05, "Coeficiente de passthrough",
-                  grupo="credibilidad", definicion="cuánto de la devaluación llega a precios; BAJA con el ancla (m40)"),
-        Parametro("dev", _P0["dev"], 5, 50, 5, "Devaluación del período (%)", grupo="shock",
-                  definicion="del canal cambiario (m45, o FED m86)"),
+                  grupo="credibilidad", definicion="cuánto de la depreciación llega al precio de lo importado; baja con la credibilidad (m40)"),
+        Parametro("dev", _P0["dev"], 5, 50, 5, "Depreciación del período (%)", grupo="shock",
+                  definicion="del canal cambiario (m45, o FED m86)", unidad="%"),
         Parametro("peso_imp", _P0["peso_imp"], 10, 60, 5, "Peso de importados en el IPC (%)",
-                  grupo="estructura"),
+                  grupo="estructura", unidad="%",
+                  definicion="parte del IPC cuyo precio sigue al tipo de cambio"),
     ],
     curvas=_curvas,
     resultados=_resultados,
     ecuaciones_calibradas=_ecuaciones_calibradas,
     ficha=Ficha(
-        pregunta="¿Por qué el sol puede depreciarse 20% sin desatar inflación — y en Argentina la misma caída incendia los precios?",
-        variables=[("passthrough", "cuánto de la devaluación llega al IPC — NO es constante"),
-                   ("Δπ importada", "la inflación que resulta del canal cambiario"),
-                   ("credibilidad", "lo que baja el passthrough: el ancla de m40")],
-        derivacion=["E\\uparrow \\Rightarrow importados\\;más\\;caros\\;en\\;soles \\;(m45)",
-                    "\\Delta\\pi = passthrough\\times dev\\times peso_{imp}",
-                    "passthrough\\downarrow\\;con\\;credibilidad\\;(m40-m41)"],
-        contexto=("El canal más directo del tipo de cambio a los precios: cuando la "
-                  "moneda se deprecia, todo lo importado — combustibles, insumos, "
-                  "bienes finales — sube de precio en moneda local y arrastra el "
-                  "IPC. La clave, descubierta por Taylor (2000, mención), es que el "
-                  "coeficiente de PASSTHROUGH no es una constante técnica sino una "
-                  "función de la CREDIBILIDAD del banco central. En economías con "
-                  "inflación alta y desanclada, las empresas repasan cada "
-                  "devaluación a los precios de inmediato (passthrough ~0.8) porque "
-                  "esperan que la inflación continúe — un círculo vicioso "
-                  "(devaluación → inflación → más devaluación) que es el motor de "
-                  "las hiperinflaciones. En economías con metas de inflación "
-                  "creíbles, las empresas ABSORBEN buena parte de la devaluación en "
-                  "márgenes porque esperan que sea transitoria (passthrough ~0.1) — "
-                  "y el círculo se rompe. Esta es la razón profunda por la que el "
-                  "sol peruano puede depreciarse sin desatar inflación: dos décadas "
-                  "de metas del BCRP bajaron el passthrough (m113). La credibilidad "
-                  "no es un lujo; es lo que hace flotar sin miedo (m84)."),
-        autores=("Taylor (2000, 'Low inflation, passthrough, and the pricing power "
-                 "of firms' — mención); literatura de exchange-rate passthrough en "
-                 "emergentes (menciones)."),
+        pregunta=("¿Cuánto de una depreciación llega a los precios, y por qué la misma caída de la moneda "
+         "infla poco en una economía y mucho en otra?"),
+        variables=[
+            ("passthrough", "cuánto de la depreciación llega al precio de lo importado"),
+            ("Δπ importada", "la inflación que deja el canal cambiario"),
+            ("peso_imp", "el peso de lo importado en el IPC"),
+            ("credibilidad", "lo que baja el traspaso (Dancourt, 2016): aquí, un passthrough menor"),
+        ],
+        derivacion=[
+            "\\Delta p_{imp} = passthrough\\times dev",
+            "\\Delta\\pi = peso_{imp}\\times\\Delta p_{imp}",
+            "\\Delta\\pi = peso_{imp}\\times passthrough\\times dev",
+        ],
+        contexto=("Es el canal más directo del tipo de cambio a los precios: cuando la moneda se deprecia, "
+         "lo importado sube de precio en moneda local y arrastra el IPC. Cuánto sube lo dice el "
+         "coeficiente de traspaso. Para el Perú, Dancourt (2016) da la regla: si el coeficiente es"
+         " 0.2, una depreciación de 30 % anual agrega unos 6 puntos a la inflación durante uno o "
+         "dos semestres. La misma obra dice dos cosas más. El impacto del tipo de cambio es mayor "
+         "cuando el dólar sube. Y la credibilidad, medida por cuánto cumplió el banco central su "
+         "meta en el pasado, reduce ese impacto: si la meta se sobrepasa con excesiva frecuencia, "
+         "las expectativas tienden a salirse del rango. El modelo pone esas dos piezas, el "
+         "traspaso y el peso de lo importado, en una multiplicación."),
+        autores=("Krugman y Obstfeld (el grado de traspaso), Mankiw (el IPC de cesta fija) y Dancourt "
+         "(2016), con el coeficiente de traspaso y el efecto credibilidad para el Perú."),
         supuestos=[
-            "Passthrough lineal en la devaluación: la realidad tiene no linealidades (devaluaciones grandes tienen passthrough mayor).",
-            "El passthrough resume expectativas + poder de mercado + frecuencia de reajuste (Calvo, m53): aquí es un parámetro.",
-            "Sin efectos de segunda ronda explícitos: la indexación salarial amplifica el passthrough (los 80) — vive en el parámetro.",
+            ("Traspaso proporcional a la depreciación: el modelo no distingue entre depreciaciones "
+             "chicas y grandes, ni entre alzas y bajas del dólar."),
+            "El traspaso es un parámetro: la credibilidad que lo baja no se calcula, se pone.",
+            ("Sin efectos de segunda ronda: la inflación importada no mueve salarios ni vuelve a "
+             "depreciar la moneda."),
         ],
         ecuaciones=[
-            Ecuacion("\\Delta\\pi = passthrough\\times dev\\times peso_{imp}", "el canal importado",
-                     "tres factores: cuánto se devalúa, cuánto pesan los importados, y cuánto se "
-                     "repasa — el tercero es el que la política controla (vía credibilidad)."),
-            Ecuacion("passthrough = f(credibilidad), \\;\\; f' < 0", "la endogeneidad clave",
-                     "el passthrough CAE con la credibilidad del ancla: por eso las metas de "
-                     "inflación (m40) no solo bajan la inflación media, bajan su SENSIBILIDAD al "
-                     "tipo de cambio (verificado: 4× menos con ancla)."),
+            Ecuacion("\\Delta p_{imp} = passthrough\\times dev",
+                     "el grado de traspaso",
+                     "qué parte de la depreciación llega al precio en soles de lo importado.",
+                     fuente=Fuente(200, "461", 493, "aumentan los precios de las importaciones cuando la moneda nacional se deprecia es",
+                                   "definición del pass-through"), numero="s. n.",
+                     relacion="algebra",
+                     notacion="passthrough: grado de transferencia",
+                     pasos="la definición, en palabras: porcentaje que suben los precios de las importaciones "
+                           "por 1 % de depreciación; por una depreciación dev, passthrough·dev"),
+            Ecuacion("\\Delta\\pi = peso_{imp}\\times\\Delta p_{imp}",
+                     "el canal importado",
+                     "lo importado entra al IPC según lo que pesa: la inflación importada es el traspaso "
+                     "por la devaluación por el peso.",
+                     fuente=Fuente(1052, "86", 87, "signa ponderaciones fijas a los precios de los diferentes bienes",
+                                   "el IPC: cesta fija"), numero="s. n.",
+                     relacion="algebra",
+                     pasos="con cesta fija, la variación del IPC es el peso de lo importado por la variación de "
+                           "su precio; con la anterior, Δπ = peso·passthrough·dev"),
+            Ecuacion("\\Delta\\pi = 0.2\\times 30\\% = 6",
+                     "el traspaso al IPC en el Perú",
+                     "el coeficiente que publica la obra ya junta traspaso y peso: 0,2 de la depreciación "
+                     "llega a la inflación.",
+                     fuente=Fuente(1145, "11", 16, "si el coeficiente de traspaso es de 0.2, una depreciación de la moneda nacional",
+                                   "0,2 × 30 % = 6 puntos"), numero="s. n.",
+                     relacion="literal",
+                     notacion="coeficiente de traspaso → passthrough·peso"),
         ],
-        intuicion=("La inflación importada enseña que la credibilidad tiene un "
-                   "dividendo oculto: no solo mantiene la inflación baja en "
-                   "promedio, sino que AÍSLA a la economía de los shocks "
-                   "cambiarios. Una empresa que cree en la meta del banco central "
-                   "no repasa una devaluación transitoria a sus precios (perdería "
-                   "clientes cuando el tipo de cambio revierta); una que no cree, "
-                   "repasa todo de inmediato. Así, el mismo evento — una salida de "
-                   "capitales que deprecia la moneda (m87) — es una molestia "
-                   "transitoria en el Perú anclado y una espiral en la Argentina "
-                   "desanclada. Este es quizás el argumento más fuerte a favor de "
-                   "la independencia y la credibilidad del banco central: compran "
-                   "resiliencia a los shocks externos, que para un emergente son "
-                   "inevitables."),
-        equilibrio=("Δπ importada proporcional al passthrough (verificado); el "
-                    "passthrough mismo es el equilibrio de un juego de expectativas "
-                    "(m41): bajo con ancla creíble, alto sin ella — dos regímenes "
-                    "estables, como en m40."),
+        intuicion=("La inflación importada enseña que la credibilidad protege de los choques cambiarios. Si "
+         "el traspaso es bajo, la misma depreciación mueve poco los precios; si es alto, se repasa"
+         " casi entera. En esta calibración la diferencia entre un traspaso de 0.1 y uno de 0.8 es"
+         " de 0.6 a 4.8 puntos de inflación con una depreciación de 20 %: ocho veces. El peso de "
+         "lo importado en el IPC cuenta igual que el traspaso: los dos se multiplican."),
+        equilibrio=("Δπ es proporcional al traspaso, a la depreciación y al peso de lo importado "
+         "(comprobado). No hay un equilibrio que determinar: el traspaso se da."),
         limitaciones=[
-            "Passthrough constante en el modelo: en la realidad depende del tamaño y la persistencia esperada del shock (no lineal).",
-            "Solo el canal directo (importados): hay canales indirectos (insumos importados en bienes locales) que amplían el peso efectivo.",
-            "La credibilidad es exógena aquí: endogeneizarla (cómo se gana y pierde) es m41 — un desliz sube el passthrough.",
+            "Traspaso constante: Dancourt (2016) señala que el impacto es mayor cuando el dólar sube.",
+            ("Solo el canal directo: los insumos importados de los bienes locales entran solo si se "
+             "suben al peso."),
+            "La credibilidad es exógena: cómo se gana y se pierde es m41.",
+            ("Calibración ilustrativa: el producto passthrough·peso de la base es 0.045, menor que el "
+             "0.2 que usa Dancourt de ejemplo."),
         ],
-        evolucion=("Cierra el bloque de shocks del nivel conectando el tipo de "
-                   "cambio (m45-m46, m84) con la inflación (m40) vía el "
-                   "passthrough. Es el mecanismo directo de m113 (inflación "
-                   "peruana con datos del BCRP) y explica por qué el alza de la FED "
-                   "(m86) golpea distinto a economías ancladas y desancladas."),
+        evolucion=("Conecta el tipo de cambio (m45-m46, m84) con la inflación (m40). Es el mecanismo que "
+         "m113 mira con datos del BCRP y lo que hace distinta el alza de la FED (m86) según el "
+         "traspaso."),
+        fuentes=[Fuente(1145, "11", 16, "si el coeficiente de traspaso es de 0.2, una depreciación de la moneda nacional",
+                        "el coeficiente de traspaso y su efecto en la inflación peruana"),
+                 Fuente(1145, "9", 14, "muestran empíricamente, con un panel de países que incluye a Perú, que este efecto credibilidad",
+                        "la credibilidad baja el traspaso")],
+        graficos=[FuenteGrafica("deriva", Fuente(1145, "11", 16, "si el coeficiente de traspaso es de 0.2, una depreciación de la moneda nacional",
+                                       "la regla del traspaso"),
+                                "0.2 × 30% = 6",
+                                ejes="traspaso en abscisas; inflación importada en ordenadas",
+                                como="La regla de la obra para todos los traspasos, con la devaluación y el peso "
+                                     "dados.",
+                                busqueda=[1145, 1159, 182])],
     ),
     escenarios=[
-        Escenario("peru_anclado", "devaluación 20% con passthrough bajo (0.15)",
-                  {"passthrough": 0.15, "dev": 20.0},
-                  "solo ~0.9 pp de inflación importada: el sol se deprecia y los "
-                  "precios apenas se mueven — el dividendo de dos décadas de metas.",
-                  cadena=["devaluación del sol", "empresas creen en la meta (m40)",
-                          "absorben en márgenes, no repasan", "passthrough bajo",
-                          "poca inflación importada"]),
-        Escenario("sin_ancla", "la misma devaluación con passthrough alto (0.8)",
+        Escenario("peru_anclado", "depreciación de 20% con un traspaso más bajo (0.10)",
+                  {"passthrough": 0.10, "dev": 20.0},
+                  ("solo 0.6 puntos de inflación importada, en vez de 0.9: con menos traspaso, la moneda se "
+                   "deprecia lo mismo y los precios se mueven menos."),
+                  cadena=["depreciación de 20%",
+                          "banco central creíble: traspaso bajo",
+                          "lo importado sube 2%",
+                          "pesa 30% en el IPC",
+                          "0.6 puntos de inflación"],
+                  fuente=Fuente(1145, "9", 14, "muestran empíricamente, con un panel de países que incluye a Perú, que este efecto credibilidad",
+                                "con credibilidad, traspaso bajo")),
+        Escenario("sin_ancla", "la misma depreciación con traspaso alto (0.8)",
                   {"passthrough": 0.8, "dev": 20.0},
-                  "~4.8 pp de inflación: sin ancla, cada devaluación se repasa "
-                  "entera y alimenta la siguiente — el círculo vicioso.",
-                  cadena=["devaluación", "empresas esperan más inflación",
-                          "repasan todo de inmediato", "passthrough alto",
-                          "inflación importada → más devaluación (espiral m14)"]),
-        Escenario("guerra_cambiaria", "devaluación severa del 40% (crisis)",
+                  ("4.8 puntos de inflación, ocho veces más que con un traspaso de 0.1: si la meta se "
+                   "incumple con frecuencia, las expectativas se salen del rango y la depreciación se "
+                   "repasa."),
+                  cadena=["depreciación de 20%",
+                          "meta incumplida: expectativas fuera del rango",
+                          "traspaso alto (0.8)",
+                          "lo importado sube 16%",
+                          "4.8 puntos de inflación"],
+                  fuente=Fuente(1145, "9", 14, "excesiva frecuencia, las expectativas de inflación tenderán a situarse fuera del rango",
+                                "sin meta cumplida, expectativas fuera del rango")),
+        Escenario("guerra_cambiaria", "depreciación fuerte, de 40%, con un traspaso de 0.5",
                   {"dev": 40.0, "passthrough": 0.5},
-                  "el passthrough sube en las crisis grandes: una devaluación severa "
-                  "desancla y se repasa más — la no linealidad que agrava los "
-                  "colapsos.",
-                  cadena=["devaluación severa (crisis, m74)", "el shock desancla expectativas",
-                          "passthrough sube con el tamaño", "más inflación importada",
-                          "el ancla se pone a prueba"]),
+                  ("6.0 puntos de inflación: suben a la vez la depreciación y el traspaso, porque el impacto"
+                   " del tipo de cambio es mayor cuando el dólar sube."),
+                  cadena=["depreciación de 40%",
+                          "el dólar sube: más impacto en los precios",
+                          "traspaso de 0.5",
+                          "lo importado sube 20%",
+                          "6.0 puntos de inflación"],
+                  fuente=Fuente(1145, "11", 16, "inflación es mayor cuando el dólar sube",
+                                "más impacto cuando el dólar sube")),
     ],
     verificaciones=[
-        Verificacion("Δπ = passthrough × dev × peso exacto", _v_passthrough_lineal),
-        Verificacion("la credibilidad baja el passthrough", _v_credibilidad_baja_passthrough),
-        Verificacion("sin ancla infla >4× más (Perú vs alta inflación)", _v_perу_vs_argentina),
-        Verificacion("passthrough bajo rompe la espiral devaluación-inflación", _v_espiral_sin_ancla),
+        Verificacion("Δπ es el alza de la cesta con su parte importada", _v_passthrough_lineal),
+        Verificacion("menos traspaso, menos inflación importada", _v_credibilidad_baja_passthrough),
+        Verificacion("con traspaso 0.8 infla más de 4 veces que con 0.15", _v_perу_vs_argentina),
+        Verificacion("el ejemplo de la obra: 0.2 × 30 % = 6 puntos", _v_espiral_sin_ancla),
     ],
-    notas="El dividendo oculto de la credibilidad: aísla de los shocks cambiarios. Por eso el sol flota sin miedo.",
+    notas=("Traspaso por depreciación por peso: el coeficiente que publica Dancourt ya junta el "
+     "primero y el último."),
 )

@@ -1,20 +1,20 @@
 """simuladores/macro/modelos/nivel_05/m33_capital_humano.py — capital humano y crecimiento (Solow aumentado) — nivel 5.
 
-Mankiw-Romer-Weil (1992, mención): dos capitales que se acumulan,
+Mankiw, Romer y Weil (1992): dos capitales que se acumulan,
   y = k^α·h^β ;  Δk = s_k·y − (n+g+δ)k ;  Δh = s_h·y − (n+g+δ)h
 Estados estacionarios (por trabajador efectivo):
   k* = (s_k^{1−β} s_h^{β} / (n+g+δ))^{1/(1−α−β)} ;  h* análogo.
 Con α+β ≈ 2/3 el capital "amplio" pesa mucho pero AÚN decrece: hay
-convergencia, pero lenta (λ = (1−α−β)(n+g+δ) ≈ 2-3%) — la que se observa.
+convergencia, pero lenta (λ = (1−α−β)(n+g+δ) ≈ 2.7%), cerca del 2% observado.
 
-Procedencia: Mankiw, Romer y Weil (1992, "A Contribution to the Empirics
-of Economic Growth", mención) — conocimiento general; educación →
-productividad como canal (Lucas 1988, mención).
+Procedencia: Acemoglu (pp. 100-108) y Barro y Sala-i-Martin (pp. 60-61), que
+exponen a Mankiw, Romer y Weil, en la biblioteca (las citas, en la ficha);
+calibración ilustrativa.
 """
 
 import numpy as np
 
-from base import Ecuacion, Escenario, Ficha, Modelo, Parametro, Verificacion
+from base import Ecuacion, Escenario, Ficha, Fuente, FuenteGrafica, Modelo, Parametro, Verificacion
 import config
 
 
@@ -43,12 +43,17 @@ def _tray(p, T=None):
 
 
 def _curvas(p):
-    t, k, h, y = _tray(p)
+    _, kt, ht, _ = _tray(p)
     ks, hs, ys = _ee(p)
-    return {"lineas": {"ingreso $y_t = k^{\\alpha}h^{\\beta}$": (t, y, config.AZUL2),
-                       "capital físico $k_t$": (t, k, config.GRIS),
-                       "capital humano $h_t$": (t, h, config.VERDE),
-                       "$y^*$": (t, np.full(len(t), ys), config.DORADO)},
+    ngd = _ngd(p)
+    k = np.linspace(0.02, 1.6, 300) * max(ks, float(kt.max()))
+    h_k0 = (ngd * k ** (1 - p["alpha"]) / p["s_k"]) ** (1 / p["beta"])      # k̇ = 0
+    h_h0 = (p["s_h"] * k ** p["alpha"] / ngd) ** (1 / (1 - p["beta"]))      # ḣ = 0
+    v = h_k0 <= 1.6 * max(hs, float(ht.max()))
+    return {"lineas": {"$\\dot{k} = 0$": (k[v], h_k0[v], config.AZUL2),
+                       "$\\dot{h} = 0$": (k, h_h0, config.VERDE),
+                       "trayectoria $(k_t, h_t)$": (kt, ht, config.ROJO)},
+            "equilibrio": (ks, hs),
             "anotacion": (f"$k^*={ks:.2f}$, $h^*={hs:.2f}$, $y^*={ys:.2f}$\n"
                           f"$\\lambda = (1-\\alpha-\\beta)(n{{+}}g{{+}}\\delta) = "
                           f"{(1 - p['alpha'] - p['beta']) * _ngd(p):.3f}$: convergencia LENTA")}
@@ -67,7 +72,10 @@ def _resultados(p):
 def _ecuaciones_calibradas(p):
     ks, hs, ys = _ee(p)
     return [f"$y = k^{{{p['alpha']:.2f}}}\\,h^{{{p['beta']:.2f}}}$",
-            f"$s_k = {p['s_k']:.2f}, \\quad s_h = {p['s_h']:.2f}$",
+            f"$\\dot k = {p['s_k']:.2f}\\,y - {_ngd(p):.3f}\\,k, \\quad "
+            f"\\dot h = {p['s_h']:.2f}\\,y - {_ngd(p):.3f}\\,h$",
+            f"$\\lambda = (1-{p['alpha']:.2f}-{p['beta']:.2f}) \\times {_ngd(p):.3f} "
+            f"= {(1 - p['alpha'] - p['beta']) * _ngd(p):.4f}$",
             f"$k^* = {ks:.2f}, \\quad h^* = {hs:.2f}, \\quad y^* = {ys:.2f}$"]
 
 
@@ -94,8 +102,8 @@ def _v_convergencia_lenta():
     lam = (1 - _P0["alpha"] - _P0["beta"]) * _ngd(_P0)
     lam_solow = (1 - _P0["alpha"]) * _ngd(_P0)
     ok = lam < lam_solow and 0.02 < lam < 0.04
-    return ok, (f"λ={lam:.3f} (vs {lam_solow:.3f} sin capital humano): la convergencia al "
-                "~2-3% anual que los datos muestran — la anomalía de m27, resuelta")
+    return ok, (f"λ={lam:.3f} (vs {lam_solow:.3f} sin capital humano): la mitad de rápido, "
+                "cerca del ~2% anual observado — la anomalía de m27, casi resuelta")
 
 
 def _v_complementariedad():
@@ -109,103 +117,139 @@ def _v_complementariedad():
 MODELO = Modelo(
     id="m33", nivel=5,
     nombre="Capital humano y crecimiento (Solow aumentado)",
-    xlabel="Período $t$", ylabel="Por trabajador efectivo",
+    xlabel="Capital físico ($k$)", ylabel="Capital humano ($h$)",
     parametros=[
         Parametro("s_h", _P0["s_h"], 0.02, 0.35, 0.01, "Inversión educativa s_h", grupo="conducta",
                   definicion="fracción del ingreso invertida en capital humano"),
         Parametro("s_k", _P0["s_k"], 0.05, 0.4, 0.01, "Inversión física s_k", grupo="conducta",
                   definicion="fracción invertida en máquinas e infraestructura"),
-        Parametro("beta", _P0["beta"], 0.2, 0.45, 0.01, "Participación del capital humano β", grupo="tecnología"),
-        Parametro("alpha", _P0["alpha"], 0.2, 0.45, 0.01, "Participación del capital físico α", grupo="tecnología"),
-        Parametro("n", _P0["n"], 0.0, 0.04, 0.005, "Crecimiento poblacional n", grupo="filtraciones"),
-        Parametro("g", _P0["g"], 0.0, 0.04, 0.005, "Progreso técnico g", grupo="filtraciones"),
-        Parametro("delta", _P0["delta"], 0.02, 0.10, 0.005, "Depreciación δ", grupo="filtraciones"),
-        Parametro("k0", _P0["k0"], 0.2, 8.0, 0.2, "Capital físico inicial", grupo="historia"),
-        Parametro("h0", _P0["h0"], 0.2, 8.0, 0.2, "Capital humano inicial", grupo="historia"),
-        Parametro("T", _P0["T"], 40, 250, 10, "Períodos simulados", grupo="historia"),
+        Parametro("beta", _P0["beta"], 0.2, 0.45, 0.01, "Participación del capital humano β", grupo="tecnología",
+                  definicion="elasticidad del producto respecto del capital humano"),
+        Parametro("alpha", _P0["alpha"], 0.2, 0.45, 0.01, "Participación del capital físico α", grupo="tecnología",
+                  definicion="elasticidad del producto respecto del capital físico"),
+        Parametro("n", _P0["n"], 0.0, 0.04, 0.005, "Crecimiento poblacional n", grupo="filtraciones",
+                  unidad="por período",
+                  definicion="crecimiento de la población, que diluye el capital por trabajador"),
+        Parametro("g", _P0["g"], 0.0, 0.04, 0.005, "Progreso técnico g", grupo="filtraciones", unidad="por período",
+                  definicion="crecimiento de la eficiencia del trabajo"),
+        Parametro("delta", _P0["delta"], 0.02, 0.10, 0.005, "Depreciación δ", grupo="filtraciones",
+                  unidad="por período",
+                  definicion="fracción del capital que se desgasta cada período"),
+        Parametro("k0", _P0["k0"], 0.2, 8.0, 0.2, "Capital físico inicial", grupo="historia",
+                  definicion="capital físico por trabajador efectivo en el período 0"),
+        Parametro("h0", _P0["h0"], 0.2, 8.0, 0.2, "Capital humano inicial", grupo="historia",
+                  definicion="capital humano por trabajador efectivo en el período 0"),
+        Parametro("T", _P0["T"], 40, 250, 10, "Períodos simulados", grupo="historia", unidad="períodos",
+                  definicion="cuántos períodos se simulan"),
     ],
     curvas=_curvas,
     resultados=_resultados,
     ecuaciones_calibradas=_ecuaciones_calibradas,
     ficha=Ficha(
-        pregunta="¿Cuánto del ingreso de las naciones explican la educación y las máquinas juntas — sin apelar a milagros?",
+        pregunta="¿Cuánto de las diferencias de ingreso entre países explican la educación y las máquinas juntas?",
         variables=[("k, h", "capital físico y humano — endógenas (dos acumulaciones)"),
                    ("y", "ingreso por trabajador efectivo — endógena"),
                    ("s_k, s_h", "las DOS decisiones de inversión de una sociedad"),
                    ("α+β", "peso del capital amplio — decide la velocidad de todo")],
         derivacion=["y = k^{\\alpha}\\,h^{\\beta}",
-                    "\\Delta k = s_k\\,y - (n+g+\\delta)k \\;;\\; \\Delta h = s_h\\,y - (n+g+\\delta)h",
+                    "\\dot{k} = s_k\\,y - (n+g+\\delta)\\,k = 0, \\;\\; \\dot{h} = s_h\\,y - (n+g+\\delta)\\,h = 0 \\;\\Rightarrow\\; \\frac{h^*}{k^*} = \\frac{s_h}{s_k}",
+                    "(n+g+\\delta)\\,k^* = s_k\\,(k^*)^{\\alpha+\\beta}\\,\\Big(\\frac{s_h}{s_k}\\Big)^{\\beta}",
                     "k^* = \\Big(\\frac{s_k^{1-\\beta} s_h^{\\beta}}{n+g+\\delta}\\Big)^{\\frac{1}{1-\\alpha-\\beta}}"],
-        contexto=("En 1992, cuando el crecimiento endógeno (m32) parecía enterrar a "
-                  "Solow, Mankiw, Romer y Weil hicieron la pregunta contraria: ¿y si "
-                  "a Solow solo le faltaba UN factor? Añadiendo capital humano — "
-                  "educación acumulable como las máquinas — el viejo modelo explica "
-                  "~80% de las diferencias de ingreso entre países y predice la "
-                  "convergencia lenta (~2%) que los datos muestran. La defensa más "
-                  "elegante de Solow… con la escuela como tercera protagonista."),
-        autores=("Mankiw, Romer y Weil (1992, mención); el capital humano como motor "
-                 "viene de Schultz y Becker (menciones) y su versión dinámica de "
-                 "Lucas (1988, mención)."),
+        contexto=("Frente al crecimiento endógeno (m32), Mankiw, Romer y Weil (1992) hicieron la pregunta contraria: "
+                  "¿y si a Solow solo le faltaba UN factor? Con capital humano — educación acumulable como las "
+                  "máquinas — su regresión explica cerca de 78% de las diferencias de ingreso por habitante entre "
+                  "países (Acemoglu, p. 108; con datos posteriores, menos), y la convergencia se vuelve lenta, cerca "
+                  "del 2% observado."),
+        autores=("Mankiw, Romer y Weil (1992), por Acemoglu (cap. 3) y Barro y Sala-i-Martin (pp. 60-61)."),
         supuestos=[
-            "El capital humano se ACUMULA como el físico (invirtiendo ingreso: años de escuela, salud) y se deprecia igual.",
+            "El capital humano se ACUMULA como el físico (invirtiendo ingreso) y se deprecia igual.",
             "α+β < 1: el capital amplio pesa mucho (≈2/3) pero AÚN decrece — ni Solow puro ni AK.",
             "Misma tecnología g exógena para todos (la parte de m29 que sigue sin teoría).",
         ],
         ecuaciones=[
             Ecuacion("y = k^{\\alpha}\\,h^{\\beta}", "producción con dos capitales",
-                     "máquinas y educación son factores SEPARADOS y complementarios: cada uno "
-                     "con rendimientos decrecientes propios, potentes en conjunto."),
+                     "máquinas y educación son factores SEPARADOS y complementarios: cada uno con rendimientos "
+                     "decrecientes propios, potentes en conjunto.",
+                     fuente=Fuente(1523, "103", 115, "suppose that the aggregate production function is",
+                                   "ŷ = k^α h^β"), numero="(3.18)",
+                     relacion="literal",
+                     notacion="por unidad de trabajo efectivo"),
+            Ecuacion("\\dot{k} = s_k\\,k^{\\alpha} h^{\\beta} - (n+g+\\delta)\\,k", "acumulación de capital físico",
+                     "la fracción s_k del producto se invierte en capital físico.",
+                     fuente=Fuente(150, "60", 79, "they assume that the investment rates in the two forms of capital",
+                                   "k̂̇ = sk Ã k̂^{α−1} ĥ^η − (δ + n + x)"), numero="(1.55)",
+                     relacion="algebra", pasos="(1.55) multiplicada por k̂, con Ã = 1",
+                     notacion="η → β; x → g; por unidad de trabajo efectivo"),
+            Ecuacion("\\dot{h} = s_h\\,k^{\\alpha} h^{\\beta} - (n+g+\\delta)\\,h", "acumulación de capital humano",
+                     "la fracción s_h del producto se invierte en educación.",
+                     fuente=Fuente(150, "61", 80, "is another exogenous constant",
+                                   "ĥ̇ = sh Ã k̂^α ĥ^{η−1} − (δ + n + x)"), numero="(1.56)",
+                     relacion="algebra", pasos="(1.56) multiplicada por ĥ, con Ã = 1",
+                     notacion="η → β; x → g; por unidad de trabajo efectivo"),
             Ecuacion("\\lambda = (1-\\alpha-\\beta)\\,(n+g+\\delta)", "la velocidad reconciliada",
-                     "con α+β=2/3, λ≈2.7%: la convergencia lenta que m27 no podía explicar con "
-                     "α=1/3 — el capital amplio hace largos los largos plazos."),
+                     "con α+β=2/3, λ≈2.7%: la convergencia lenta que m27 no podía explicar con α=1/3 — el capital "
+                     "amplio hace largos los largos plazos.",
+                     fuente=Fuente(150, "60", 79, "an expression for the convergence coefficient in the steady state",
+                                   "β* = (1 − α − η)(δ + n + x)"), numero="(1.54)",
+                     relacion="literal",
+                     notacion="β* → λ; η → β; x → g"),
         ],
-        intuicion=("Entre Solow (α=1/3, converge rápido, el capital explica poco) y AK "
-                   "(α=1, no converge nunca, el capital lo es todo), MRW encuentra el "
-                   "punto empíricamente dulce: α+β≈2/3. Las máquinas sin escuelas se "
-                   "desperdician y las escuelas sin máquinas también (complementariedad "
-                   "verificada): la política de crecimiento es una CARTERA, no una "
-                   "bala de plata."),
-        equilibrio=("Sistema 2D con punto fijo (k*, h*) globalmente estable (iteración "
-                    "= fórmulas, verificado): la lógica de Solow sobrevive con dos "
-                    "capitales — mientras α+β<1."),
+        intuicion=("Entre Solow (α=1/3, converge rápido) y AK (α=1, no converge nunca) está α+β≈2/3: converge "
+                   "despacio. Las máquinas sin escuelas rinden menos y las escuelas sin máquinas también "
+                   "(complementariedad verificada): la política de crecimiento es una CARTERA, no una bala de plata."),
+        equilibrio=("Sistema 2D con punto fijo (k*, h*) único; la simulación llega a las fórmulas (verificado): la "
+                    "lógica de Solow sobrevive con dos capitales — mientras α+β<1."),
         limitaciones=[
-            "Mide educación en cantidad (años/inversión), no CALIDAD — la crítica empírica más dura (Hanushek, mención).",
-            "Causalidad disputada: ¿la educación enriquece o los ricos se educan? MRW es contabilidad, no identificación.",
-            "h como 'stock' individual ignora externalidades del conocimiento (Lucas 1988): si existen, el mundo se acerca a m32.",
+            "Mide la educación por la inversión, no por su CALIDAD.",
+            "La regresión no identifica la causalidad: si la tecnología se correlaciona con la inversión, el ajuste "
+            "atribuye de más a los capitales (Acemoglu, p. 108).",
+            "h como 'stock' individual ignora externalidades del conocimiento: si existen, el mundo se acerca a m32.",
             "g sigue exógeno: el modelo explica NIVELES y transiciones, no la frontera tecnológica.",
         ],
-        evolucion=("Cierra el nivel 5 reconciliando teoría y datos: la agenda que "
-                   "sigue es endogeneizar g (ideas: Romer 1990, nivel 8+) y medir "
-                   "esto con datos reales — para el Perú, educación → productividad → "
-                   "crecimiento es exactamente el eje de m106/m112 (nivel 12) y del "
-                   "proyecto de reportes educativos de datafw."),
+        evolucion=("Cierra el nivel 5: con α+β≈2/3 el modelo de Solow se acerca a la velocidad observada. Queda "
+                   "fuera lo que el nivel no explica, g. El nivel 6 pasa al dinero."),
+        fuentes=[Fuente(1523, "100", 112, "in the augmented Solow model with human capital, there exists a unique steady-state equilibrium",
+                        "el Solow aumentado de Mankiw, Romer y Weil: (k*, h*) único"),
+                 Fuente(150, "60", 79, "expression for the convergence coefficient in the steady state",
+                        "λ = (1 − α − β)(n + g + δ); la obra escribe η y x")],
+        graficos=[FuenteGrafica("reproduce", Fuente(1523, "103", 115, "Dynamics of physical capital-labor and human capital-labor ra",
+                                       "los lugares k̇ = 0 y ḣ = 0"),
+                                "Figure 3.2",
+                                ejes="k en abscisas; h en ordenadas",
+                                como="Los dos lugares crecientes, su cruce (k*, h*) y una trayectoria hacia él.")],
     ),
     escenarios=[
         Escenario("apuesta_educativa", "duplicar la inversión en educación (s_h: 0.10→0.20)",
                   {"s_h": 0.20},
-                  "y* casi se duplica (+96%): con β=1/3 la educación rinde tanto como "
-                  "las máquinas — pero tarda décadas en madurar (λ≈2.7%).",
-                  cadena=["↑s_h", "h se acumula (lento: escolarizar toma décadas)",
+                  "y* casi se duplica (+96%): con β = α la educación rinde tanto como las máquinas — pero tarda "
+                  "(λ≈2.7%, semivida de unos 25 períodos).",
+                  cadena=["↑s_h", "h se acumula despacio",
                           "y sube con h", "más ingreso financia también más k",
-                          "y* casi el doble — a una generación de plazo"]),
+                          "y* casi el doble, a largo plazo"],
+                  fuente=Fuente(1523, "102", 114, "will translate into higher normalized output per capita",
+                                "s_h mayor, y* mayor")),
         Escenario("solo_maquinas", "todo a lo físico: s_k=0.25, s_h=0.05",
                   {"s_k": 0.25, "s_h": 0.05},
-                  "máquinas sin operarios calificados: y* menor que con cartera "
-                  "balanceada del MISMO esfuerzo total — la complementariedad castiga.",
+                  "y* = 1.92 frente a 3.39 con el MISMO esfuerzo total repartido por igual: con poco h, cada máquina "
+                  "rinde menos.",
                   cadena=["↑s_k con ↓s_h", "k abundante, h escaso",
-                          "rendimiento de k cae (falta h complementario)", "y* menor que balanceado"]),
+                          "rendimiento de k cae (falta h complementario)", "y* menor que balanceado"],
+                  fuente=Fuente(1523, "104", 116, "The same applies for a higher saving rate in human capital",
+                                "k* y h* dependen de las dos tasas (3.19)")),
         Escenario("cartera_balanceada", "mismo esfuerzo total, repartido: s_k=s_h=0.15",
                   {"s_k": 0.15, "s_h": 0.15},
                   "con α=β, el reparto simétrico maximiza y* para un esfuerzo dado: "
                   "la política de crecimiento como problema de cartera.",
                   cadena=["s_k = s_h", "k y h crecen a la par", "ningún factor estrangula al otro",
-                          "y* máximo para el esfuerzo total dado"]),
+                          "y* máximo para el esfuerzo total dado"],
+                  fuente=Fuente(1523, "104", 116, "This expression shows that the relative contributions of the saving rates for physical and",
+                                "(3.20): con α = β, las dos tasas pesan igual")),
     ],
     verificaciones=[
         Verificacion("punto fijo 2D: iteración = fórmulas cerradas", _v_punto_fijo),
         Verificacion("la educación paga: ↑s_h casi duplica y*", _v_educacion_paga),
-        Verificacion("λ ≈ 2-3%: la convergencia lenta observada", _v_convergencia_lenta),
+        Verificacion("λ ≈ 2-3%: convergencia lenta, cerca de la observada", _v_convergencia_lenta),
         Verificacion("complementariedad: balancear > solo máquinas", _v_complementariedad),
     ],
-    notas="Solow defendido con la escuela: α+β≈2/3 reconcilia teoría y datos. Cierra el nivel 5.",
+    notas="Solow con la escuela: α+β≈2/3 acerca la teoría a los datos. Cierra el nivel 5.",
 )

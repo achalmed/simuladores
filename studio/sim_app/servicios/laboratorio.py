@@ -19,7 +19,7 @@ from pathlib import Path
 from sim_app.servicios import rutas
 
 AJENOS = ("config", "base", "graficos", "laboratorio", "reporte", "fuentes", "app", "navegador", "modelos",
-          "pedagogia")
+          "pedagogia", "estilo", "disciplina")
 NOMBRES = {"macro": "Macroeconomía", "estadistica": "Estadística", "econometria": "Econometría",
            "micro": "Microeconomía", "mate": "Matemáticas", "demo": "Demostración"}
 ICONOS = {"macro": "office-chart-line", "estadistica": "office-chart-bar", "econometria": "office-chart-scatter",

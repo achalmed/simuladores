@@ -1,59 +1,42 @@
-"""simuladores/macro/modelos/nivel_11/m96_crisis_deuda_soberana.py — crisis de deuda soberana: el episodio (Grecia, Argentina) — nivel 11, cierre del nivel de escenarios.
+"""simuladores/macro/modelos/nivel_11/m96_crisis_deuda_soberana.py — crisis de deuda soberana (nivel 11).
 
-El caso histórico que integra todo el arco fiscal (m63-m65) con la zona de
-crisis (m76). Reconstruye la ANATOMÍA de una crisis soberana en fases:
-  (1) acumulación: déficits crónicos elevan la deuda hacia la zona (m64)
-  (2) detonante: un shock (recesión, revelación estadística, contagio) empuja
-      a la zona de crisis (m76) — la prima salta
-  (3) espiral: la prima alta sube el servicio, que sube la deuda, que sube la
-      prima (m78) — la trampa se cierra
-  (4) resolución: rescate con condicionalidad (Grecia/Troika), reestructuración
-      (Argentina), o backstop que coordina (Draghi/euro, m76)
-El desenlace depende de: ¿hay backstop? ¿la deuda es en moneda propia?
-¿el ajuste es viable políticamente (m69)? Combina m64, m76, m78, m69.
+La deuda/PIB de De Gregorio (5.9) con dos equilibrios (Romer, (12.43); Blanchard, p. 467): por debajo del umbral nadie
+teme un impago y la prima es la base; por encima, el mercado puede pedir la prima de crisis. Esa prima es la de
+Blanchard, (1 + i) = (1 − p)(1 + i + x): de ella sale la probabilidad p que teme el mercado, y un respaldo que cubre la
+fracción `backstop` de la pérdida la baja a x = (1 + i)q/(1 − q), q = p(1 − backstop). El ajuste contrae el PIB el año
+en que se hace (el multiplicador), y una quita reduce la deuda.
 
-Procedencia: crisis del euro (Grecia 2010-2015) y Argentina (2001, 2018 —
-menciones) sobre m64/m76/m78 — conocimiento general; calibración didáctica.
+Procedencia: las obras citadas en la ficha; calibración ilustrativa.
 """
 
 import numpy as np
 
-from base import Ecuacion, Escenario, Ficha, Modelo, Parametro, Verificacion
+from base import Ecuacion, Escenario, Ficha, Fuente, FuenteGrafica, Modelo, Parametro, Verificacion
 import config
 
 
-def _senda(p, T=None):
-    T = int(round(T if T is not None else p["T"]))
-    b = np.empty(T + 1); prima = np.empty(T + 1)
-    b[0] = p["b0"]
-    for t in range(T + 1):
-        # prima salta al entrar en la zona de crisis (m76)
-        en_zona = b[t] > p["umbral_zona"]
-        prima[t] = p["prima_base"] + (p["prima_crisis"] if en_zona else 0.0)
-        if t < T:
-            r_ef = p["rf"] + prima[t]
-            # backstop reduce la prima efectiva (coordina al equilibrio bueno)
-            r_ef -= p["backstop"] * (prima[t] - p["prima_base"])
-            # ajuste primario (con daño al crecimiento si es austero, m69)
-            g_ef = p["g"] - p["ajuste"] * p["dano_austeridad"]
-            b[t + 1] = b[t] * (1 + r_ef / 100) / (1 + g_ef / 100) - p["ajuste"]
-            b[t + 1] = max(b[t + 1], p.get("quita", 0.0) if p.get("reestructura") and t == p.get("t_quita", -1) else b[t + 1])
-    return np.arange(T + 1), b, prima
+def _prima_crisis(p):
+    """La prima de crisis con respaldo, en pp: x = (1+i)·q/(1−q) con q = p·(1−backstop)."""
+    i = (p["rf"] + p["prima_base"]) / 100
+    x0 = p["prima_crisis"] / 100
+    q = x0 / (1 + i + x0) * (1 - p["backstop"])
+    return 100 * (1 + i) * q / (1 - q)
 
 
 def _senda_reest(p, T=None):
-    """Versión con reestructuración: quita del `quita`% en t_quita."""
+    """Senda de deuda y prima; con `reestructura`, una quita del `quita`% en t_quita."""
+    t_quita = int(round(p["t_quita"]))
     T = int(round(T if T is not None else p["T"]))
     b = np.empty(T + 1); prima = np.empty(T + 1)
     b[0] = p["b0"]
     for t in range(T + 1):
         en_zona = b[t] > p["umbral_zona"]
-        prima[t] = p["prima_base"] + (p["prima_crisis"] if en_zona else 0.0)
+        prima[t] = p["prima_base"] + (_prima_crisis(p) if en_zona else 0.0)
         if t < T:
-            r_ef = p["rf"] + prima[t] - p["backstop"] * (prima[t] - p["prima_base"])
-            g_ef = p["g"] - p["ajuste"] * p["dano_austeridad"]
+            r_ef = p["rf"] + prima[t]
+            g_ef = p["g"] - (p["ajuste"] * p["dano_austeridad"] if t == 0 else 0.0)   # el año del ajuste
             b[t + 1] = b[t] * (1 + r_ef / 100) / (1 + g_ef / 100) - p["ajuste"]
-            if p["reestructura"] and t + 1 == p["t_quita"]:
+            if p["reestructura"] and t + 1 == t_quita:
                 b[t + 1] *= (1 - p["quita"] / 100)      # quita
     return np.arange(T + 1), b, prima
 
@@ -61,9 +44,9 @@ def _senda_reest(p, T=None):
 def _curvas(p):
     t, b, prima = _senda_reest(p)
     return {"lineas": {"deuda/PIB $b_t$ (%)": (t, b, config.AZUL2),
-                       "prima de riesgo (pp)": (t, 100 + prima * 3, config.ROJO),
+                       "prima de riesgo (pp)": (t, prima, config.ROJO),
                        "umbral zona de crisis (m76)": (t, np.full(len(t), p["umbral_zona"]), config.GRIS)},
-            "puntos": ([(p["t_quita"], float(b[p["t_quita"]]), "reestructuración")]
+            "puntos": ([(int(round(p["t_quita"])), float(b[int(round(p["t_quita"]))]), "reestructuración")]
                        if p["reestructura"] else []),
             "anotacion": (f"deuda inicial {p['b0']:.0f}%, umbral zona {p['umbral_zona']:.0f}%\n"
                           f"backstop {p['backstop'] * 100:.0f}%, ajuste {p['ajuste']:.1f}\n"
@@ -82,8 +65,11 @@ def _resultados(p):
 
 
 def _ecuaciones_calibradas(p):
-    return [f"prima $= {p['prima_base']:.1f} + {p['prima_crisis']:.1f}\\,(b > {p['umbral_zona']:.0f})$",
-            f"backstop reduce la prima {p['backstop'] * 100:.0f}\\%; ajuste {p['ajuste']:.1f}/período"]
+    x = _prima_crisis(p)
+    r = p["rf"] + p["prima_base"] + (x if p["b0"] > p["umbral_zona"] else 0.0)
+    return [f"$x = {x:.2f}$ pp (respaldo {p['backstop']:.1f}); en la zona, $b > {p['umbral_zona']:.0f}$, "
+            f"la prima es ${p['prima_base']:.1f} + {x:.2f}$",
+            f"$b_{{t+1}} = \\frac{{1+{r / 100:.4f}}}{{1+({p['g'] / 100:.3f})}}\\,b_t - {p['ajuste']:.1f}$ con la tasa del año 0 (el primero, $g$ menos el daño)"]
 
 
 _P0 = {"b0": 100.0, "umbral_zona": 90.0, "prima_base": 1.0, "prima_crisis": 6.0,
@@ -94,184 +80,224 @@ _P0 = {"b0": 100.0, "umbral_zona": 90.0, "prima_base": 1.0, "prima_crisis": 6.0,
 def _v_entra_en_zona():
     t, b, prima = _senda_reest(_P0)
     return float(prima.max()) > _P0["prima_base"] + 1, \
-        (f"la deuda entra en la zona de crisis y la prima SALTA (a {float(prima.max()):.1f} pp): "
-         "el detonante que empuja del equilibrio bueno al malo (m76)")
+        (f"con deuda de {float(b[0]):.0f}%, sobre el umbral, la prima es {float(prima.max()):.1f} pp "
+         f"en vez de {_P0['prima_base']:.1f} (m76)")
 
 
 def _v_austeridad_no_basta():
     t, b, prima = _senda_reest(dict(_P0, backstop=0.0, reestructura=0.0))
     return float(b[-1]) > 80, \
-        (f"solo con austeridad, la deuda NO baja lo suficiente ({float(b[-1]):.0f}%): el ajuste "
-         "daña el crecimiento (m69) y la prima alta pesa — la trampa de Grecia (m78)")
+        (f"solo con un ajuste de {_P0['ajuste']:.0f}, la deuda llega a {float(b[-1]):.0f}% en quince años: "
+         "la prima de crisis pesa más (m78)")
 
 
 def _v_backstop_coordina():
     b_sin = float(_senda_reest(dict(_P0, backstop=0.0))[1][-1])
     b_con = float(_senda_reest(dict(_P0, backstop=0.9))[1][-1])
     return b_con < b_sin, \
-        (f"un backstop creíble (Draghi) reduce la prima y estabiliza la deuda ({b_sin:.0f}→"
-         f"{b_con:.0f}%): coordina al equilibrio bueno SIN gastar apenas (m76)")
+        (f"un respaldo de 0.9 baja la prima y la deuda final de {b_sin:.0f}% a {b_con:.0f}% (m76)")
 
 
 def _v_reestructurar_resetea():
     b_sin = float(_senda_reest(dict(_P0, reestructura=0.0))[1][-1])
     b_con = float(_senda_reest(dict(_P0, reestructura=1.0))[1][-1])
     return b_con < b_sin, \
-        (f"una reestructuración con quita del 40% deja la deuda mucho más baja ({b_sin:.0f}→"
-         f"{b_con:.0f}%): el reset de Argentina — con el costo de perder el acceso al mercado (m78)")
+        (f"una quita del 40% baja la deuda final de {b_sin:.0f}% a {b_con:.0f}%: la saca de la zona (m78)")
 
 
 MODELO = Modelo(
     id="m96", nivel=11,
     nombre="Crisis de deuda soberana (episodio)",
-    xlabel="Año $t$", ylabel="Deuda/PIB (%) e índices",
+    xlabel="Año $t$", ylabel="Deuda/PIB (%) y prima (pp)",
     parametros=[
-        Parametro("backstop", _P0["backstop"], 0.0, 1.0, 0.1, "Fuerza del backstop (Draghi)",
-                  grupo="resolución", definicion="prestamista que coordina al equilibrio bueno (m76)"),
+        Parametro("backstop", _P0["backstop"], 0.0, 1.0, 0.1, "Respaldo (backstop)",
+                  grupo="resolución", definicion="fracción de la pérdida que cubre: q = p(1 − backstop) (m76)"),
         Parametro("reestructura", _P0["reestructura"], 0, 1, 1, "¿Reestructurar? (quita)",
-                  grupo="resolución", definicion="el reset de Argentina (m78)"),
+                  grupo="resolución", definicion="1: hay quita en el año elegido (m78)"),
         Parametro("ajuste", _P0["ajuste"], 0, 5, 0.5, "Ajuste primario (austeridad)", grupo="política",
-                  definicion="esfuerzo fiscal; daña el crecimiento (m69)"),
-        Parametro("b0", _P0["b0"], 60, 160, 10, "Deuda inicial (%)", grupo="posición"),
-        Parametro("prima_crisis", _P0["prima_crisis"], 2, 12, 1, "Salto de prima en la zona (pp)",
-                  grupo="mercado"),
+                  definicion="superávit primario de cada año; contrae el PIB el primero (m69)", unidad="% del PIB"),
+        Parametro("b0", _P0["b0"], 40, 160, 10, "Deuda inicial (%)", grupo="posición", unidad="% del PIB",
+                  definicion="deuda en el año 0"),
+        Parametro("prima_crisis", _P0["prima_crisis"], 2, 12, 1, "Prima de crisis sin respaldo (pp)",
+                  grupo="mercado", unidad="pp",
+                  definicion="cuánto salta la prima en la zona si nadie respalda"),
         Parametro("dano_austeridad", _P0["dano_austeridad"], 0, 0.8, 0.1, "Daño de la austeridad a g (m69)",
-                  grupo="política"),
-        Parametro("quita", _P0["quita"], 20, 70, 5, "Tamaño de la quita (%)", grupo="resolución"),
-        Parametro("t_quita", _P0["t_quita"], 2, 10, 1, "Año de la reestructuración", grupo="resolución"),
+                  grupo="política", unidad="pp por pp",
+                  definicion="crecimiento que cuesta, el primer año, cada punto de ajuste"),
+        Parametro("quita", _P0["quita"], 20, 70, 5, "Tamaño de la quita (%)", grupo="resolución", unidad="%",
+                  definicion="parte de la deuda que se perdona; solo actúa con ¿Reestructurar? en 1 (la base es 0)"),
+        Parametro("t_quita", _P0["t_quita"], 2, 10, 1, "Año de la reestructuración", grupo="resolución",
+                  unidad="año",
+                  definicion="año de la quita; solo actúa con ¿Reestructurar? en 1 (la base es 0)"),
         Parametro("umbral_zona", _P0["umbral_zona"], 60, 130, 5, "Umbral de la zona de crisis (%)",
-                  grupo="mercado", definicion="deuda a la que la prima salta (m76)"),
-        Parametro("prima_base", _P0["prima_base"], 0.5, 3, 0.25, "Prima base (pp)", grupo="mercado"),
-        Parametro("rf", _P0["rf"], 0.5, 4, 0.25, "Tasa libre de riesgo rf (%)", grupo="mercado"),
-        Parametro("g", _P0["g"], -2, 4, 0.5, "Crecimiento base g (%)", grupo="fundamentos"),
-        Parametro("T", _P0["T"], 10, 25, 1, "Años simulados", grupo="experimento"),
+                  grupo="mercado", definicion="deuda a la que la prima salta (m76)", unidad="% del PIB"),
+        Parametro("prima_base", _P0["prima_base"], 0.5, 3, 0.25, "Prima base (pp)", grupo="mercado", unidad="pp",
+                  definicion="prima fuera de la zona"),
+        Parametro("rf", _P0["rf"], 0.5, 4, 0.25, "Tasa libre de riesgo rf (%)", grupo="mercado", unidad="%",
+                  definicion="tasa sin riesgo"),
+        Parametro("g", _P0["g"], -2, 4, 0.5, "Crecimiento base g (%)", grupo="fundamentos", unidad="%",
+                  definicion="crecimiento sin ajuste"),
+        Parametro("T", _P0["T"], 10, 25, 1, "Años simulados", grupo="experimento", unidad="años",
+                  definicion="cuántos años se simulan"),
     ],
     curvas=_curvas,
     resultados=_resultados,
     ecuaciones_calibradas=_ecuaciones_calibradas,
     ficha=Ficha(
-        pregunta="Anatomía de una crisis soberana: ¿cómo se llega, y cómo se sale — austeridad, rescate o default?",
-        variables=[("b_t", "la deuda que escala hacia la zona de crisis (m64, m76)"),
-                   ("prima", "que salta al entrar en la zona (m76)"),
-                   ("resolución", "austeridad (Grecia), backstop (Draghi) o quita (Argentina)")],
-        derivacion=["acumulación\\;(m64) \\to zona\\;de\\;crisis\\;(m76) \\to espiral\\;(m78)",
-                    "resolución: \\;austeridad\\;(m69)\\;|\\;backstop\\;(m76)\\;|\\;quita\\;(m78)",
-                    "desenlace = f(backstop, moneda, viabilidad\\;política)"],
-        contexto=("La crisis de deuda soberana es el episodio que cierra el nivel de "
-                  "escenarios integrando todo el arco fiscal del currículo. Su "
-                  "anatomía tiene cuatro fases. ACUMULACIÓN: déficits crónicos "
-                  "elevan la deuda (m64) hacia niveles peligrosos, a menudo durante "
-                  "años de complacencia. DETONANTE: un shock — una recesión que "
-                  "hunde los ingresos, la revelación de que las estadísticas eran "
-                  "falsas (Grecia 2009), o el contagio de otra crisis — empuja la "
-                  "deuda a la zona de crisis (m76) y la prima de riesgo salta. "
-                  "ESPIRAL: la prima alta encarece el servicio, que aumenta la "
-                  "deuda, que sube más la prima (m78) — la trampa se cierra, y el "
-                  "ajuste fiscal puede empeorarla al dañar el crecimiento (m69). "
-                  "RESOLUCIÓN: hay tres caminos históricos. Grecia intentó "
-                  "AUSTERIDAD bajo la Troika — y descubrió que ajustar en recesión "
-                  "con la deuda en euros (moneda que no controla) profundizaba la "
-                  "trampa (m69, m78). El BCE ofreció un BACKSTOP ('whatever it "
-                  "takes' de Draghi, 2012) que coordinó a los mercados en el "
-                  "equilibrio bueno para España e Italia sin gastar apenas (m76). "
-                  "Argentina REESTRUCTURÓ repetidamente con quitas — resolviendo la "
-                  "aritmética al costo de perder el acceso al mercado por años "
-                  "(m78). El desenlace de cada crisis depende de tres cosas: ¿hay "
-                  "un backstop creíble? ¿la deuda es en moneda propia (se puede "
-                  "licuar) o extranjera (no)? ¿el ajuste es viable políticamente? "
-                  "Para el Perú, la lección es preventiva: la disciplina fiscal de "
-                  "los 2000 (m108) mantuvo la deuda lejos de la zona de crisis, y el "
-                  "grado de inversión (m76) lo ancló en el equilibrio bueno."),
-        autores=("Crisis del euro (Grecia 2010-2015, Draghi 2012 — menciones); "
-                 "Argentina (2001, 2018 — menciones); la teoría: m64 (aritmética), "
-                 "m76 (zona de crisis), m78 (trampa), m69 (austeridad) — "
-                 "conocimiento general."),
+        pregunta=("Anatomía de una crisis soberana: ¿cómo se entra en la zona y qué hacen el ajuste, el "
+         "respaldo y la quita?"),
+        variables=[
+            ("b_t", "la deuda como parte del PIB"),
+            ("umbral", "la deuda desde la que el mercado puede temer un impago (T < R·D con la tasa de crisis)"),
+            ("x", "la prima de riesgo; con respaldo, x = (1 + i)q/(1 − q), q = p(1 − backstop)"),
+            ("ajuste, quita", "las otras dos salidas: superávit primario o perdón de parte de la deuda"),
+        ],
+        derivacion=[
+            "b_{t+1} = \\frac{1+r}{1+g}\\,b_t - ajuste \\quad (5.9)",
+            "T < R\\,D \\Rightarrow impago \\quad (12.43)",
+            "x = \\frac{(1+i)\\,q}{1-q}, \\quad q = p\\,(1-backstop)",
+        ],
+        contexto=("De Gregorio da la aritmética: la deuda como parte del PIB crece con (r − g) y con el "
+         "déficit. Romer añade que un gobierno deja de pagar si lo que puede recaudar no alcanza "
+         "(T < R·D), y que por eso puede haber impagos que se cumplen solos: si el mercado teme, "
+         "pide una tasa más alta, y con ella el impago es más probable. Blanchard traduce ese "
+         "temor en una prima y cuenta cómo se sale. Con un ajuste fiscal, que con la tasa en el "
+         "piso es peligroso y probablemente contraproducente. Con un respaldo creíble: el 26 de "
+         "julio de 2012 el presidente del Banco Central Europeo, Mario Draghi, dijo que haría todo"
+         " lo necesario, los inversores le creyeron, Italia volvió al equilibrio bueno y el banco "
+         "no tuvo que intervenir. O con una suspensión de pagos parcial, que reduce la deuda y el "
+         "ajuste que pide, con altos costos: en Grecia, en 2012, los acreedores privados aceptaron"
+         " un recorte de cerca del 50 %. Williamson recuerda que la deuda griega era 109 % del PIB"
+         " en 2011, justo antes del impago. El modelo junta las tres salidas sobre la misma deuda."),
+        autores=("De Gregorio (la razón deuda-PIB), Romer (el impago que se cumple solo), Blanchard (la "
+         "prima y las salidas) y Williamson (el episodio griego). Las piezas son m64, m69, m76 y "
+         "m78."),
         supuestos=[
-            "La prima salta discretamente al cruzar el umbral de la zona (m76): la realidad es más gradual pero el efecto es el mismo.",
-            "El backstop reduce la prima proporcionalmente: modela la coordinación de expectativas (Draghi) sin desembolso pleno.",
-            "La reestructuración es una quita única: en la realidad son negociaciones largas con costos de acceso al mercado (m78).",
+            "Por encima del umbral el mercado pide la prima de crisis entera; por debajo, la base.",
+            ("El respaldo paga la fracción backstop de la pérdida: baja la probabilidad de perder, q ="
+             " p(1 − backstop), y con ella la prima."),
+            "El ajuste es un superávit primario constante y contrae el PIB solo el año en que empieza.",
+            "La quita es única, en un año dado; el acceso al crédito no cambia después.",
         ],
         ecuaciones=[
-            Ecuacion("prima = prima_{base} + prima_{crisis}\\cdot\\mathbb{1}[b > umbral]",
-                     "el salto de la prima",
-                     "al entrar en la zona de crisis (m76), la prima salta discretamente — el "
-                     "detonante que convierte deuda alta en crisis (verificado)."),
-            Ecuacion("resolución: \\;backstop\\;|\\;quita\\;|\\;austeridad", "los tres caminos",
-                     "coordinar (Draghi), resetear (Argentina) o ajustar (Grecia): el backstop es "
-                     "el más barato si es creíble, la austeridad la más dolorosa (verificado)."),
+            Ecuacion("b_{t+1} - b_t = \\frac{d_t}{1+g} + \\frac{r-g}{1+g}\\,b_t",
+                     "la aritmética de la deuda",
+                     "con prima alta, la tasa supera al crecimiento y la deuda crece aunque haya "
+                     "superávit.",
+                     fuente=Fuente(182, "145", 166, "De esta simple expresión, que relaciona la deuda con el déficit primario y las",
+                                   "la restricción en razón del PIB"), numero="(5.9)",
+                     relacion="literal",
+                     notacion="γ → g; el superávit es ajuste = −d/(1 + g)"),
+            Ecuacion("T < R\\,D \\Rightarrow impago",
+                     "la zona de crisis",
+                     "con deuda alta, lo que se puede recaudar alcanza a la tasa buena y no a la mala: el "
+                     "temor se puede cumplir solo.",
+                     fuente=Fuente(378, "634", 656, "the government defaults if and only",
+                                   "impago si T < RD"), numero="(12.43)",
+                     relacion="literal",
+                     notacion="el umbral es la deuda desde la que T < RD con la tasa de crisis"),
+            Ecuacion("(1+i) = (1-p)(1+i+x)",
+                     "la prima de riesgo",
+                     "el bono con riesgo paga de más lo justo para compensar la probabilidad de impago.",
+                     fuente=Fuente(9910, "116", 140, "rendimiento esperado que el bono sin riesgo, debe cumplirse la siguiente relación",
+                                   "la prima y la probabilidad de impago"), numero="s. n.",
+                     relacion="literal"),
+            Ecuacion("x = \\frac{(1+i)\\,q}{1-q}, \\quad q = p\\,(1-backstop)",
+                     "la prima con respaldo",
+                     "si alguien creíble cubre parte de la pérdida, el mercado teme menos y la prima cae "
+                     "casi sin gastar.",
+                     fuente=Fuente(9910, "116", 140, "rendimiento esperado que el bono sin riesgo, debe cumplirse la siguiente relación",
+                                   "x = (1 + i)p/(1 − p)"), numero="s. n.",
+                     relacion="algebra",
+                     pasos="la relación (1 + i) = (1 − q)(1 + i + x) despejada para x; el respaldo paga la "
+                           "fracción backstop en el impago, así que la probabilidad de perder es q = p(1 − "
+                           "backstop)"),
         ],
-        intuicion=("La crisis de deuda soberana enseña que la sostenibilidad fiscal "
-                   "es tanto un problema de aritmética (m64) como de confianza "
-                   "(m76): un país puede ser empujado a una crisis por el pánico "
-                   "aunque sus fundamentos fueran manejables, y puede ser rescatado "
-                   "por la coordinación aunque no cambie nada real. Los tres "
-                   "caminos de salida tienen lógicas distintas. La austeridad "
-                   "funciona SOLO si el país tiene espacio para crecer mientras "
-                   "ajusta (no en el fondo de una recesión con la deuda en moneda "
-                   "ajena — el error de Grecia). El backstop funciona SOLO si es "
-                   "creíble e ilimitado (Draghi lo fue; los rescates tímidos "
-                   "fracasan). La reestructuración funciona SIEMPRE aritméticamente "
-                   "pero cierra el acceso al crédito por años (Argentina lo pagó). "
-                   "La mejor política, como en todo el nivel de crisis, es "
-                   "PREVENTIVA: no entrar en la zona (m76) manteniendo deuda "
-                   "moderada (m64-m65) y credibilidad (grado de inversión) en las "
-                   "buenas. El Perú lo hizo; Grecia y Argentina, cada una a su "
-                   "manera, no — y pagaron el precio de la lección."),
-        equilibrio=("La deuda converge (sostenible) o diverge (crisis) según la "
-                    "fase y la resolución: austeridad sola a menudo no basta (m78), "
-                    "el backstop coordina al equilibrio bueno (m76), la quita "
-                    "resetea la aritmética (verificado en los tres casos)."),
+        intuicion=("Con la deuda dentro de la zona, la tasa es 9 % y el PIB crece 1 %: la diferencia es casi"
+         " 8 puntos por año sobre una deuda de 100, y un ajuste de 2 no la cubre. En la base la "
+         "deuda llega a 262 % en quince años; con un ajuste de 3, a 238 %. El respaldo actúa sobre"
+         " la tasa: con 0.9 la prima cae de 7 a 1.6 puntos y la deuda llega a 111 %. La quita "
+         "actúa sobre la deuda: un 40 % en el año 4 la saca de la zona, la prima vuelve a la base "
+         "y la deuda termina en 71 %. Con deuda de 50 % la prima de crisis nunca aparece."),
+        equilibrio=("Dentro de la zona la deuda crece mientras (r − g)·b/(1 + g) supere el ajuste; fuera, con"
+         " la prima base, baja si el ajuste lo supera (comprobado con el ajuste, el respaldo y la "
+         "quita)."),
         limitaciones=[
-            "La prima discreta simplifica: la realidad es un continuo donde la crisis se construye gradualmente y estalla de golpe (m74).",
-            "Sin la dimensión política explícita: la viabilidad del ajuste (¿aguanta el gobierno?, ¿hay estallido social?) decide muchas crisis (Grecia, m69).",
-            "Moneda propia vs extranjera: el modelo no distingue, pero es CRUCIAL — con moneda propia se puede licuar (m78), con euro/dólar no (Grecia vs Reino Unido).",
+            ("El umbral es un salto: en la obra hay una zona con dos equilibrios posibles, y aquí el "
+             "mercado elige siempre el malo."),
+            "Sin política: si el ajuste se sostiene quince años es un supuesto.",
+            ("No distingue la moneda de la deuda ni el costo de perder el acceso al crédito, que "
+             "Blanchard señala."),
+            "Calibración ilustrativa: no es la senda de ningún país.",
         ],
-        evolucion=("Cierra el nivel de escenarios integrando m64 (aritmética), m76 "
-                   "(zona de crisis), m78 (trampa) y m69 (austeridad) en la "
-                   "anatomía completa de una crisis soberana. Es el contraejemplo "
-                   "de la disciplina peruana (m108) y prepara el nivel 12, donde la "
-                   "sostenibilidad de la deuda peruana se evalúa con datos del MEF "
-                   "(m108). Último episodio del currículo antes del laboratorio del "
-                   "Perú."),
+        evolucion=("Integra m64 (aritmética), m76 (zona de crisis), m78 (trampa) y m69 (austeridad). Cierra "
+         "el nivel de escenarios; m108 mira la deuda peruana con datos."),
+        fuentes=[Fuente(378, "636", 658, "In short, there can be a self-fulfilling element to default",
+                        "la zona de crisis"),
+                 Fuente(247, "364", 365, "ratio of 109% in 2011 just before its default",
+                        "el episodio griego")],
+        graficos=[FuenteGrafica("reproduce", Fuente(182, "147", 168, "La figura muestra dos alternativas, según el nivel inicial de deuda",
+                                       "la razón deuda-PIB en el tiempo"),
+                                "Figura 5.1",
+                                ejes="año en abscisas; deuda/PIB en ordenadas",
+                                como="La senda de la razón deuda-PIB; se añaden el umbral de la zona de crisis y "
+                                     "la prima.")],
     ),
     escenarios=[
-        Escenario("grecia_austeridad", "solo austeridad, deuda en euros, sin backstop",
+        Escenario("grecia_austeridad", "solo ajuste, mayor (3) y más dañino (0.6), sin respaldo",
                   {"ajuste": 3.0, "dano_austeridad": 0.6, "backstop": 0.0, "reestructura": 0.0},
-                  "la deuda no baja pese al ajuste brutal: austeridad en recesión "
-                  "con moneda ajena profundiza la trampa (m78) — la tragedia griega.",
-                  cadena=["deuda en la zona de crisis (m76)", "austeridad severa (m69)",
-                          "el ajuste daña el crecimiento", "r−g empeora, prima alta pesa",
-                          "la deuda no baja: la trampa de Grecia (m78)"]),
-        Escenario("draghi_backstop", "el BCE promete 'whatever it takes'",
+                  ("la deuda pasa de 100 a 238% en quince años: menos que los 262 de la base, pero con una "
+                   "tasa 8 puntos sobre el crecimiento, tres puntos de ajuste no bastan. El primer año el "
+                   "PIB se contrae y la deuda sube a 107."),
+                  cadena=["deuda sobre el umbral: prima de 7",
+                          "ajuste de 3% del PIB",
+                          "el primer año el PIB cae (m69)",
+                          "r − g de 8 puntos: la deuda crece",
+                          "238% en quince años (m78)"],
+                  fuente=Fuente(9910, "471", 495, "consolidación fiscal, es peligroso y probablemente contraproducente",
+                                "austeridad en el piso de la tasa")),
+        Escenario("draghi_backstop", "un respaldo creíble que cubre el 90% de la pérdida, con ajuste de 1.5",
                   {"backstop": 0.9, "ajuste": 1.5},
-                  "la prima cae y la deuda se estabiliza casi sin desembolso: "
-                  "coordinar al equilibrio bueno (m76) — el rescate más barato de "
-                  "la historia (España, Italia 2012).",
-                  cadena=["deuda en la zona de crisis", "el BCE ofrece backstop creíble e ilimitado",
-                          "la prima se desploma (coordina al bueno, m76)", "el servicio baja",
-                          "la deuda se estabiliza sin gastar apenas"]),
-        Escenario("argentina_quita", "reestructuración con quita del 40%",
+                  ("la prima cae de 7 a 1.6 pp y en 15 años la deuda llega a 120% en vez de 275%: el "
+                   "respaldo no paga la deuda, baja el temor. Es el caso de Italia en julio de 2012, cuando "
+                   "los inversores creyeron la promesa."),
+                  cadena=["deuda sobre el umbral",
+                          "respaldo creíble: q = p·0.1",
+                          "prima de 7 a 1.6",
+                          "la carga de intereses baja",
+                          "120% en vez de 275%"],
+                  fuente=Fuente(9910, "468", 492, "Los inversores creyeron la promesa e Italia volvió al equilibrio bueno",
+                                "julio de 2012")),
+        Escenario("argentina_quita", "quita del 40% en el año 4, con ajuste de 1",
                   {"reestructura": 1.0, "quita": 40.0, "ajuste": 1.0},
-                  "la deuda se resetea de golpe: resolver la aritmética por decreto "
-                  "(m78) — al costo de perder el acceso al mercado por años "
-                  "(Argentina).",
-                  cadena=["deuda insostenible", "default y reestructuración con quita",
-                          "b baja de golpe", "nueva senda desde más abajo",
-                          "costo: exclusión del crédito (m78)"]),
+                  ("la deuda llega a 123% en el año 3 y la quita la deja en 79%, bajo el umbral: la prima "
+                   "vuelve a 1 y al final está en 86%. El costo, que el modelo no pone, es la reputación y "
+                   "el acceso al crédito."),
+                  cadena=["deuda de 123% en el año 3",
+                          "quita del 40%",
+                          "79%: fuera de la zona",
+                          "prima base",
+                          "86% al final"],
+                  fuente=Fuente(9910, "468", 492, "Tener un menor nivel de deuda tras la suspensión de pagos reduce la magnitud de",
+                                "la quita")),
         Escenario("prevencion_peru", "deuda moderada, lejos de la zona (b0=50%)",
                   {"b0": 50.0, "umbral_zona": 90.0},
-                  "nunca entra en la zona de crisis: la disciplina que mantiene la "
-                  "deuda baja (m64-m65) evita todo el drama — la doctrina peruana "
-                  "(m108).",
-                  cadena=["disciplina fiscal en las buenas (m64-m65)", "deuda muy por debajo del umbral",
-                          "nunca entra en la zona de crisis (m76)", "prima baja siempre",
-                          "el grado de inversión: crisis evitada por prevención"]),
+                  ("nunca entra en la zona: con prima de 1 y ajuste de 2 la deuda baja de 50 a 33%. Con "
+                   "deuda baja, la probabilidad de impago es baja y también la tasa."),
+                  cadena=["deuda de 50%, bajo el umbral",
+                          "prima base de 1",
+                          "r − g de 2 puntos: carga de 1% del PIB",
+                          "ajuste de 2",
+                          "33% en quince años"],
+                  fuente=Fuente(378, "635", 657, "the probability of default is low and the interest factor on",
+                                "con deuda baja, el equilibrio bueno")),
     ],
     verificaciones=[
-        Verificacion("la deuda entra en la zona: la prima salta (m76)", _v_entra_en_zona),
-        Verificacion("la austeridad sola no basta (Grecia, m78)", _v_austeridad_no_basta),
-        Verificacion("el backstop coordina al equilibrio bueno (Draghi)", _v_backstop_coordina),
-        Verificacion("reestructurar resetea la aritmética (Argentina)", _v_reestructurar_resetea),
+        Verificacion("en la zona la prima salta (m76)", _v_entra_en_zona),
+        Verificacion("el ajuste solo no basta en la base (m78)", _v_austeridad_no_basta),
+        Verificacion("el respaldo baja la prima y la deuda (m76)", _v_backstop_coordina),
+        Verificacion("la quita saca la deuda de la zona", _v_reestructurar_resetea),
     ],
-    notas="Aritmética Y confianza: se entra por pánico, se sale por coordinación, quita o ajuste. La mejor cura es no entrar.",
+    notas=("La prima depende del temor: el ajuste actúa sobre el déficit, el respaldo sobre el temor"
+     " y la quita sobre la deuda."),
 )

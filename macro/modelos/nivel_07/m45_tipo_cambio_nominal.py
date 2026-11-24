@@ -6,17 +6,16 @@ El precio de la divisa como cualquier precio: oferta y demanda de dólares.
   demanda D(E) = c − d·E + dBC  (importadores, salidas… y el banco central)
   E* = (c + dBC − a)/(b + d)      [E = soles por dólar]
 Convención crucial: E↑ = DEPRECIACIÓN del sol; E↓ = apreciación.
-dBC>0: el banco central COMPRA dólares (acumula RIN y frena la apreciación
-— la intervención típica del BCRP en bonanzas, mención).
+dBC>0: el banco central COMPRA dólares (acumula RIN y frena la apreciación).
 
-Procedencia: mercado de flujos didáctico (manuales) — conocimiento general;
-la visión moderna de activos llega en m48 (UIP). Calibración didáctica
+Procedencia: oferta y demanda de divisas (Calibre 744, figura 18.8; 746, p. 282);
+la visión de activos llega en m48 (UIP). Calibración didáctica
 alrededor de E≈3.5 PEN/USD.
 """
 
 import numpy as np
 
-from base import Ecuacion, Escenario, Ficha, Modelo, Parametro, Verificacion
+from base import Ecuacion, Escenario, Ficha, Fuente, FuenteGrafica, Modelo, Parametro, Verificacion
 import config
 
 
@@ -71,7 +70,7 @@ def _v_bonanza_aprecia():
 def _v_intervencion():
     e0, e1 = _e_eq(_P0), _e_eq(dict(_P0, dBC=40.0))
     return e1 > e0, (f"si el BC compra 40 de USD, E sube de {e0:.2f} a {e1:.2f}: la compra "
-                     "frena la apreciación Y acumula RIN — dos pájaros (m43)")
+                     "deprecia el sol Y acumula RIN (m43)")
 
 
 def _v_linealidad():
@@ -87,13 +86,16 @@ MODELO = Modelo(
     xlabel="Dólares transados", ylabel="Tipo de cambio $E$ (PEN/USD)",
     parametros=[
         Parametro("a", _P0["a"], 20, 150, 5, "Oferta autónoma de USD", grupo="oferta",
-                  definicion="exportaciones y entradas de capital a cualquier E"),
+                  definicion="exportaciones y entradas de capital a cualquier E", unidad="USD"),
         Parametro("c", _P0["c"], 250, 420, 5, "Demanda autónoma de USD", grupo="demanda",
-                  definicion="importaciones, salidas, dolarización de portafolios"),
+                  definicion="importaciones, salidas, dolarización de portafolios", unidad="USD"),
         Parametro("dBC", _P0["dBC"], -80, 80, 5, "Intervención del BC (dBC)", grupo="banco central",
-                  definicion=">0 compra USD (acumula RIN); <0 vende (defiende el sol)"),
-        Parametro("b", _P0["b"], 10, 80, 5, "Sensibilidad de la oferta b", grupo="oferta"),
-        Parametro("d", _P0["d"], 10, 80, 5, "Sensibilidad de la demanda d", grupo="demanda"),
+                  definicion=">0 compra USD (acumula RIN); <0 vende (defiende el sol)", unidad="USD"),
+        Parametro("b", _P0["b"], 10, 80, 5, "Sensibilidad de la oferta b", grupo="oferta", unidad="USD por PEN/USD",
+                  definicion="dólares más que se ofrecen por cada sol que sube el tipo de cambio"),
+        Parametro("d", _P0["d"], 10, 80, 5, "Sensibilidad de la demanda d", grupo="demanda",
+                  unidad="USD por PEN/USD",
+                  definicion="dólares menos que se demandan por cada sol que sube el tipo de cambio"),
     ],
     curvas=_curvas,
     resultados=_resultados,
@@ -112,19 +114,34 @@ MODELO = Modelo(
                   "por exportaciones y capital, divisas que salen por importaciones "
                   "y portafolios — es el punto de partida didáctico; la visión "
                   "moderna (m48) añadirá que a corto plazo mandan los STOCKS de "
-                  "activos y las expectativas. La intervención esterilizada del "
-                  "BCRP para suavizar el sol es práctica habitual (mención; series "
-                  "reales en m102)."),
-        autores=("Análisis de mercado de flujos (manuales de economía "
-                 "internacional, conocimiento general); la crítica de activos: "
-                 "literatura post-Bretton Woods (menciones)."),
-        supuestos=["Flujos por período con pendientes estables (elasticidades de comercio: condición Marshall-Lerner detrás de b, d — mención).",
+                  "activos y las expectativas. El banco central también puede "
+                  "comprar o vender divisas contra sus reservas (la serie del sol, "
+                  "en m102)."),
+        autores=("Oferta y demanda de divisas: Calibre 744 (cap. 18); la compra de divisas "
+                 "del banco central: Dornbusch y otros (746, p. 282)."),
+        supuestos=["Flujos por período con pendientes estables (detrás de b y d están las elasticidades del comercio).",
                    "El BC interviene comprando/vendiendo contra RIN sin efectos monetarios (esterilización implícita).",
                    "Sin expectativas: el E de mañana no mueve los flujos de hoy (eso es m48)."],
         ecuaciones=[
-            Ecuacion("E^* = \\frac{c + dBC - a}{b + d}", "el precio de la divisa",
-                     "aritmética de mercado: entra más dólar (a↑) → sol se aprecia; se demanda "
-                     "más dólar (c↑) → sol se deprecia; el BC corre la demanda con dBC."),
+            Ecuacion("O(E) = a + b\\,E, \\quad D(E) = c + dBC - d\\,E",
+                     "oferta y demanda de dólares",
+                     "con el dólar caro se ofrecen más dólares y se demandan menos; el banco central es un "
+                     "comprador (o vendedor) más.",
+                     fuente=Fuente(744, "78", 120, "Esta ecuación indica tres cosas",
+                                   "P = a − bQD y P = c + dQO, rectas de demanda y oferta"), numero="s. n.",
+                     relacion="algebra",
+                     pasos="las rectas de la nota matemática, P = a − bQD y P = c + dQO, despejadas para la "
+                           "cantidad y con el tipo de cambio E como precio (p. 486); la compra del banco central "
+                           "se suma a la demanda",
+                     notacion="a/b → c; 1/b → d; −c/d → a; 1/d → b; P → E"),
+            Ecuacion("E^* = \\frac{c + dBC - a}{b + d}",
+                     "el precio de la divisa",
+                     "entra más dólar (a↑) → el sol se aprecia; se demanda más dólar (c↑) → se deprecia; "
+                     "el banco central corre la demanda con dBC.",
+                     fuente=Fuente(744, "486", 528, "Con el tipo de cambio de equilibrio, no hay ni",
+                                   "oferta igual a demanda"), numero="s. n.",
+                     relacion="algebra",
+                     pasos="O(E) = D(E): a + bE = c + dBC − dE; se despeja E"),
         ],
         intuicion=("Pensar el dólar como cualquier fruta del mercado mayorista "
                    "desarma la mitad de la mística cambiaria: bonanza exportadora = "
@@ -136,41 +153,59 @@ MODELO = Modelo(
                     "estática comparativa lineal ΔE = Δshock/(b+d) está verificada "
                     "exacta."),
         limitaciones=[
-            "Los flujos comerciales explican el E de LARGO plazo; el de corto lo dominan capitales y expectativas — sin m48, este mercado no entiende un viernes de pánico.",
-            "Intervención sin límites ni costos: las RIN son finitas (m50) y la esterilización tiene costo cuasifiscal (mención).",
-            "Elasticidades fijas: la curva J y Marshall-Lerner (respuestas lentas del comercio) quedan como mención.",
+            "Solo hay flujos: los capitales que se mueven por tasas y expectativas no están (son m48).",
+            "Intervención sin límites ni costos: las RIN son finitas (m50) y la esterilización no es gratis; el modelo no cuenta su costo.",
+            "Elasticidades fijas: la curva J y Marshall-Lerner (respuestas lentas del comercio) quedan fuera.",
         ],
         evolucion=("El E nominal es solo la mitad del precio: m46 lo deflacta (RER, "
                    "la competitividad de verdad), m47 le da ancla de largo plazo "
                    "(PPP) y m48 le da su motor de corto plazo (UIP). Todo desemboca "
                    "en m49. La serie PEN/USD real es m102."),
+        fuentes=[Fuente(744, "486", 528, "si el tipo de cambio aumenta, la cantidad ofrecida de dólares",
+                        "la oferta de divisas crece con E"),
+                 Fuente(746, "282", 310, "el banco central puede comprar las divisas (netas) ganadas por el sector privado",
+                        "la compra de divisas que acumula reservas (dBC > 0)")],
+        graficos=[FuenteGrafica("reproduce", Fuente(744, "487", 529, "La curva de demanda de dólares es D y la curva de oferta",
+                                       "oferta, demanda y equilibrio"),
+                                "FIGURA 18.8",
+                                ejes="cantidad de dólares en abscisas; tipo de cambio en ordenadas",
+                                como="La oferta creciente y la demanda decreciente y su cruce; la intervención "
+                                     "desplaza la demanda.")],
     ),
     escenarios=[
         Escenario("bonanza_exportadora", "entra más dólar: oferta autónoma 50 → 90",
                   {"a": 90.0},
-                  "el sol se aprecia de 3.50 a 3.00: el síntoma cambiario de todo "
-                  "boom de materias primas — y la antesala de la enfermedad "
-                  "holandesa (m88).",
+                  "el sol se aprecia de 3.50 a 3.00: el síntoma cambiario de un "
+                  "boom de materias primas, que encarece a los demás transables "
+                  "(m88).",
                   cadena=["↑precio del cobre", "más USD de exportadores", "exceso de oferta de divisas",
-                          "E↓ (sol se aprecia)", "los transables no mineros sufren (m46)"]),
+                          "E↓ (sol se aprecia)", "los transables no mineros sufren (m46)"],
+                  fuente=Fuente(744, "487", 529, "de dólares aumenta y la demanda de dólares permanece",
+                                "el tipo de cambio baja")),
         Escenario("fuga_hacia_el_dolar", "demanda autónoma 330 → 390 (ruido político)",
                   {"c": 390.0},
                   "E salta a 4.25: la dolarización de portafolios en tiempo real — "
                   "lo que m48 explicará con expectativas y m74 convertirá en crisis.",
                   cadena=["incertidumbre", "portafolios se dolarizan", "exceso de demanda de USD",
-                          "E↑ (sol se deprecia)", "passthrough a precios en camino (m46)"]),
+                          "E↑ (sol se deprecia)", "passthrough a precios en camino (m46)"],
+                  fuente=Fuente(744, "487", 529, "Si la demanda de dólares se incrementa y la oferta de",
+                                "el tipo de cambio sube")),
         Escenario("bcrp_compra", "el BC compra 40 para frenar la apreciación",
                   {"a": 90.0, "dBC": 40.0},
                   "con bonanza + compra, E queda en 3.50 en vez de 3.00 y las RIN "
-                  "suben 40: la flotación administrada peruana en una jugada.",
+                  "suben 40: la flotación administrada en una jugada.",
                   cadena=["bonanza aprecia", "el BC compra el excedente de USD",
-                          "demanda total se repone", "E casi estable", "RIN +40 (m43)"]),
+                          "demanda total se repone", "E casi estable", "RIN +40 (m43)"],
+                  fuente=Fuente(746, "282", 310, "puede comprar las divisas (netas) ganadas por el sector privado",
+                                "la compra agrega a las reservas y sube la demanda")),
         Escenario("defensa_del_sol", "el BC vende 50 en plena fuga",
                   {"c": 390.0, "dBC": -50.0},
                   "la venta contiene E en 3.63 (vs 4.25)… gastando RIN: la defensa "
                   "tiene combustible finito — el reloj de m50.",
                   cadena=["fuga de portafolios", "el BC vende USD de las RIN",
-                          "la depreciación se modera", "RIN caen: la defensa tiene fecha (m74)"]),
+                          "la depreciación se modera", "RIN caen: la defensa tiene fecha (m74)"],
+                  fuente=Fuente(182, "42", 63, "no alcanza a ser cubierto con la entrada de capitales, el banco central deberá vender",
+                                "la venta gasta reservas")),
     ],
     verificaciones=[
         Verificacion("vaciado del mercado en E* (exceso = 0)", _v_equilibrio),

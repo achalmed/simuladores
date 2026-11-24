@@ -1,12 +1,165 @@
-# macro/temario.yml — temas de curso.yml que ilustran los modelos de macro (mismo formato que estadistica/temario.yml).
-# PARCIAL (2026-10-21): macro aún no tiene un mapa completo de temas; aquí solo se declaran las asociaciones que ningún
-# curso.yml declara todavía con un recurso {tipo: simulador}. `main.py catalogo` las lleva al campo `cursos` de
-# catalogo.json y la vitrina de los pubs las une a las de los curso.yml. Cuando docencia enlace el recurso en su
-# curso.yml (`docencia/scripts/enlazar.py simuladores`), la entrada de aquí puede quedarse: ambas fuentes coinciden.
+# macro/temario.yml — la matriz de macroeconomía: los 115 temas del autor son los 115 modelos (m01–m115; numeración en docs/temas.yml).
+# `nota` marca los que son episodio o variante de otro modelo (candidatos a fusión: decisión del autor, N 3.13). `cursos` son los
+# temas de curso.yml que ilustra; `main.py catalogo` los lleva a catalogo.json. Los «nuevos» son huecos de los temarios.
 tipo: temario_laboratorio
 disciplina: macro
 secciones:
+  - nivel: 1
+    nombre: "Fundamentos macroeconómicos"
+    temas:
+      - {id: m01, titulo: "Flujo circular de la renta", cursos: [{curso: macroeconomia-i, tema: '1.2'}]}
+      - {id: m02, titulo: "PIB y componentes de la demanda agregada", cursos: [{curso: macroeconomia-i, tema: '1.3'}]}
+      - {id: m03, titulo: "Función de consumo keynesiana", cursos: [{curso: macroeconomia-i, tema: '3.3'}, {curso: macroeconomia-ii, tema: '1.2'}]}
+      - {id: m04, titulo: "Multiplicador keynesiano", cursos: [{curso: macroeconomia-i, tema: '3.2'}]}
+      - {id: m05, titulo: "Paradoja del ahorro"}
+      - {id: m118, titulo: "Consumo: ciclo de vida e ingreso permanente", prioridad: 1, obra: [1052, 378], cursos: [{curso: macroeconomia-ii, tema: '1.2'}, {curso: macroeconomia-dinamica, tema: '2.3'}]}
+      - {id: m120, titulo: "Deflactor, IPC y números índice (Laspeyres, Paasche, Fisher)", prioridad: 2, obra: [1052, 896], cursos: [{curso: macroeconomia-i, tema: '1.5'}, {curso: macroeconomia-i, tema: '1.6'}, {curso: estadistica-para-economistas, tema: '2.2'}]}
   - nivel: 2
     nombre: "Mercado de bienes e IS-LM"
     temas:
-      - {id: m10, titulo: "Modelo IS-LM", estado: hecho, modelo: m10_islm, cursos: [{curso: macroeconomia-i, tema: '3.4'}]}
+      - {id: m06, titulo: "Mercado de bienes (inversión sensible a la tasa)", cursos: [{curso: macroeconomia-i, tema: '2.1'}]}
+      - {id: m07, titulo: "Curva IS"}
+      - {id: m08, titulo: "Mercado monetario (preferencia por la liquidez)", cursos: [{curso: macroeconomia-i, tema: '3.5'}, {curso: economia-monetaria, tema: '2.4'}, {curso: economia-monetaria, tema: '1.3'}]}
+      - {id: m09, titulo: "Curva LM"}
+      - {id: m10, titulo: "Modelo IS-LM", cursos: [{curso: macroeconomia-i, tema: '3.4'}]}
+      - {id: m11, titulo: "Efecto expulsión (crowding out)", cursos: [{curso: macroeconomia-i, tema: '3.6'}]}
+      - {id: m12, titulo: "Trampa de liquidez", cursos: [{curso: economia-monetaria, tema: '6.1'}]}
+      - {id: m119, titulo: "Inversión: costo de uso y q de Tobin", prioridad: 1, obra: [1052, 378], cursos: [{curso: macroeconomia-ii, tema: '1.3'}]}
+  - nivel: 3
+    nombre: "Inflación, desempleo y ciclo"
+    temas:
+      - {id: m13, titulo: "Curva de Phillips (original)", cursos: [{curso: economia-monetaria, tema: '5.5'}]}
+      - {id: m14, titulo: "Phillips aumentada por expectativas", cursos: [{curso: macroeconomia-ii, tema: '3.3'}]}
+      - {id: m15, titulo: "Ley de Okun", cursos: [{curso: macroeconomia-i, tema: '1.8'}]}
+      - {id: m16, titulo: "Brecha del producto (output gap)"}
+      - {id: m17, titulo: "Ciclo económico (impulso-propagación)", cursos: [{curso: macroeconomia-ii, tema: '4.1'}]}
+      - {id: m18, titulo: "Shock de demanda agregada"}
+      - {id: m19, titulo: "Shock de oferta (estanflación)"}
+  - nivel: 4
+    nombre: "El aparato AD-AS"
+    temas:
+      - {id: m20, titulo: "Demanda agregada (AD) derivada del IS-LM", cursos: [{curso: macroeconomia-i, tema: '3.1'}, {curso: macroeconomia-i, tema: '4.1'}]}
+      - {id: m21, titulo: "Oferta agregada de corto plazo (SRAS)", cursos: [{curso: macroeconomia-i, tema: '4.2'}]}
+      - {id: m22, titulo: "Oferta agregada de largo plazo (LRAS)"}
+      - {id: m23, titulo: "Modelo AD-AS completo", cursos: [{curso: macroeconomia-i, tema: '4.3'}]}
+      - {id: m24, titulo: "Estanflación (episodio en el aparato completo)"}
+      - {id: m25, titulo: "Ajuste hacia el largo plazo", cursos: [{curso: macroeconomia-i, tema: '4.4'}]}
+  - nivel: 5
+    nombre: "Crecimiento económico"
+    temas:
+      - {id: m26, titulo: "Modelo de Solow", cursos: [{curso: crecimiento-economico, tema: '2.1'}, {curso: crecimiento-economico, tema: '2.2'}, {curso: macroeconomia-ii, tema: '4.3'}]}
+      - {id: m27, titulo: "Estado estacionario y transición", nota: "transición de m26", cursos: [{curso: crecimiento-economico, tema: '2.3'}]}
+      - {id: m28, titulo: "Regla de oro del capital", cursos: [{curso: crecimiento-economico, tema: '2.4'}]}
+      - {id: m29, titulo: "Solow con progreso tecnológico", cursos: [{curso: crecimiento-economico, tema: '2.5'}, {curso: crecimiento-economico, tema: '1.3'}]}
+      - {id: m30, titulo: "Convergencia (pobres y ricos)", cursos: [{curso: crecimiento-economico, tema: '1.4'}, {curso: crecimiento-economico, tema: '2.6'}]}
+      - {id: m31, titulo: "Trampa de pobreza", cursos: [{curso: economia-del-desarrollo, tema: '3.4'}]}
+      - {id: m32, titulo: "Crecimiento endógeno (modelo AK)", cursos: [{curso: crecimiento-economico, tema: '3.1'}]}
+      - {id: m33, titulo: "Capital humano y crecimiento (Solow aumentado)", cursos: [{curso: crecimiento-economico, tema: '3.2'}]}
+      - {id: m116, titulo: "Romer: ideas e investigación (I+D sin capital)", prioridad: 1, obra: [378, 1523], cursos: [{curso: crecimiento-economico, tema: '3.3'}, {curso: crecimiento-economico, tema: '3.4'}, {curso: crecimiento-economico, tema: '3.5'}]}
+      - {id: m117, titulo: "Generaciones traslapadas (Diamond)", prioridad: 1, obra: [378], cursos: [{curso: crecimiento-economico, tema: '4.2'}, {curso: macroeconomia-dinamica, tema: '2.2'}]}
+      - {id: m122, titulo: "Lewis: economía dual y cambio estructural", prioridad: 2, cursos: [{curso: economia-del-desarrollo, tema: '2.2'}, {curso: economia-del-desarrollo, tema: '2.3'}]}
+  - nivel: 6
+    nombre: "Dinero y política monetaria"
+    temas:
+      - {id: m34, titulo: "Teoría cuantitativa del dinero", cursos: [{curso: economia-monetaria, tema: '5.1'}]}
+      - {id: m35, titulo: "Neutralidad del dinero", cursos: [{curso: macroeconomia-i, tema: '2.5'}]}
+      - {id: m36, titulo: "Señoreaje (impuesto inflación)", cursos: [{curso: economia-monetaria, tema: '5.4'}]}
+      - {id: m37, titulo: "Multiplicador monetario", cursos: [{curso: economia-monetaria, tema: '1.5'}, {curso: economia-monetaria, tema: '2.3'}]}
+      - {id: m38, titulo: "Regla de Taylor", cursos: [{curso: economia-monetaria, tema: '4.3'}, {curso: macroeconomia-dinamica, tema: '4.4'}]}
+      - {id: m39, titulo: "Banco central y tasa de interés (corredor)", cursos: [{curso: economia-monetaria, tema: '3.4'}]}
+      - {id: m40, titulo: "Inflación objetivo (metas)", cursos: [{curso: economia-monetaria, tema: '4.2'}]}
+      - {id: m41, titulo: "Credibilidad (inconsistencia temporal)", cursos: [{curso: economia-monetaria, tema: '4.4'}, {curso: economia-monetaria, tema: '4.5'}]}
+      - {id: m42, titulo: "Expectativas racionales", cursos: [{curso: macroeconomia-dinamica, tema: '1.5'}]}
+  - nivel: 7
+    nombre: "Macroeconomía abierta"
+    temas:
+      - {id: m43, titulo: "Balanza de pagos", cursos: [{curso: macroeconomia-i, tema: '1.9'}, {curso: macroeconomia-ii, tema: '2.3'}, {curso: finanzas-iii, tema: '6.3'}]}
+      - {id: m44, titulo: "Cuenta corriente (ahorro − inversión)"}
+      - {id: m45, titulo: "Tipo de cambio nominal (mercado cambiario)"}
+      - {id: m46, titulo: "Tipo de cambio real", cursos: [{curso: macroeconomia-ii, tema: '2.1'}]}
+      - {id: m47, titulo: "Paridad del poder adquisitivo (PPP)"}
+      - {id: m48, titulo: "Paridad descubierta de intereses (UIP)"}
+      - {id: m49, titulo: "Modelo Mundell-Fleming", cursos: [{curso: macroeconomia-ii, tema: '2.2'}, {curso: economia-monetaria, tema: '6.3'}]}
+      - {id: m50, titulo: "Trilema macroeconómico"}
+      - {id: m123, titulo: "Dornbusch: sobrerreacción del tipo de cambio", prioridad: 2, obra: [378, 182], cursos: [{curso: macroeconomia-ii, tema: '2.1'}]}
+  - nivel: 8
+    nombre: "Modelos modernos"
+    temas:
+      - {id: m51, titulo: "Modelo IS-MP"}
+      - {id: m52, titulo: "AD-AS dinámico con expectativas"}
+      - {id: m53, titulo: "Nuevo keynesiano básico (rigidez de Calvo)"}
+      - {id: m54, titulo: "Curva IS dinámica (Euler)", cursos: [{curso: macroeconomia-dinamica, tema: '1.3'}]}
+      - {id: m55, titulo: "Curva de Phillips nuevo keynesiana (NKPC)", cursos: [{curso: macroeconomia-dinamica, tema: '4.2'}, {curso: macroeconomia-dinamica, tema: '4.1'}]}
+      - {id: m56, titulo: "El modelo de 3 ecuaciones (IS + NKPC + Taylor)", cursos: [{curso: macroeconomia-dinamica, tema: '4.3'}]}
+      - {id: m57, titulo: "Ciclos reales (RBC)", cursos: [{curso: macroeconomia-dinamica, tema: '3.1'}, {curso: macroeconomia-ii, tema: '4.2'}]}
+      - {id: m58, titulo: "Shock tecnológico (IRF del RBC)", cursos: [{curso: macroeconomia-dinamica, tema: '3.2'}]}
+      - {id: m59, titulo: "Shock monetario (RBC vs NK)"}
+      - {id: m60, titulo: "Shock fiscal (un multiplicador por régimen)"}
+      - {id: m61, titulo: "Shocks de productividad (persistencia y propagación)"}
+      - {id: m121, titulo: "Política monetaria óptima: regla frente a discreción en el modelo nuevo keynesiano", prioridad: 2, cursos: [{curso: macroeconomia-dinamica, tema: '4.5'}]}
+  - nivel: 9
+    nombre: "Política fiscal"
+    temas:
+      - {id: m62, titulo: "Restricción presupuestaria del gobierno", cursos: [{curso: macroeconomia-dinamica, tema: '1.4'}]}
+      - {id: m63, titulo: "Deuda pública (la bola de nieve)", nota: "caso de m64"}
+      - {id: m64, titulo: "Dinámica deuda/PIB"}
+      - {id: m65, titulo: "Sostenibilidad fiscal"}
+      - {id: m66, titulo: "Déficit fiscal (estructural vs cíclico)"}
+      - {id: m67, titulo: "Equivalencia ricardiana"}
+      - {id: m68, titulo: "Política fiscal contracíclica"}
+      - {id: m69, titulo: "Austeridad (la aritmética del denominador)"}
+      - {id: m70, titulo: "Multiplicadores fiscales (el juicio empírico)"}
+  - nivel: 10
+    nombre: "Crisis"
+    temas:
+      - {id: m71, titulo: "Crisis financiera (apalancamiento)"}
+      - {id: m72, titulo: "Burbuja de activos"}
+      - {id: m73, titulo: "Crisis bancaria (corrida, Diamond-Dybvig)"}
+      - {id: m74, titulo: "Crisis cambiaria (tres generaciones)"}
+      - {id: m75, titulo: "Sudden stop (freno de capitales)"}
+      - {id: m76, titulo: "Crisis de deuda soberana (zona de crisis)"}
+      - {id: m77, titulo: "Crisis de balanza de pagos"}
+      - {id: m78, titulo: "Trampa de deuda"}
+      - {id: m79, titulo: "Recesión por shock financiero (acelerador)", nota: "extiende m71"}
+      - {id: m80, titulo: "Crisis sistémica (contagio en red)"}
+  - nivel: 11
+    nombre: "Escenarios aplicados"
+    temas:
+      - {id: m81, titulo: "COVID-19 como shock macroeconómico"}
+      - {id: m82, titulo: "Shock petrolero", nota: "episodio de m19"}
+      - {id: m83, titulo: "Shock de alimentos"}
+      - {id: m84, titulo: "Devaluación (expansiva o contractiva)"}
+      - {id: m85, titulo: "Inflación importada (passthrough)"}
+      - {id: m86, titulo: "Alza de tasas de la FED"}
+      - {id: m87, titulo: "Salida de capitales de un emergente"}
+      - {id: m88, titulo: "Boom de materias primas"}
+      - {id: m89, titulo: "Caída del precio del cobre"}
+      - {id: m90, titulo: "Shock de productividad"}
+      - {id: m91, titulo: "Aumento masivo del gasto público"}
+      - {id: m92, titulo: "Recesión con inflación", nota: "variante de m19"}
+      - {id: m93, titulo: "Estanflación (episodio de los 70)", nota: "episodio de m24: mismo aparato, otra calibración"}
+      - {id: m94, titulo: "Deflación (espiral de Fisher)"}
+      - {id: m95, titulo: "Trampa de liquidez (episodio)", nota: "episodio de m12"}
+      - {id: m96, titulo: "Crisis de deuda soberana (episodio)", nota: "episodio de m76"}
+  - nivel: 12
+    nombre: "Laboratorio del Perú"
+    temas:
+      - {id: m97, titulo: "Crecimiento del Perú (datos BCRP)"}
+      - {id: m98, titulo: "PIB potencial vs observado del Perú"}
+      - {id: m99, titulo: "Inflación peruana (datos BCRP)"}
+      - {id: m100, titulo: "Regla de Taylor del BCRP (datos)"}
+      - {id: m101, titulo: "Tasa de referencia → inflación (BCRP)"}
+      - {id: m102, titulo: "Tipo de cambio PEN/USD (datos BCRP)"}
+      - {id: m103, titulo: "Precio del cobre → crecimiento (BCRP)"}
+      - {id: m104, titulo: "Precio del cobre → tipo de cambio (BCRP)"}
+      - {id: m105, titulo: "Términos de intercambio → PIB vs ingreso (BCRP)"}
+      - {id: m106, titulo: "Inversión pública → crecimiento (BCRP)"}
+      - {id: m107, titulo: "Gasto público → multiplicador fiscal (BCRP)"}
+      - {id: m108, titulo: "Deuda pública → sostenibilidad (BCRP)"}
+      - {id: m109, titulo: "Exportaciones → crecimiento (BCRP)"}
+      - {id: m110, titulo: "Shock externo sobre el Perú (síntesis BCRP)"}
+      - {id: m111, titulo: "FED → flujo de capitales hacia el Perú (BCRP)"}
+      - {id: m112, titulo: "Minería → crecimiento y empleo (BCRP)"}
+      - {id: m113, titulo: "Inflación importada: passthrough (BCRP)"}
+      - {id: m114, titulo: "Shock climático: El Niño (Perú)"}
+      - {id: m115, titulo: "Modelo macroeconómico simplificado del Perú (síntesis)"}

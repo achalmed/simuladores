@@ -54,7 +54,9 @@ def main() -> int:
     parser.add_argument("--modelo", default="demo/d01", help="la referencia del modelo (disciplina/id; vacío: ninguno)")
     parser.add_argument("--escenario", type=int, default=1, help="el índice del escenario (0 la base)")
     parser.add_argument("--operacion", default="", help="la operación elegida al capturar (id del catálogo)")
-    parser.add_argument("--vista", type=int, default=0, help="la vista (0 Simulación · 1 Comparación · 2 Sensibilidad · 3 Ficha · 4 Verificaciones · 5 Laboratorio)")
+    parser.add_argument("--vista", type=int, default=0, help="la vista (0 Simulación · 1 Comparación · 2 Sensibilidad · 3 Ficha · 4 Verificaciones · 5 Laboratorio · 6 Recorrido)")
+    parser.add_argument("--paso", type=int, default=0, help="con la vista 6: el paso del recorrido (desde 0)")
+    parser.add_argument("--predecir", default="", help="con la vista 6: las predicciones del experimento, en orden (p. ej. ↑↓=); además lo corre")
     parser.add_argument("--valor", action="append", default=[], help="nombre=valor de un parámetro, tras el escenario (se repite)")
     parser.add_argument("--sensibilidad", default="", help="parametro[:magnitud] que barre la vista Sensibilidad")
     parser.add_argument("--sin-correr", action="store_true", help="no corre ni verifica antes de capturar")
@@ -88,7 +90,7 @@ def main() -> int:
                 (kv / "kvantum.kvconfig").write_text(f"[General]\ntheme={tema}\n", encoding="utf-8")
         env.update(m.entorno)
         env.update({"XDG_DATA_HOME": str(Path.home() / ".local" / "share"), "SIMULADORES_STUDIO_CAPTURA": str(carpeta), "QT_QPA_PLATFORM": "offscreen"})
-        env.setdefault("QT_QPA_PLATFORMTHEME", "kde")
+        env["QT_QPA_PLATFORMTHEME"] = os.environ.get("QT_QPA_PLATFORMTHEME") or "generic"    # con «kde» el offscreen se cae desde Qt 6.10 al pintar un gráfico (2026-11-23)
         env.setdefault("QT_QUICK_BACKEND", "rhi")
         orden = [sys.executable, str(AQUI / "capturar.py")] + [a for a in sys.argv[1:] if not a.startswith("--esquema") and a != args.esquema]
         if args.vivo:
@@ -135,12 +137,23 @@ def main() -> int:
         if args.operacion:
             operaciones.fijar(args.operacion)
         QTimer.singleShot(300, lambda: interfaz.pedir.emit("vista", {"indice": args.vista}))
+        if args.vista == 6:
+            QTimer.singleShot(900, ir_al_paso)
         if args.paleta is not None:
             QTimer.singleShot(900, lambda: interfaz.pedir.emit("paleta", {"texto": args.paleta}))
         if args.vivo:
             QTimer.singleShot(3200, lambda: capturar_y_cambiar())
             return
         app.capturar(args.salida, espera_ms=2400)
+
+    def ir_al_paso():
+        r = piezas["recorrido"]
+        r.entrar()
+        r.ir(args.paso)
+        for fila, signo in zip(r.predicciones, args.predecir):
+            r.predecir(fila["magnitud"], signo)
+        if args.predecir:
+            r.observar()
 
     def capturar_y_cambiar():
         """El cambio de esquema en vivo, solo en el bus propio de dbus-run-session (nunca en el de la sesión)."""

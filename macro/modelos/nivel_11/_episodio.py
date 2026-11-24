@@ -12,8 +12,8 @@ d_t: shock de demanda por período (COVID, fiscal, salida de capitales…).
 s_t: shock de oferta/costos por período (petróleo, alimentos, passthrough…).
 Cada modelo del nivel construye sus secuencias d[] y s[] = SU episodio.
 
-Procedencia: AD-AS dinámico de m52 (conocimiento general de manuales
-modernos); las calibraciones de cada episodio son didácticas.
+Procedencia: la de m52 (sus fuentes, en su ficha) y la de cada modelo del nivel; las
+calibraciones son didácticas.
 """
 
 import numpy as np

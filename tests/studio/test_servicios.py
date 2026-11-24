@@ -119,7 +119,7 @@ def test_ficha_markdown(laboratorio, muestra_sesion):
     con_imagen = fichas.markdown(m, fila, "", {"P = a - b\\,Q": Path("/x/f.png")})
     assert "![P = a - b ,Q](file:///x/f.png)" in con_imagen                       # sin escapes: Qt no repite la imagen
     lectura = fichas.escenario_markdown({"descripcion": "sube", "cambios": {"a": 130.0}, "lectura": "suben", "cadena": ["↑a", "↑Q*"]})
-    assert lectura.startswith("**sube**") and "Cambios: a = 130.0" in lectura and "2. ↑Q*" in lectura
+    assert lectura.startswith("**sube**") and "Cambios: a = 130\n" in lectura and "2. ↑Q*" in lectura
     assert corridas.sin_mathtext("Producto ($Y$)") == "Producto (Y)" and corridas.sin_mathtext(r"$\bar X$ y $\sigma$") == "X y σ"
 
 
@@ -143,7 +143,7 @@ def test_ficha_markdown_con_su_parte_pedagogica(laboratorio, muestra_sesion):
 
 
 def test_formulas(tmp_path):
-    assert formulas.preparar(r"\text{con media} \tfrac{a}{b}") == r"\mathrm{con\ media} \frac{a}{b}"
+    assert formulas._preparar(r"\text{con media} \tfrac{a}{b}") == r"$\mathrm{con\ media} \frac{a}{b}$"
     ruta = formulas.imagen("Y = C + I", "#000000", tmp_path / "f")
     if HAY_MATPLOTLIB and formulas.disponible():
         assert ruta is not None and ruta.is_file() and ruta.stat().st_size > 100
@@ -192,7 +192,18 @@ def test_grafico_conserva_la_x_real_y_el_color_de_cada_barra():
     largo = sim.grafico({"lineas": [{"etiqueta": "l", "x": list(range(5000)), "y": [i * i for i in range(5000)]}]})
     assert len(largo["lineas"][0]["x"]) <= sim.MAX_PUNTOS + 1 and largo["lineas"][0]["x"][-1] == 4999      # ralea, conserva los extremos
     roto = sim.grafico({"lineas": [{"etiqueta": "l", "x": [0, 1, 2], "y": [1, float("nan"), 3]}]})
-    assert roto["noFinitos"] == 1 and roto["lineas"][0]["x"] == [0, 2]
+    assert roto["noFinitos"] == 0 and roto["lineas"]                               # un hueco no invalida
+    nada = sim.grafico({"lineas": [{"etiqueta": "l", "x": [0, 1], "y": [float("nan")] * 2}]})
+    assert nada["noFinitos"] == 2 and nada["lineas"] == []
+    l = lambda *ns: {"lineas": [{"nombre": x} for x in ns]}                          # noqa: E731
+    assert sim.misma_vista(l("r = 0.2", "z"), l("r = 0.7")) and not sim.misma_vista(l("nivel"), l("densidad")) and not sim.misma_vista(l("a"), {"barras": {"valores": [1]}})
+    n = float("nan")
+    dos = sim.grafico({"lineas": [{"etiqueta": "LM", "x": [0, 1, n, 4, 5], "y": [0, 1, n, 4, 7]},
+                                  {"etiqueta": "intervalo", "x": [2, 3], "y": [1, 1]}],
+                       "puntos": [{"x": 1, "y": 2, "etiqueta": ""}, {"x": 2, "y": 2, "etiqueta": "A"}]})
+    assert dos["lineas"][0]["x"] == [0, 1] and dos["tramos"] == [{"x": [4, 5], "y": [4, 7], "rol": dos["lineas"][0]["rol"]}]   # no se unen
+    assert dos["horizontales"] == [] and dos["lineas"][1]["x"] == [2, 3]           # un segmento corto no cruza el gráfico
+    assert len(dos["nube"]) == 1 and [p["nombre"] for p in dos["puntos"]] == ["A"]
     assert sim.unir_limites(g, largo)["xMax"] == 4999 and sim.es_temporal("Periodo") and not sim.es_temporal("Cantidad (Q)")
 
 
@@ -226,3 +237,57 @@ def test_fuentes_solo_donde_la_disciplina_lo_tiene(muestra_sesion, tmp_path):
     (tmp_path / "otra").mkdir()
     (tmp_path / "otra" / "main.py").write_text("def cmd_fuentes(args):\n    pass\n", encoding="utf-8")
     assert ops.disponible(o, tmp_path, "otra") and ops.disponible(ops.operacion("correr"), tmp_path, "")
+
+
+def test_la_ficha_dice_de_donde_sale_cada_ecuacion():
+    """Regla del autor (2026-11-24): el origen de cada ecuación y de cada experimento se ve, no solo se comprueba."""
+    from types import SimpleNamespace as N
+    from sim_app.servicios import fichas
+    f = N(calibre_id=7, pagina="50", afirma="la figura 2")
+    literal = N(fuente=f, numero="(4.15)", relacion="literal", pasos="", notacion="J → n")
+    algebra = N(fuente=f, numero="s. n.", relacion="algebra", pasos="despejar q.", notacion="")
+    assert fichas.origen_ecuacion(literal) == "Es la de Calibre 7, p. 50, ecuación (4.15). Símbolos: J → n."
+    assert fichas.origen_ecuacion(algebra, lambda x: "Coloma (2002, p. 50)") == "Sale de Coloma (2002, p. 50), ecuación sin número: despejar q."
+    assert fichas.origen_ecuacion(N(fuente=None)) == ""
+    assert fichas.origen_escenario(N(fuente=f)) == "Experimento de Calibre 7, p. 50: la figura 2."
+    assert fichas.origen_escenario(N(fuente=None)) == ""
+
+
+def test_indice_numera_agrupa_y_ordena():
+    """El número es el lugar en el temario y no el código del modelo (u34, u49, u50, u36): pedido del autor, 2026-11-24."""
+    from sim_app.servicios import indice
+    f = lambda i, n, s, t, c=(), k="verificado": {"ref": "micro/" + i, "id": i, "disciplina": "micro", "textoDisciplina": "Microeconomía", "nivel": n,   # noqa: E731
+                                                  "seccion": s, "titulo": t, "cursos": list(c), "clave": k, "estado": k}
+    filas = [f("u34", 9, "IX", "Recursos", ["economia-publica"]), f("u49", 9, "IX", "Votación", ["economia-publica", "microeconomia-ii"]),
+             f("u36", 10, "X", "Árbitros", k="sin_verificar")]
+    assert indice.numeros(filas) == {"micro/u34": "9.1", "micro/u49": "9.2", "micro/u36": "10.1"}
+    ver = lambda a, o, varias=False: [(x["grupo"], x["id"]) for x in indice.presentar(filas, a, o, varias, {"sin_verificar": 1, "verificado": 2})]   # noqa: E731
+    assert ver("seccion", "temario") == [("IX", "u34"), ("IX", "u49"), ("X", "u36")]
+    assert ver("seccion", "titulo", True)[0][0] == "Microeconomía · IX" and [i for _g, i in ver("nada", "titulo")] == ["u36", "u34", "u49"]
+    assert [i for _g, i in ver("nada", "codigo")] == ["u34", "u36", "u49"] and ver("estado", "temario")[0] == ("sin_verificar", "u36")
+    assert ver("curso", "temario") == [("Economía pública", "u34"), ("Economía pública", "u49"), ("Microeconomía II", "u49"), ("Sin curso", "u36")]
+
+
+def test_simbolos_separa_la_variable_del_nombre():
+    from sim_app.servicios import simbolos as s
+    assert s.separar("Arancel por unidad T", "T") == ("Arancel por unidad", "T") and s.separar("Tasa real r (%)", "r") == ("Tasa real (%)", "r")
+    assert s.separar("Gusto (α) (fracción)", "a") == ("Gusto (fracción)", "α") and s.separar("c: efecto de x", "c") == ("Efecto de x", "c")
+    assert s.separar("Brecha con el filtro (HP)", "vista")[1] == "" and s.separar("Desde el trimestre", "desde")[1] == "" and s.separar("Persistencia", "rho")[1] == "ρ"
+    assert s.latex("x₁") == "x_{1}" and s.latex("Pm") == "P_{m}" and s.latex("p2") == "p_{2}"
+
+
+def test_fracciones_a_tamano_pleno_solo_las_de_primer_nivel():
+    from sim_app.servicios import formulas
+    assert formulas._en_bloque(r"$a = \frac{1}{2} e^{\frac{x}{2}}$") == r"$a = \dfrac{1}{2} e^{\frac{x}{2}}$"
+
+
+def test_ficha_en_bloques():
+    from types import SimpleNamespace as N
+    from sim_app.servicios import fichas
+    e = N(nombre="demanda", latex="q = a", significado="lo que se pide", fuente=None, numero="", relacion="", pasos="", notacion="")
+    F = N(pregunta="¿Cuánto?", contexto="c", intuicion="", autores="A", ecuaciones=[e], derivacion=["q = a"], graficos=[], variables=[("q", "cantidad")],
+          supuestos=["s"], limitaciones=["l"], equilibrio="", evolucion="", fuentes=[], referencias=[], procedencia="")
+    m = N(id="d01", nombre="Demo", ficha=F, parametros=[], escenarios=[], notas="")
+    b = fichas.bloques(m, {"seccion": "I"}, "p", dibujar=lambda l, t: "img")
+    assert [x["tipo"] for x in b] == ["cabecera", "texto", "ecuaciones", "pasos", "tabla", "dos", "texto"]
+    assert b[2]["filas"][0]["nombre"] == "Demanda" and b[2]["filas"][0]["total"] == 1 and b[5]["listas"][1]["titulo"] == "Hasta dónde llega"

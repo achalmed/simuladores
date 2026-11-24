@@ -4,13 +4,13 @@ Un impulso ΔG se re-gasta ronda tras ronda con PMC efectiva ĉ = c(1−t):
   ronda n aporta  ΔG·ĉⁿ  →  acumulado  ΔY_N = ΔG·(1−ĉ^{N+1})/(1−ĉ)
   límite N→∞:     ΔY = k·ΔG   con   k = 1/(1−ĉ) = 1/(1−c(1−t))
 
-Procedencia: Kahn (1931, multiplicador de empleo) y Keynes (1936) —
-conocimiento macroeconómico general; suma geométrica: matemática elemental.
+Procedencia: De Gregorio (Calibre 182) y Jiménez (997); las citas comprobadas están en la ficha.
 """
 
 import numpy as np
 
-from base import Ecuacion, Ejercicio, Escenario, Ficha, Modelo, Parametro, Pedagogia, Resultado, Verificacion
+from base import (Ecuacion, Ejercicio, Escenario, Ficha, Fuente, FuenteGrafica, Modelo, Parametro, Pedagogia,
+                  Resultado, Verificacion)
 import config
 
 
@@ -86,10 +86,14 @@ MODELO = Modelo(
     nombre="Multiplicador keynesiano",
     xlabel="Ronda de gasto ($n$)", ylabel="Variación del producto ($\\Delta Y$)",
     parametros=[
-        Parametro("dG", _P0["dG"], 10, 300, 10, "Impulso inicial de gasto ΔG"),
-        Parametro("c", _P0["c"], 0.1, 0.95, 0.05, "Propensión marginal a consumir c"),
-        Parametro("t", _P0["t"], 0.0, 0.5, 0.05, "Tasa impositiva t (filtración fiscal)"),
-        Parametro("rondas", _P0["rondas"], 5, 60, 1, "Rondas de gasto simuladas"),
+        Parametro("dG", _P0["dG"], 10, 300, 10, "Impulso inicial de gasto ΔG", grupo="impulso", unidad="u.m.",
+                  definicion="aumento inicial y permanente del gasto autónomo"),
+        Parametro("c", _P0["c"], 0.1, 0.95, 0.05, "Propensión marginal a consumir c", grupo="filtraciones",
+                  definicion="fracción de cada unidad adicional de renta disponible que se consume"),
+        Parametro("t", _P0["t"], 0.0, 0.5, 0.05, "Tasa impositiva t (filtración fiscal)", grupo="filtraciones",
+                  definicion="fracción de cada ronda de ingreso que retiene el fisco"),
+        Parametro("rondas", _P0["rondas"], 5, 60, 1, "Rondas de gasto simuladas", grupo="gráfico", unidad="rondas",
+                  definicion="cuántas rondas de gasto se suman"),
     ],
     curvas=_curvas,
     resultados=_resultados,
@@ -104,13 +108,13 @@ MODELO = Modelo(
         derivacion=["\\Delta Y = \\Delta G\\,(1 + \\hat{c} + \\hat{c}^2 + \\dots)",
                     "\\sum_{n=0}^{\\infty} \\hat{c}^{\\,n} = \\frac{1}{1-\\hat{c}} \\;\\;(0 \\le \\hat{c} < 1)",
                     "k = \\frac{1}{1 - c\\,(1-t)}"],
-        contexto=("En el debate británico sobre las obras públicas contra el desempleo, "
-                  "Richard Kahn (1931) formalizó cuánto empleo total generaba un empleo "
-                  "público adicional; Keynes (1936) convirtió esa aritmética en la pieza "
-                  "central de su teoría: el gasto autónomo genera ingreso, que genera "
-                  "consumo, que genera más ingreso — una serie geométrica con suma finita."),
-        autores=("Kahn (1931); Keynes (1936). Extensión dinámica clásica: interacción "
-                 "multiplicador-acelerador de Samuelson (1939)."),
+        contexto=("El aspa keynesiana dice cuánto sube el ingreso de equilibrio cuando sube el "
+                  "gasto autónomo; las rondas dicen por qué sube más que el gasto: lo que uno "
+                  "gasta es ingreso de otro, que consume una parte, que es ingreso de un "
+                  "tercero. Es una serie geométrica con suma finita."),
+        autores=("Keynes, Teoría General (1936), por De Gregorio (Calibre 182, cap. 19), Jiménez "
+                 "(997) y Mankiw (1052). Extensión dinámica: multiplicador y acelerador "
+                 "(Jiménez, 997, p. 85)."),
         supuestos=[
             "Hay capacidad ociosa y precios fijos: la demanda adicional se convierte en producto, no en inflación.",
             "La PMC (c) es constante durante todas las rondas.",
@@ -120,35 +124,55 @@ MODELO = Modelo(
         ecuaciones=[
             Ecuacion("\\Delta Y_n = \\Delta G \\cdot \\hat{c}^{\\,n}, \\quad \\hat{c} = c(1-t)",
                      "aporte de la ronda n",
-                     "el gasto inicial se vuelve ingreso; de cada unidad, el hogar re-gasta c y "
-                     "el fisco retiene t: a la ronda siguiente vuelve solo ĉ = c(1−t)."),
-            Ecuacion("\\Delta Y_N = \\Delta G\\,\\frac{1-\\hat{c}^{\\,N+1}}{1-\\hat{c}}",
-                     "acumulado tras N rondas",
-                     "suma parcial de la serie geométrica: útil para ver la VELOCIDAD del efecto, "
-                     "no solo su total."),
+                     "el gasto inicial se vuelve ingreso; de cada unidad, el hogar re-gasta c y el fisco retiene t: "
+                     "a la ronda siguiente vuelve solo ĉ = c(1−t).",
+                     fuente=Fuente(182, "503", 524, "lo que aumenta su consumo en",
+                                   "el segundo, tercer… aumento del ingreso: c(1−τ)ΔX, c²(1−τ)²ΔX"), numero="s. n.",
+                     relacion="literal",
+                     notacion="cada sumando de ΔX(1 + c(1 − τ) + c²(1 − τ)² + …); ΔX → ΔG; τ → t; ĉ = c(1 − τ)"),
+            Ecuacion("\\Delta Y_N = \\Delta G\\,\\frac{1-\\hat{c}^{\\,N+1}}{1-\\hat{c}}", "acumulado tras N rondas",
+                     "suma parcial de la serie geométrica: útil para ver la VELOCIDAD del efecto, no solo su total.",
+                     fuente=Fuente(997, "25", 25, "Multiplicando la expresión anterior por c",
+                                   "ΔY/ΔI = (1 − cⁿ)/(1 − c)"), numero="s. n.",
+                     relacion="literal",
+                     notacion="ΔI → ΔG; c → ĉ = c(1 − t); n → N + 1"),
             Ecuacion("k = \\frac{1}{1-c(1-t)}", "multiplicador",
-                     "límite de la suma: mientras mayor la fracción re-gastada, mayor el efecto "
-                     "total de un mismo impulso."),
+                     "límite de la suma: mientras mayor la fracción re-gastada, mayor el efecto total de un mismo "
+                     "impulso.",
+                     fuente=Fuente(182, "502", 523, "Los multiplicadores no son más que las derivadas",
+                                   "dY/dG = 1/(1 − c(1 − τ))"), numero="(19.7)",
+                     relacion="literal",
+                     notacion="τ → t"),
         ],
         intuicion=("El multiplicador es un espejo de las filtraciones (m01): el efecto de "
                    "un impulso muere cuando todo el ingreso adicional se fuga hacia "
                    "ahorro e impuestos. Con c=0.8 y sin impuestos, k=5; basta t=0.2 para "
                    "bajarlo a 2.8. La simulación por rondas enseña además que el efecto "
-                   "no es instantáneo: tras 20 rondas se ha materializado ~99% del total."),
+                   "no es instantáneo: con t=0, tras 20 rondas se ha materializado el 99.1% del total."),
         equilibrio=("La serie converge sii 0 ≤ ĉ < 1 (garantizado por la 'ley psicológica'). "
                     "La convergencia geométrica ES la estabilidad del proceso de gasto."),
         limitaciones=[
-            "Con pleno empleo el multiplicador se vuelve inflación, no producto (m18-m20).",
+            "Con pleno empleo la demanda adicional sube los precios, no el producto (m18, m23).",
             "Ignora el financiamiento del impulso: si ΔG sube la tasa de interés, expulsa inversión privada (m10, m11).",
             "Sin expectativas: hogares previsores que anticipan impuestos futuros ahorran el impulso (equivalencia ricardiana, m67).",
-            "Los multiplicadores fiscales estimados empíricamente suelen ser MENORES que el k simple, y dependen del régimen (m70).",
+            "El k simple deja fuera la tasa de interés, la apertura y el régimen monetario: con ellos el multiplicador es otro (m10, m49, m70).",
         ],
         evolucion=("El multiplicador es la mecánica del nivel 1; m05 lo usa en reversa "
                    "(paradoja del ahorro) y m06-m10 lo disciplinan con el mercado de "
                    "dinero: en IS-LM el k efectivo es menor porque la tasa de interés "
-                   "sube con el ingreso. La batalla empírica moderna es m70."),
-        referencias=["Kahn (1931), The Relation of Home Investment to Unemployment — mención",
-                     "Keynes (1936), Teoría General — mención, no verificado contra edición"],
+                   "sube con el ingreso. Los multiplicadores por régimen son m70."),
+        referencias=[],
+        fuentes=[Fuente(1052, "441", 442, "Esta expresión del multiplicador es un ejemplo de progresión geométrica de infinitos",
+                        "la suma de rondas y su límite 1/(1 − PMC)"),
+                 Fuente(746, "207", 235, "disminuye el multiplicador porque reduce el aumento inducido en el consumo",
+                        "el impuesto proporcional baja el multiplicador: k = 1/(1 − c(1 − t))")],
+        graficos=[FuenteGrafica("reproduce", Fuente(997, "23", 23, "cómo el aumento en la inversión lleva a un nivel de equilibrio más alto",
+                                       "el panel inferior: el ingreso período a período hasta el nuevo equilibrio"),
+                                "gráfico 1.7",
+                                ejes="en la obra, Y en abscisas y el tiempo hacia abajo; aquí, la ronda en "
+                                     "abscisas y ΔY en ordenadas",
+                                como="La senda del ingreso del panel inferior, con el aporte de cada ronda y el "
+                                     "límite k·ΔG (p. 25).")],
         pedagogia=Pedagogia(
             resultados=[
                 Resultado("r1", "relacional",
@@ -250,17 +274,23 @@ MODELO = Modelo(
                   "k salta de 5 a 10: economías con poco ahorro amplifican los shocks "
                   "de demanda — en ambas direcciones.",
                   cadena=["↑c", "más re-gasto en cada ronda", "la serie decae más lento",
-                          "↑k = 1/(1−c)", "ΔY total mayor"]),
+                          "↑k = 1/(1−c)", "ΔY total mayor"],
+                  fuente=Fuente(997, "22", 22, "Cuanto mayor es c, mayor es el multiplicador",
+                                "c mayor, k mayor")),
         Escenario("pmc_baja", "hogares más ahorradores (c = 0.6)",
                   {"c": 0.6},
                   "k cae a 2.5: el mismo impulso fiscal rinde la mitad.",
-                  cadena=["↓c", "↑ filtración por ahorro en cada ronda", "la serie muere antes", "↓k"]),
+                  cadena=["↓c", "↑ filtración por ahorro en cada ronda", "la serie muere antes", "↓k"],
+                  fuente=Fuente(997, "22", 22, "Cuanto mayor es c, mayor es el multiplicador",
+                                "c menor, k menor")),
         Escenario("con_impuestos", "se introduce una tasa impositiva t = 0.2",
                   {"t": 0.2},
                   "el fisco es un estabilizador automático: filtra ingreso en cada ronda "
                   "y amortigua el ciclo (k: 5 → 2.8).",
                   cadena=["t > 0", "el fisco filtra ingreso en cada ronda", "ĉ = c(1−t) menor",
-                          "↓k", "estabilizador automático"]),
+                          "↓k", "estabilizador automático"],
+                  fuente=Fuente(746, "207", 235, "El impuesto sobre la renta aminora el multiplicador",
+                                "con impuesto, k = 1/(1 − c(1 − t)) es menor")),
     ],
     verificaciones=[
         Verificacion("suma por rondas = fórmula cerrada", _v_suma),

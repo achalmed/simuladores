@@ -101,10 +101,23 @@ QQC2.Control {
                         RowLayout {
                             Layout.fillWidth: true
                             Layout.topMargin: Kirigami.Units.smallSpacing
+                            Rectangle {          // la variable, como en las ecuaciones
+                                visible: parametro.modelData.simbolo !== ""
+                                Kirigami.Theme.colorSet: Kirigami.Theme.View
+                                Kirigami.Theme.inherit: false
+                                color: Kirigami.Theme.alternateBackgroundColor
+                                border.width: 1
+                                border.color: parametro.cambiado ? Kirigami.Theme.highlightColor
+                                              : Kirigami.ColorUtils.linearInterpolation(Kirigami.Theme.backgroundColor, Kirigami.Theme.textColor, 0.25)
+                                implicitWidth: Math.max(Kirigami.Units.gridUnit * 2, signo.implicitWidth + Kirigami.Units.largeSpacing)
+                                implicitHeight: Kirigami.Units.gridUnit * 1.8
+                                Layout.alignment: Qt.AlignVCenter
+                                FormulaDibujada { id: signo; anchors.centerIn: parent; width: implicitWidth; height: implicitHeight; imagen: parametro.modelData.imagenSimbolo; texto: parametro.modelData.simbolo }
+                            }
                             QQC2.Label {
                                 Layout.fillWidth: true
-                                text: parametro.modelData.etiqueta + (parametro.modelData.unidad ? " (" + parametro.modelData.unidad + ")" : "")
-                                elide: Text.ElideRight
+                                text: parametro.modelData.texto + (parametro.modelData.unidad ? " (" + parametro.modelData.unidad + ")" : "")
+                                wrapMode: Text.WordWrap
                                 font.weight: parametro.cambiado ? Font.DemiBold : Font.Normal
                                 QQC2.ToolTip.text: parametro.modelData.nombre + (parametro.modelData.definicion ? ": " + parametro.modelData.definicion : "")
                                 QQC2.ToolTip.visible: zona.hovered

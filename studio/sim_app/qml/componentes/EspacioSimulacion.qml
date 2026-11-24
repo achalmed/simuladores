@@ -56,7 +56,7 @@ ColumnLayout {
 
         ColumnLayout {
             QQC2.SplitView.fillHeight: true
-            QQC2.SplitView.minimumHeight: Kirigami.Units.gridUnit * 12
+            QQC2.SplitView.minimumHeight: Kirigami.Units.gridUnit * 18
             spacing: 0
             RowLayout {
                 Layout.fillWidth: true
@@ -99,13 +99,37 @@ ColumnLayout {
                     elide: Text.ElideRight
                 }
             }
-            GraficoXY {
+            // parámetros → ecuaciones → curvas: las ecuaciones del modelo con los valores vigentes
+            Flow {
+                Layout.fillWidth: true
+                Layout.leftMargin: Kirigami.Units.largeSpacing
+                Layout.rightMargin: Kirigami.Units.largeSpacing
+                Layout.topMargin: Kirigami.Units.smallSpacing
+                visible: raiz.visible && raiz.m.ecuacionesVivas.length > 0
+                spacing: Kirigami.Units.smallSpacing * 2
+                Repeater {
+                    model: raiz.visible ? raiz.m.ecuacionesVivas : []
+                    delegate: Rectangle {          // cada ecuación en su placa: se distingue del fondo y de la de al lado
+                        id: placa
+                        required property var modelData
+                        Kirigami.Theme.colorSet: Kirigami.Theme.View
+                        Kirigami.Theme.inherit: false
+                        color: Kirigami.Theme.alternateBackgroundColor
+                        border.width: 1
+                        border.color: Kirigami.ColorUtils.linearInterpolation(Kirigami.Theme.backgroundColor, Kirigami.Theme.textColor, 0.15)
+                        width: formula.implicitWidth + Kirigami.Units.largeSpacing * 2
+                        height: formula.implicitHeight + Kirigami.Units.smallSpacing * 3
+                        FormulaDibujada { id: formula; anchors.centerIn: parent; width: implicitWidth; height: implicitHeight; imagen: placa.modelData.imagen; texto: placa.modelData.texto; tope: raiz.width - Kirigami.Units.gridUnit * 3 }
+                    }
+                }
+            }
+            GraficoModelo {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 Layout.margins: Kirigami.Units.smallSpacing
                 visible: !raiz.figura
-                datos: raiz.m.grafico
-                base: raiz.m.escenario !== "base" && raiz.m.hayCorrida ? raiz.m.graficoBase : null
+                datos: Object.assign({}, raiz.m.grafico, { anotacion: "" })
+                base: raiz.m.escenario !== "base" && raiz.m.hayCorrida && raiz.m.mismaVista ? raiz.m.graficoBase : null
                 limites: raiz.m.escenario !== "base" ? raiz.m.limitesComunes : null
                 invalido: raiz.m.hayCorrida && !raiz.valido ? (raiz.v.titulo || "") : ""
                 nivelInvalido: raiz.v.nivel || "negativo"
@@ -114,6 +138,7 @@ ColumnLayout {
                               : (!raiz.m.cargado ? "No se pudo importar el modelo: " + raiz.m.motivoNoCargado : "Sin corrida: córrelo (F5)")
                 nombreAccesible: "Gráfico de " + (raiz.m.id || "ningún modelo")
             }
+            NotaGrafico { datos: raiz.figura ? null : raiz.m.grafico }
             Image {
                 Layout.fillWidth: true
                 Layout.fillHeight: true

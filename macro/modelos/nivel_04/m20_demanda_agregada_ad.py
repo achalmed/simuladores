@@ -6,13 +6,14 @@ sube r y deprime la inversión y el producto (efecto Keynes):
   Y(P) = [F + (b/h)·(M/P)] / Ac ,  F = c0−c1·T+I0+G ,  Ac = (1−c1)+b·k/h
 Cada punto de la AD es un equilibrio IS-LM completo (verificable contra m10).
 
-Procedencia: derivación estándar de manuales de macro intermedia —
-conocimiento macroeconómico general, no verificado contra edición.
+Procedencia: ecuación (8) de Dornbusch, Fischer y Startz (746, p. 243) y Mankiw
+(1052, pp. 477-478); las citas comprobadas están en Ficha.fuentes.
 """
 
 import numpy as np
 
-from base import Ecuacion, Ejercicio, Escenario, Ficha, Modelo, Parametro, Pedagogia, Resultado, Verificacion
+from base import (Ecuacion, Ejercicio, Escenario, Ficha, Fuente, FuenteGrafica, Modelo, Parametro, Pedagogia,
+                  Resultado, Verificacion)
 from modelos.nivel_04 import _adas
 import config
 
@@ -46,6 +47,13 @@ def _resultados(p):
             "desplazamiento fiscal dY|P (dG/Ac)": p["dG"] / Ac,
             "desplazamiento monetario dY|P=2": bh * p["dM"] / (Ac * 2.0),
             "r implícita en P=2 (del LM)": (p["k"] * y2 - p["M"] / 2.0) / p["h"]}
+
+
+def _ecuaciones_calibradas(p):
+    F, bh, Ac = _adas.estructura(p)
+    return [f"$F = {F:.0f}, \\quad A_c = {Ac:.2f}, \\quad b/h = {bh:.2f}$",
+            f"$Y(P) = ({F:.0f} + {bh:.2f} \\times {p['M']:.0f}/P)/{Ac:.2f}$",
+            f"$Y(2) = {_y_de_p(2.0, p, 0.0, 0.0):,.1f} \\;\\to\\; {_y_de_p(2.0, p):,.1f}$"]
 
 
 _P0 = {"dG": 50.0, "dM": 0.0, "c0": 100.0, "c1": 0.6, "I0": 150.0, "b": 20.0,
@@ -87,20 +95,34 @@ MODELO = Modelo(
     nombre="Demanda agregada (AD) derivada del IS-LM",
     xlabel="Producto ($Y$)", ylabel="Nivel de precios ($P$)",
     parametros=[
-        Parametro("dG", _P0["dG"], -150, 150, 10, "Shock fiscal dG (desplaza AD)"),
-        Parametro("dM", _P0["dM"], -200, 200, 10, "Shock monetario dM (desplaza AD)"),
-        Parametro("M", _P0["M"], 300, 900, 10, "Dinero nominal M"),
-        Parametro("G", _P0["G"], 0, 500, 10, "Gasto público G"),
-        Parametro("T", _P0["T"], 0, 400, 10, "Impuestos T"),
-        Parametro("c1", _P0["c1"], 0.1, 0.9, 0.05, "Propensión a consumir c1"),
-        Parametro("b", _P0["b"], 5, 50, 1, "Sensibilidad de I a r (b)"),
-        Parametro("k", _P0["k"], 0.1, 1.0, 0.05, "Demanda de dinero por Y (k)"),
-        Parametro("h", _P0["h"], 2, 30, 1, "Demanda de dinero por r (h)"),
-        Parametro("c0", _P0["c0"], 0, 300, 10, "Consumo autónomo c0"),
-        Parametro("I0", _P0["I0"], 0, 400, 10, "Inversión autónoma I0"),
+        Parametro("dG", _P0["dG"], -150, 150, 10, "Shock fiscal dG (desplaza AD)", grupo="choques", unidad="u.m.",
+                  definicion="cambio del gasto público; desplaza la AD"),
+        Parametro("dM", _P0["dM"], -200, 200, 10, "Shock monetario dM (desplaza AD)",
+                  grupo="choques", unidad="u.m.",
+                  definicion="cambio del dinero nominal; desplaza la AD"),
+        Parametro("M", _P0["M"], 300, 900, 10, "Dinero nominal M", grupo="mercado de dinero", unidad="u.m.",
+                  definicion="dinero nominal que fija el banco central; el real es M/P"),
+        Parametro("G", _P0["G"], 0, 500, 10, "Gasto público G", grupo="política fiscal", unidad="u.m.",
+                  definicion="compras del gobierno de bienes y servicios"),
+        Parametro("T", _P0["T"], 0, 400, 10, "Impuestos T", grupo="política fiscal", unidad="u.m.",
+                  definicion="impuestos de suma fija netos de transferencias; reducen la renta disponible"),
+        Parametro("c1", _P0["c1"], 0.1, 0.9, 0.05, "Propensión a consumir c1", grupo="mercado de bienes",
+                  definicion="fracción de cada unidad adicional de renta disponible que se consume"),
+        Parametro("b", _P0["b"], 5, 50, 1, "Sensibilidad de I a r (b)",
+                  grupo="mercado de bienes", unidad="u.m. por pp",
+                  definicion="inversión que se descarta por cada punto más de tasa de interés"),
+        Parametro("k", _P0["k"], 0.1, 1.0, 0.05, "Demanda de dinero por Y (k)", grupo="mercado de dinero",
+                  definicion="dinero que se demanda por cada unidad de ingreso, para transacciones"),
+        Parametro("h", _P0["h"], 2, 30, 1, "Demanda de dinero por r (h)",
+                  grupo="mercado de dinero", unidad="u.m. por pp",
+                  definicion="dinero que se deja de demandar por cada punto más de tasa de interés"),
+        Parametro("c0", _P0["c0"], 0, 300, 10, "Consumo autónomo c0", grupo="mercado de bienes", unidad="u.m.",
+                  definicion="consumo que no depende del ingreso corriente"),
+        Parametro("I0", _P0["I0"], 0, 400, 10, "Inversión autónoma I0", grupo="mercado de bienes", unidad="u.m.",
+                  definicion="inversión que no depende de la tasa de interés (expectativas)"),
     ],
     curvas=_curvas,
-    resultados=_resultados,
+    resultados=_resultados, ecuaciones_calibradas=_ecuaciones_calibradas,
     ficha=Ficha(
         pregunta=("¿Por qué la demanda agregada cae cuando sube el nivel de precios, "
                   "si no es la demanda de un bien?"),
@@ -111,8 +133,8 @@ MODELO = Modelo(
                   "encarece el crédito vía el mercado monetario y deprime la inversión. "
                   "La AD es el IS-LM barrido sobre P."),
         autores=("Síntesis neoclásica (sobre Hicks 1937); el canal de saldos reales es "
-                 "el 'efecto Keynes'; el efecto riqueza directo del dinero es el "
-                 "'efecto Pigou' (mención, no modelado aquí)."),
+                 "el 'efecto Keynes'; el efecto riqueza directo del dinero "
+                 "no se modela aquí."),
         supuestos=[
             "Todos los del IS-LM (m10), con M NOMINAL exógena y P ahora variable.",
             "El único canal P→Y es el de saldos reales (sin efecto riqueza Pigou ni canal de tipo de cambio).",
@@ -121,15 +143,30 @@ MODELO = Modelo(
         ecuaciones=[
             Ecuacion("Y(P) = \\frac{F + \\frac{b}{h}\\,\\frac{M}{P}}{A_c}, \\quad F = c_0 - c_1 T + I_0 + G",
                      "curva AD",
-                     "el numerador es el gasto autónomo más el empuje monetario real; Ac=(1−c1)+bk/h "
-                     "es el denominador del IS-LM (m10): la AD hereda TODA la estructura de los niveles 1-2."),
+                     "el numerador es el gasto autónomo más el empuje monetario real; Ac=(1−c1)+bk/h es el "
+                     "denominador del IS-LM (m10): la AD hereda TODA la estructura de los niveles 1-2.",
+                     fuente=Fuente(746, "243", 271, "al despejar el nivel de ingreso de equilibrio",
+                                   "(8)"), numero="(8)",
+                     relacion="algebra",
+                     pasos="de (8) con t = 0 y TR = −T: Ā = F, αG = 1/(1 − c1); se dividen numerador y denominador "
+                           "entre hαG y Ac = (h + kbαG)/(hαG) = (1 − c1) + bk/h",
+                     notacion="Ā → F"),
             Ecuacion("\\frac{dY}{dP} = -\\frac{b\\,M}{h\\,A_c\\,P^2} < 0", "pendiente (efecto Keynes)",
-                     "P↑ → M/P↓ → LM a la izquierda → r↑ → I↓ → Y↓. No es la ley de demanda de un "
-                     "bien: es política monetaria implícita hecha por los precios."),
+                     "P↑ → M/P↓ → LM a la izquierda → r↑ → I↓ → Y↓. No es la ley de demanda de un bien: es política "
+                     "monetaria implícita hecha por los precios.",
+                     fuente=Fuente(746, "243", 271, "al despejar el nivel de ingreso de equilibrio",
+                                   "(8)"), numero="(8)",
+                     relacion="algebra", pasos="derivada de (8) respecto de P",
+                     notacion="Ā → F; γ = 1/Ac"),
             Ecuacion("\\Delta Y\\big|_P = \\frac{dG}{A_c} \\;;\\; \\frac{b}{h}\\,\\frac{dM}{P\\,A_c}",
                      "desplazamientos",
-                     "lo fiscal y lo monetario mueven la MISMA curva: sobre el plano (Y,P) ambas son "
-                     "políticas 'de demanda' — la distinción reaparecerá en sus efectos sobre r."),
+                     "lo fiscal y lo monetario mueven la MISMA curva: sobre el plano (Y,P) ambas son políticas 'de "
+                     "demanda' — la distinción reaparecerá en sus efectos sobre r.",
+                     fuente=Fuente(746, "245", 273, "acrecienta un incremento de la oferta de dinero real el nivel de equilibrio del ingreso",
+                                   "(11); la (10) está en la p. 244"), numero="(11)",
+                     relacion="algebra",
+                     pasos="de (10), ΔY/ΔG = γ, y de (11), ΔY/Δ(M/P) = (b/h)γ, con γ = 1/Ac y P fija",
+                     notacion="γ = 1/Ac"),
         ],
         intuicion=("Leer la AD como un resumen: detrás de cada punto hay un mercado de "
                    "bienes y uno de dinero equilibrándose (verificado contra m10). Por "
@@ -140,12 +177,32 @@ MODELO = Modelo(
                     "m21-m22 construyen las dos ofertas y m23 cierra el sistema."),
         limitaciones=[
             "Con deflación el efecto Keynes puede fallar: expectativas deflacionarias suben la tasa real (la crítica de la deuda-deflación de Fisher, m94).",
-            "En el piso r=0 la AD se vuelve vertical/perversa (la trampa m12 reaparece en el plano (Y,P) — literatura ZLB, nivel 8).",
+            "En el piso r=0 un P menor ya no baja la tasa y la AD se vuelve vertical (la trampa de m12 reaparece en el plano (Y,P); m95).",
             "M exógena: con bancos centrales que fijan r, la 'AD moderna' se deriva de IS-MP (m51).",
         ],
         evolucion=("Con la AD derivada, m21 (SRAS) y m22 (LRAS) completan las piezas y "
-                   "m23 arma el modelo AD-AS completo — el aparato gráfico dominante "
-                   "de la macro de manual hasta hoy."),
+                   "m23 arma el modelo AD-AS completo."),
+        variables=[
+            ("Y", "producto sobre la AD — endógena para cada P"),
+            ("r", "tasa de interés implícita — endógena"),
+            ("P", "nivel de precios — recorre la curva"),
+            ("M, G, T", "política monetaria y fiscal — exógenas"),
+        ],
+        derivacion=[
+            "r = \\frac{k\\,Y - M/P}{h} \\;\\;(LM,\\;m09)",
+            "Y = F + c_1 Y - b\\,r, \\quad F = c_0 - c_1 T + I_0 + G \\;\\;(IS,\\;m07)",
+            "\\Big[(1-c_1) + \\frac{b\\,k}{h}\\Big] Y = F + \\frac{b}{h}\\,\\frac{M}{P}",
+            "Y(P) = \\frac{F + \\frac{b}{h}\\frac{M}{P}}{A_c} \\;\\Rightarrow\\; \\frac{dY}{dP} = -\\frac{b\\,M}{h\\,A_c\\,P^2}",
+        ],
+        fuentes=[Fuente(1052, "477", 478, "una subida del nivel de precios significa una reducción del nivel de renta",
+                        "por qué la AD que sale del IS-LM tiene pendiente negativa"),
+                 Fuente(1052, "498", 499, "En este problema se le pide que analice el modelo IS-LM algebraicamente",
+                        "la versión lineal de la que se despeja Y(P)")],
+        graficos=[FuenteGrafica("reproduce", Fuente(1052, "478", 479, "Cómo desplaza la política monetaria y la fiscal la curva de demanda agregada",
+                                       "los paneles de la derecha: DA1 y DA2"),
+                                "Figura 12.6",
+                                ejes="renta Y en abscisas; nivel de precios P en ordenadas",
+                                como="DA1 y DA2 de los paneles de la derecha, antes y después de la política.")],
         pedagogia=Pedagogia(
             resultados=[
                 Resultado("r1", "relacional",
@@ -263,18 +320,24 @@ MODELO = Modelo(
                   "a cada nivel de precios, el equilibrio IS-LM subyacente tiene más "
                   "producto: la AD entera se corre dG/Ac = 71.",
                   cadena=["↑dG", "a cada P, el IS-LM subyacente rinde más Y",
-                          "AD → derecha en dG/Ac", "cuánto va a P lo dirá la oferta (m23)"]),
+                          "AD → derecha en dG/Ac", "cuánto va a P lo dirá la oferta (m23)"],
+                  fuente=Fuente(1052, "478", 479, "La expansión fiscal desplaza la curva IS hacia la derecha",
+                                "y con ella la DA")),
         Escenario("expansion_monetaria", "dM = +100 con dG = 0",
                   {"dG": 0.0, "dM": 100.0},
                   "más dinero nominal sostiene más saldos reales a cada P: la AD se "
-                  "corre a la derecha — más en los P bajos (el shift depende de 1/P).",
+                  "corre a la derecha (71 en P = 2) — más en los P bajos (depende de 1/P).",
                   cadena=["↑dM", "↑M/P a cada nivel de precios", "↓r ⇒ ↑I (IS-LM subyacente)",
-                          "AD → derecha en (b/h)dM/(P·Ac)"]),
+                          "AD → derecha en (b/h)dM/(P·Ac)"],
+                  fuente=Fuente(1052, "478", 479, "un aumento de la oferta monetaria desplaza la curva de demanda agregada hacia la derecha",
+                                "más dinero, DA a la derecha")),
         Escenario("dinero_escaso", "contracción monetaria dM = −150",
                   {"dG": 0.0, "dM": -150.0},
-                  "la AD a la izquierda: el mismo P sostiene menos actividad — la "
-                  "receta desinflacionaria que m23 evaluará contra la SRAS.",
-                  cadena=["↓dM", "↓M/P a cada P", "↑r ⇒ ↓I", "AD → izquierda"]),
+                  "la AD a la izquierda (−107 en P = 2): el mismo P sostiene menos actividad — "
+                  "la receta desinflacionaria que m23 evaluará contra la SRAS.",
+                  cadena=["↓dM", "↓M/P a cada P", "↑r ⇒ ↓I", "AD → izquierda"],
+                  fuente=Fuente(1052, "479", 480, "reducción de la oferta monetaria, una disminución de las compras del Estado",
+                                "la DA se desplaza hacia la izquierda")),
     ],
     verificaciones=[
         Verificacion("cada punto de la AD es un IS-LM (P=2 ≡ m10)", _v_es_islm),

@@ -323,7 +323,7 @@ de shocks). Cada modelo es un EPISODIO que combina mecanismos previos.
 | m91 ✔ | Gasto público masivo | multiplicador (m60) vs servicio capitalizado (m64); ZLB+productivo+r<g |
 | m92 ✔ | Recesión con inflación | diagnóstico: oferta (m24) vs demanda con inercia (m14); el tratamiento opuesto |
 | m93 ✔ | Estanflación (los 70) | shock sobre Phillips desanclada (m14)+acomodo (m41); el ancla (m40) es la diferencia con hoy |
-| m94 ✔ | Deflación | espiral de Fisher; tasa real sube en el ZLB (m12); la paradoja de la credibilidad (Krugman) |
+| m94 ✔ | Deflación | espiral de deflación con el límite inferior cero: Blanchard (2017), gráfico 9.3, p. 184 |
 | m95 ✔ | Trampa de liquidez | Japón/2008-2015; el menú del ZLB; el fiscal es lo más potente (m91) |
 | m96 ✔ | Crisis de deuda soberana | anatomía: zona (m76)→espiral (m78); Grecia (austeridad) vs Draghi (backstop) vs Argentina (quita) |
 
@@ -344,7 +344,7 @@ contrasta con series oficiales adquiridas por los conectores** (nunca tecleadas)
 | m104 ✔ | Precio del cobre → tipo de cambio | bcrp PN01652XM+PN01207PM; niveles engañan (+0.12), cambios sin 2020-21 = −0.45; el TC es precio de activo (m111) |
 | m105 ✔ | Términos de intercambio → PIB vs ingreso | bcrp PN38923BM+PM04901AA+PM04904AA; el cobre mueve la TdI (0.85), la TdI mueve el INGRESO no el PBI-volumen (efecto +56 mil M S/ en 2024; ingreso 7.5% vs PBI 3.5%) |
 | m106 ✔ | Inversión pública → crecimiento | bcrp PM10081FA+PN01728AM; corr ~0 (contracíclica: 2009 estímulo inv↑ PBI↓, m69); endogeneidad, no efecto (m70) |
-| m107 ✔ | Gasto público → multiplicador fiscal | bcrp PN02207FM+PM04946AA; naive~0.1 (sesgado, m106), identificado ~0.5-1 (m70, abierto→filtra m43), CONDICIONAL (ZLB>1, m91) |
+| m107 ✔ | Gasto público → multiplicador fiscal | bcrp PN02207FM+PM04946AA; regresión 0.05 (sesgada, m106); Sánchez y Galindo (2013, p. 27): 0.48-0.62 con brecha positiva, 1.25-1.35 con negativa, 1.20 lineal |
 | m108 ✔ | Deuda pública → sostenibilidad | bcrp PN03371FQ/PM04946AA; aritmética de m64: 45%(2004)→19%(2013 disciplina)→34%(2020 COVID); contraejemplo de m96 |
 | m109 ✔ | Exportaciones → crecimiento | bcrp PM04933AA+PN01728AM; corr +0.74, R²=0.55 (motor externo, m43); informa porque es EXÓGENA (contraste con m106) |
 | m110 ✔ | Shock externo sobre Perú | bcrp (síntesis cobre+TdI+exportaciones); índice externo corr +0.58 con crecimiento (m86-m89); pero R²~0.34 (2/3 doméstico; 2020 precio↑/volumen↓) |
@@ -469,8 +469,8 @@ Secuencia troncal (un modelo "ancla" por etapa, el resto del nivel después):
   caso de manual, m69), pero las exportaciones correlacionan +0.74 (R²=0.55)
   porque son EXÓGENAS (demanda mundial, m88) — la correlación revela causa solo
   cuando el impulsor no reacciona al ciclo (m70). m107 y m108 completan el
-  bloque fiscal: m107 lleva la endogeneidad de m106 al MULTIPLICADOR (naive ~0.1
-  sesgado, identificado ~0.5-1 por m70, condicional al estado m91) y m108 aplica
+  bloque fiscal: m107 lleva la endogeneidad de m106 al MULTIPLICADOR (regresión
+  0.05, sesgada; 0.48-0.62 o 1.25-1.35 según la brecha, Sánchez y Galindo 2013) y m108 aplica
   la aritmética de m64 a la deuda peruana real (45% en 2004 → mínimo 19% en 2013
   por la disciplina del boom → salto a 34% en 2020 por el COVID, sostenible: el
   contraejemplo virtuoso de m96). m110 sintetiza el canal externo REAL en un

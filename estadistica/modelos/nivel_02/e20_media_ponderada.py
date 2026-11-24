@@ -11,7 +11,7 @@ y ver la media desplazarse hacia él, siempre entre el mínimo y el máximo.
 
 import numpy as np
 
-from base import Ecuacion, Escenario, Ficha, Modelo, Parametro, Verificacion
+from base import Ecuacion, Escenario, Ficha, Fuente, FuenteGrafica, Modelo, Parametro, Verificacion
 import config
 
 _X = np.array([4.0, 6.0, 10.0])                      # tres valores (p.ej. notas)
@@ -32,7 +32,7 @@ def _curvas(p):
                        f"media simple = {_SIMPLE:.2f}": (grid, np.full(len(grid), _SIMPLE), config.GRIS),
                        "máximo = 10": (grid, np.full(len(grid), 10.0), config.ROJO)},
             "puntos": [(w3, _ponderada(w3), f"peso={w3:.1f} → media {_ponderada(w3):.2f}")],
-            "anotacion": (f"valores {list(_X.astype(int))}, pesos [1, 1, {w3:.1f}]\n"
+            "anotacion": (f"valores {[int(v) for v in _X]}, pesos [1, 1, {w3:.1f}]\n"
                           f"media ponderada = Σwᵢxᵢ/Σwᵢ = {_ponderada(w3):.2f}\n"
                           "más peso al 10 la acerca al 10; siempre entre el mín y el máx")}
 
@@ -51,7 +51,7 @@ def _resultados(p):
 def _ecuaciones_calibradas(p):
     w3 = p["w3"]
     return [f"\\bar x_w = \\frac{{\\sum w_i x_i}}{{\\sum w_i}} = \\frac{{4+6+10\\cdot {w3:.1f}}}{{2+{w3:.1f}}} = {_ponderada(w3):.2f}",
-            f"\\text{{pesos iguales}} \\Rightarrow \\bar x_w = \\bar x\\ \\text{{(media simple)}} = {_SIMPLE:.2f}"]
+            f"\\text{{pesos iguales}} \\Rightarrow \\bar x_w = \\bar x = \\frac{{4+6+10}}{{3}} = {_SIMPLE:.2f}\\ \\text{{(media simple)}}"]
 
 
 _P0 = {"w3": 1.0}
@@ -77,11 +77,13 @@ def _v_monotona():
 
 
 def _v_formula():
+    # un peso entero equivale a repetir el dato: media simple de 4, 6, 10, 10, 10
     w3 = 3.0
     w = np.array([1.0, 1.0, w3])
-    directa = float(np.sum(w * _X) / np.sum(w))
-    return abs(directa - _ponderada(w3)) < 1e-12, \
-        (f"media ponderada = Σwᵢxᵢ/Σwᵢ = {np.sum(w*_X):.0f}/{np.sum(w):.0f} = {directa:.2f}: cada dato aporta "
+    directa = float(np.repeat(_X, w.astype(int)).mean())
+    return abs(directa - _ponderada(w3)) < 1e-12 and abs(directa - 8.0) < 1e-12, \
+        (f"media ponderada = Σwᵢxᵢ/Σwᵢ = {np.sum(w*_X):.0f}/{np.sum(w):.0f} = {directa:.2f}, la media simple de 4, 6, "
+         f"10, 10, 10 (el peso 3 repite el dato): cada dato aporta "
          "proporcional a su peso — el promedio 'justo' cuando las observaciones representan cantidades distintas")
 
 
@@ -101,9 +103,9 @@ MODELO = Modelo(
         variables=[("xᵢ", "los valores"),
                    ("wᵢ", "el peso de cada valor (créditos, monto, importancia)"),
                    ("x̄_w", "media ponderada = Σwᵢxᵢ / Σwᵢ")],
-        derivacion=["\\text{media simple: cada dato pesa } 1/n \\Rightarrow \\bar x = \\tfrac{1}{n}\\sum x_i",
-                    "\\text{si los datos pesan distinto } (w_i) \\Rightarrow \\bar x_w = \\frac{\\sum w_i x_i}{\\sum w_i}",
-                    "\\text{pesos iguales } (w_i = w) \\Rightarrow \\bar x_w = \\bar x \\;(\\text{caso particular})"],
+        derivacion=["\\bar x_w = \\frac{\\sum w_i x_i}{\\sum w_i} = \\sum \\frac{w_i}{\\sum w_j}\\, x_i \\quad (\\text{la fracción de peso de cada dato suma 1})",
+                    "\\text{con } w_i \\geq 0: \\quad x_{\\min} \\leq \\bar x_w \\leq x_{\\max}",
+                    "w_i = 1 \\;\\Rightarrow\\; \\sum w_i = n \\;\\Rightarrow\\; \\bar x_w = \\frac{\\sum x_i}{n} = \\bar x"],
         contexto=("Muchas veces las observaciones no son intercambiables: unas "
                   "representan más que otras, y promediarlas por igual engaña. El "
                   "ejemplo que todo estudiante conoce es el promedio PONDERADO de "
@@ -116,7 +118,7 @@ MODELO = Modelo(
                   "los pesos. Aparece en todas partes: el rendimiento de una cartera "
                   "de inversión (cada activo pesa según el monto invertido), un "
                   "índice de precios como el IPC (cada bien pesa según su "
-                  "participación en el gasto, e83 del macro-lab), el promedio de "
+                  "participación en el gasto, macro/m120), el promedio de "
                   "satisfacción de una empresa (cada sucursal pesa según su número "
                   "de clientes). La relación con la media simple es esclarecedora: "
                   "la media simple NO es una fórmula distinta, es el caso particular "
@@ -125,30 +127,22 @@ MODELO = Modelo(
                   "convexa), la media ponderada siempre cae entre el mínimo y el "
                   "máximo de los datos, por más desiguales que sean los pesos: "
                   "ponderar redistribuye la influencia, no inventa valores fuera de "
-                  "rango. La clave práctica está en elegir bien los pesos: pesos mal "
-                  "escogidos (o manipulados) hacen que el 'promedio' diga lo que uno "
-                  "quiera —de ahí que la transparencia sobre CÓMO se pondera sea "
-                  "tan importante en índices oficiales—."),
-        autores=("La media ponderada es tan antigua como la contabilidad y la "
-                 "astronomía (promediar observaciones de distinta calidad con pesos "
-                 "inversos a su error, Gauss) — mención histórica. Conocimiento "
-                 "estadístico general."),
+                  "rango. La clave práctica está en elegir bien los pesos: con otros "
+                  "pesos el 'promedio' es otro, así que hay que decir CÓMO se pondera."),
+        autores=("Las obras citadas: Newbold, Carlson y Thorne (2008) y Anderson, Sweeney y Williams "
+                 "(2012)."),
         supuestos=[
             "Los pesos wᵢ son no negativos y representan la 'importancia' o 'cantidad' de cada observación (créditos, monto, frecuencia, fiabilidad).",
             "Datos cuantitativos (se multiplican por pesos y se promedian): la ponderación exige distancias con sentido.",
             "La elección de los pesos es sustantiva, no estadística: cambiar los pesos cambia el resultado, así que deben justificarse y ser transparentes.",
         ],
         ecuaciones=[
-            Ecuacion("\\bar x_w = \\frac{\\sum w_i x_i}{\\sum w_i}", "media ponderada",
-                     "la suma de valores por sus pesos, sobre la suma de pesos: cada dato influye "
-                     "proporcionalmente a su peso — el promedio 'justo' cuando las observaciones difieren en importancia."),
-            Ecuacion("w_i = w \\;\\forall i \\Rightarrow \\bar x_w = \\bar x", "contiene a la media simple",
-                     "con pesos iguales la ponderada se reduce a la media simple: la media de e17 es el caso "
-                     "particular de pesos uniformes — una fórmula, no dos."),
-            Ecuacion("\\min x_i \\le \\bar x_w \\le \\max x_i", "combinación convexa",
-                     "por ser un promedio, siempre cae dentro del rango de los datos, sin importar los pesos: "
-                     "ponderar redistribuye influencia, no crea valores nuevos."),
-        ],
+            Ecuacion("\\bar x_w = \\frac{\\sum w_i x_i}{\\sum w_i}", "media ponderada", "cada dato influye según su peso",
+                     Fuente(715, "64", 88, "Algunas situaciones requieren un tipo especial de media llamado media ponderada", "la media ponderada"), "(3.12)", relacion="literal"),
+            Ecuacion("w_i = 1 \\;\\Rightarrow\\; \\bar x_w = \\frac{\\sum x_i}{n}", "la media simple es el caso de pesos iguales",
+                     "la media simple supone que todos los datos tienen la misma importancia",
+                     Fuente(715, "65", 89, "Para calcular la media simple, suponemos que cada asignatura tiene la misma importancia", "la media simple como caso particular"), "s. n.", relacion="algebra",
+                     pasos="de (3.12) con w_i = 1: Σw_i = n y queda Σx_i/n, la (3.2), que en la p. 65 se aplica a las cuatro notas")],
         intuicion=("La media ponderada es la media 'con sentido de proporción': "
                    "reconoce que no todos los datos representan lo mismo. La imagen "
                    "es la del balancín de e17, pero ahora los pesos que cuelgan de "
@@ -163,42 +157,50 @@ MODELO = Modelo(
                    "neutral, pero solo es un caso particular —el de decidir que todo "
                    "pesa igual—, que a menudo NO es lo correcto. Elegir los pesos "
                    "con honestidad (por créditos, por monto, por población) es lo "
-                   "que separa un índice informativo de uno tramposo: un IPC bien "
-                   "ponderado describe el costo de vida real; uno con pesos "
-                   "manipulados puede esconder la inflación."),
+                   "que separa un promedio informativo de uno engañoso."),
         equilibrio=("La media ponderada es una combinación convexa de los datos: "
                     "única, y siempre en [mín, máx]. Se reduce a la media simple con "
                     "pesos iguales, y se desplaza monótonamente hacia los datos de "
                     "mayor peso. No hay 'equilibrio' que resolver: es un promedio "
                     "con influencia redistribuida."),
         limitaciones=[
-            "Depende críticamente de los pesos: pesos mal elegidos o manipulados hacen que el promedio diga cualquier cosa — la transparencia sobre la ponderación es esencial.",
+            "Depende críticamente de los pesos: con pesos mal elegidos el promedio engaña — la transparencia sobre la ponderación es esencial.",
             "Como la media simple, NO es robusta: un dato extremo con peso grande la arrastra (hereda la fragilidad de e17; la mediana ponderada sería la versión robusta).",
             "Exige datos cuantitativos y pesos con sentido: no aplica a categorías, y pesos negativos romperían la interpretación de promedio.",
         ],
         evolucion=("Generaliza la media simple (e17) reconociendo que las "
                    "observaciones pueden pesar distinto; la media simple es su caso "
-                   "de pesos iguales. Es la base de los índices (IPC, e83 macro), la "
+                   "de pesos iguales. Es la base de los índices de precios (macro/m120), la "
                    "esperanza matemática (E[X]=Σ p(x)·x es una media ponderada por "
-                   "probabilidades, e43), y la regresión ponderada (e145, "
+                   "probabilidades, e49) y la probabilidad total (e43), y la regresión ponderada (e145, "
                    "heterocedasticidad). Junto con las medias geométrica (e21) y "
                    "armónica (e22) completa la familia de promedios."),
+        fuentes=[Fuente(715, "64", 88, "Algunas situaciones requieren un tipo especial de media llamado media ponderada",
+                        "definición Σwᵢxᵢ/Σwᵢ (ec. 3.12) y su uso en calificaciones"),
+                 Fuente(715, "66", 90, "se calcula por medio de una media ponderada, utilizando las poblaciones de los estados",
+                        "renta per cápita: los pesos son las poblaciones")],
+        graficos=[FuenteGrafica("deriva", Fuente(715, "64", 88, "Algunas situaciones requieren un tipo especial de media llamado media ponderada",
+                                           "la media ponderada"),
+                                "(3.12)", ejes="peso de una observación (x) y media ponderada (y)",
+                                como="x̄_w de la ecuación 3.12 al variar un peso, con la media simple (pesos iguales) y el máximo como referencias",
+                                busqueda=[715, 896, 723, 11084, 11085, 608])],
     ),
     escenarios=[
-        Escenario("pesos_iguales", "pesos iguales: es la media simple",
-                  {"w3": 1.0},
-                  "con w₃=1 (todos los pesos iguales) la media ponderada coincide "
-                  "con la simple (6.67): la media de e17 es el caso particular de "
-                  "ponderar por igual — no son fórmulas distintas.",
-                  cadena=["poner todos los pesos iguales (w₃=1)", "cada dato influye 1/n",
-                          "media ponderada = media simple = 6.67", "la simple es un caso de la ponderada"]),
+        Escenario("curso_de_tres_creditos", "el 10 es la nota del curso de 3 créditos (w₃ = 3)",
+                  {"w3": 3.0},
+                  "dos cursos de 1 crédito (4 y 6) y uno de 3 (10): el promedio ponderado es 8, "
+                  "no 6,67. Es la cuenta del promedio académico por créditos.",
+                  cadena=["↑peso del 10 (3 créditos)", "aporta 30 de los 40 puntos ponderados",
+                          "media ponderada = 40/5 = 8", "la simple (6,67) lo subestimaría"],
+                  fuente=Fuente(715, "65", 89, "la calificación media correcta es 2,267 y no 2,5", "el promedio por créditos")),
         Escenario("mucho_peso_alto", "mucho peso al valor alto (w₃=10)",
                   {"w3": 10.0},
                   "al darle peso 10 al valor 10, la media ponderada se acerca a 10 "
-                  "(≈8.7): el dato de mayor peso domina el promedio, como el activo "
+                  "(≈9.2): el dato de mayor peso domina el promedio, como el activo "
                   "donde invertiste más domina el rendimiento de la cartera.",
                   cadena=["subir el peso del valor 10 (w₃=10)", "ese dato tira diez veces más fuerte",
-                          "la media se desplaza hacia el 10 (≈8.7)", "pero sin pasarse de 10 (combinación convexa)"]),
+                          "la media se desplaza hacia el 10 (≈9.2)", "pero sin pasarse de 10 (combinación convexa)"],
+                  fuente=Fuente(896, "125", 159, "La opción de los pesos para el cálculo de una media ponderada en particular", "el resultado depende de los pesos")),
     ],
     verificaciones=[
         Verificacion("con pesos iguales se reduce a la media simple", _v_reduce_a_simple),

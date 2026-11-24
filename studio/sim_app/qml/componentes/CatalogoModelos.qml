@@ -1,5 +1,6 @@
 // CatalogoModelos — la entrada del laboratorio (reingeniería L1): los modelos por disciplina, buscables (Ctrl+F) y
-// filtrables por disciplina y estado de verificación, agrupados por disciplina y sección. Cada modelo dice su estado
+// filtrables por disciplina y estado de verificación; se agrupan y ordenan a elección. El número («9.4») es el
+// lugar en el temario; el código (u34), la identidad del modelo, va en la segunda línea. Cada modelo dice su estado
 // con un icono; el actual queda resaltado. Elegir uno lo abre en el espacio de simulación.
 import QtQuick
 import QtQuick.Layouts
@@ -35,8 +36,20 @@ QQC2.Control {
                 Accessible.name: "Buscar un modelo"
             }
             // las disciplinas: un selector segmentado (gui-comun 4.2), «Todas» primero; el acento sale del tema
+            QQC2.ComboBox {
+                // con cinco disciplinas el selector segmentado se salía del panel: una lista
+                id: listaDisciplinas
+                Layout.fillWidth: true
+                visible: raiz.m.disciplinas.length > 3
+                readonly property var claves: [""].concat(raiz.m.disciplinas.map(d => d.nombre))
+                model: ["Todas las disciplinas"].concat(raiz.m.disciplinas.map(d => d.texto))
+                currentIndex: Math.max(0, claves.indexOf(raiz.e.disciplina))
+                onActivated: i => raiz.e.fijarDisciplina(claves[i])
+                Accessible.name: "Disciplina"
+            }
             SelectorSegmentado {
                 id: disciplinas
+                visible: !listaDisciplinas.visible
                 Layout.maximumWidth: parent.width
                 titulo: "Disciplina"
                 compacto: raiz.m.disciplinas.length > 2
@@ -49,13 +62,33 @@ QQC2.Control {
                 id: estados
                 Layout.fillWidth: true
                 readonly property var claves: ["", "verificado", "diferencias", "sin_verificar"]
-                model: ["Todos los estados (" + raiz.m.total + ")",
-                        "Verificados (" + (raiz.m.contadores.verificado || 0) + ")",
-                        "Con diferencias (" + (raiz.m.contadores.diferencias || 0) + ")",
-                        "Sin verificar (" + (raiz.m.contadores.sin_verificar || 0) + ")"]
+                model: ["Todos los estados (" + raiz.m.totalDisciplina + ")",
+                        "Verificados (" + (raiz.m.contadoresDisciplina.verificado || 0) + ")",
+                        "Con diferencias (" + (raiz.m.contadoresDisciplina.diferencias || 0) + ")",
+                        "Sin verificar (" + (raiz.m.contadoresDisciplina.sin_verificar || 0) + ")"]
                 currentIndex: Math.max(0, claves.indexOf(raiz.e.estado))
                 onActivated: index => raiz.e.fijarEstado(claves[index])
                 Accessible.name: "Estado de verificación"
+            }
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: Kirigami.Units.smallSpacing
+                QQC2.ComboBox {
+                    Layout.fillWidth: true
+                    Layout.preferredWidth: 1
+                    model: raiz.e.agrupaciones.map(o => o.texto)
+                    currentIndex: raiz.e.agrupaciones.findIndex(o => o.clave === raiz.e.agrupar)
+                    onActivated: i => raiz.e.fijarAgrupar(raiz.e.agrupaciones[i].clave)
+                    Accessible.name: "Agrupar los modelos"
+                }
+                QQC2.ComboBox {
+                    Layout.fillWidth: true
+                    Layout.preferredWidth: 1
+                    model: raiz.e.ordenes.map(o => o.texto)
+                    currentIndex: raiz.e.ordenes.findIndex(o => o.clave === raiz.e.orden)
+                    onActivated: i => raiz.e.fijarOrden(raiz.e.ordenes[i].clave)
+                    Accessible.name: "Ordenar los modelos"
+                }
             }
         }
         Kirigami.Separator { Layout.fillWidth: true }
@@ -69,12 +102,20 @@ QQC2.Control {
                 keyNavigationEnabled: true
                 activeFocusOnTab: true
                 currentIndex: -1
-                section.property: "textoDisciplina"
+                section.property: raiz.e.agrupar === "nada" ? "" : "grupo"
                 section.criteria: ViewSection.FullString
-                section.delegate: Kirigami.ListSectionHeader {
+                section.delegate: Kirigami.Heading {          // el de Kirigami corta los nombres largos: este los parte
                     required property string section
                     width: ListView.view.width
+                    level: 5
+                    type: Kirigami.Heading.Primary
+                    opacity: 0.7
                     text: section
+                    wrapMode: Text.WordWrap
+                    leftPadding: Kirigami.Units.largeSpacing
+                    rightPadding: Kirigami.Units.largeSpacing
+                    topPadding: Kirigami.Units.largeSpacing + Kirigami.Units.smallSpacing
+                    bottomPadding: Kirigami.Units.smallSpacing
                 }
                 delegate: QQC2.ItemDelegate {
                     id: fila
@@ -90,7 +131,7 @@ QQC2.Control {
                     background: FondoSeleccion { elegida: fila.actual; sobre: fila.hovered; pulsada: fila.pressed; foco: fila.visualFocus }
                     onClicked: { lista.currentIndex = index; raiz.m.irA(ref) }
                     Keys.onReturnPressed: raiz.m.irA(ref)
-                    Accessible.name: model.id + " " + model.titulo + ", " + model.estado + (actual ? ", elegido" : "")
+                    Accessible.name: model.numero + " " + model.titulo + " (" + model.id + ")" + ", " + model.estado + (actual ? ", elegido" : "")
                     contentItem: RowLayout {
                         spacing: Kirigami.Units.smallSpacing + Kirigami.Units.smallSpacing / 2
                         // el estado: una palomita verde, un aspa roja o, sin verificar, un círculo hueco neutro (no la «i»
@@ -119,15 +160,15 @@ QQC2.Control {
                             spacing: 0
                             QQC2.Label {
                                 Layout.fillWidth: true
-                                text: "<b>" + fila.model.id + "</b> · " + fila.model.titulo
+                                text: "<b>" + fila.model.numero + "</b> · " + fila.model.titulo
                                 textFormat: Text.StyledText
-                                elide: Text.ElideRight
+                                wrapMode: Text.WordWrap          // el título entero, en las líneas que haga falta
                             }
                             QQC2.Label {
                                 Layout.fillWidth: true
-                                text: (fila.model.seccion ? fila.model.seccion + " · " : "") + "nivel " + fila.model.nivelCurricular + " · " + fila.model.estado
+                                text: fila.model.id + " · " + (fila.model.seccion && raiz.e.agrupar !== "seccion" ? fila.model.seccion + " · " : "") + fila.model.estado
                                 font: Kirigami.Theme.smallFont
-                                elide: Text.ElideRight
+                                wrapMode: Text.WordWrap
                                 color: Kirigami.Theme.disabledTextColor
                             }
                         }
@@ -147,7 +188,7 @@ QQC2.Control {
         QQC2.Label {
             Layout.fillWidth: true
             Layout.margins: Kirigami.Units.smallSpacing
-            text: raiz.m.visibles + " de " + raiz.m.total + " modelos"
+            text: raiz.m.visibles + " de " + raiz.m.totalDisciplina + " modelos"
             font: Kirigami.Theme.smallFont
             color: Kirigami.Theme.disabledTextColor
         }

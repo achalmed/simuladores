@@ -54,6 +54,10 @@ cd ~/Documents/simuladores
 /usr/bin/python3 studio/main.py            # Simuladores Studio (QML + Kirigami): los modelos con su estado, su escenario, su corrida y sus verificaciones (studio/README.md)
 ./install.sh                               # su acceso directo en el menú de aplicaciones (-n simula)
 tests/run.sh                               # las pruebas del studio (laboratorio de muestra) y de la ficha pedagógica
+python3 main.py                            # abre Simuladores Studio (la aplicación única)
+python3 main.py auditar [micro/u17] [--figuras] [--avisos]   # todo el rango de cada modelo, fórmulas y solapes
+python3 main.py matriz [--aplicar | --verificar]   # docs/matriz.md: el destino de cada tema, sin duplicados
+python3 main.py pasaje 1654 "Cournot"      # buscar una cita en la biblioteca (solo lectura); --hoja N la imprime
 python3 main.py verificar                  # verificar de todas las disciplinas (salida 0 solo si todas pasan)
 python3 main.py catalogo                   # el catálogo de modelos por stdout (simula: no escribe)
 python3 main.py catalogo --aplicar         # escribe catalogo.json, el contrato que leen los pubs
@@ -69,9 +73,9 @@ cd estadistica && python3 main.py fuentes  # citas comprobadas contra la edició
 
 Cada disciplina tiene su propio punto de entrada; su `main.py` añade la raíz al `sys.path` para reusar el motor.
 
-### Las capas de visualización (un modelo, tres vistas)
+### Las capas de visualización
 
-El **modelo nunca se mezcla con la interfaz**. La misma lógica (`base.py`) se muestra de tres formas:
+El **modelo nunca se mezcla con la interfaz**; la misma lógica (`base.py`) se muestra de varias formas:
 
 | Vista | Herramienta | ¿En vivo? | Para qué |
 |---|---|---|---|
@@ -93,7 +97,7 @@ La página `/laboratorio/<id>/` de cada pub ejecuta el MISMO modelo en el navega
   escenarios, ficha y la vista inicial (los valores por defecto ya calculados, para la figura sin JavaScript).
 - Quedan fuera, con su motivo, los modelos que importan algo más que numpy y la biblioteca estándar sin archivos (el
   nivel 12 de macro, que lee las series del BCRP de datafw) y los que tardan más de 0,3 s de CPU por cálculo (hoy e26).
-  Hoy corren 120 de 139.
+  Cuáles corren lo dice `main.py web`.
 
 ## Estructura
 
@@ -105,21 +109,26 @@ simuladores/
 ├── base.py · pedagogia.py   MOTOR: dataclasses, cálculo, verificación; ficha pedagógica (`main.py pedagogia`, docs/pedagogia.md)
 ├── graficos.py     render matplotlib con anti-solape y dibujo progresivo
 ├── laboratorio.py  láminas de experimento
+├── auditoria.py · pasajes.py · mathtexto.py   control de calidad del rango y las figuras; buscar citas; LaTeX → mathtext
+├── disciplina.py · estilo.py   el CLI y la paleta que comparten las disciplinas nuevas
 ├── reporte.py      informe MD por modelo
 ├── app.py          la aplicación (recorrido pedagógico) que usan todas las disciplinas
 ├── fuentes.py      comprueba cada cita (calibre_id, hoja del PDF, pasaje) contra la edición
 ├── catalogo.json   GENERADO por main.py catalogo --aplicar: id, título, área, nivel, parámetros, escenarios, ficha resumida
 ├── navegador.py    adaptador del navegador (Pyodide): matplotlib vacío y serialización JSON de curvas y resultados
 ├── navegador.json  GENERADO por main.py web --aplicar: los modelos que corren en el navegador, sus .py y su vista inicial
-├── macro/          Macroeconomía — currículo completo por niveles (docs/laboratorio-macro.md)
-└── estadistica/    Estadística — en curso (temario.yml, docs/laboratorio-estadistica.md, animaciones Manim)
+├── macro/ · estadistica/   Macroeconomía (m) y Estadística (e), con su docs/laboratorio-*.md
+└── micro/ · econometria/ · mate/   Microeconomía (u), Econometría (r) y Matemática para economistas (x), con citas obligatorias
 ```
 
 Cada disciplina guarda sus modelos por nivel (`modelos/nivel_NN/`), su `matriz_trazabilidad.csv`, su `docs/` y sus
 `salidas/` (regenerables, fuera de git). Cuántos modelos y verificaciones tiene cada una lo dice `main.py verificar`.
 
-**Añadir una disciplina:** `simuladores/<disciplina>/` con `config.py` (rutas, paleta, `SECCIONES`, `AREA`,
-`PROCEDENCIA_POR_DEFECTO`), `main.py` (bootstrap que añade la raíz al path + CLI) y `modelos/nivel_NN/`. **Prohibido
+**Añadir un modelo:** [`docs/modelo-nuevo.md`](docs/modelo-nuevo.md). Qué falta y con qué sustento:
+[`docs/matriz.md`](docs/matriz.md).
+
+**Añadir una disciplina:** `simuladores/<disciplina>/` con `config.py` (`from estilo import *`, rutas, `SECCIONES`,
+`AREA`), `main.py` (añade la raíz al path y llama a `disciplina.main`), `temario.yml` y `modelos/nivel_NN/`. **Prohibido
 copiar el motor**: se importa de la raíz. `main.py catalogo` la descubre sola.
 
 ## Consumidores
@@ -141,9 +150,9 @@ copiar el motor**: se importa de la raíz. `main.py catalogo` la descubre sola.
 - «Página verificada» significa que el pasaje citado está en esa hoja del PDF del `calibre_id`: lo comprueba
   `fuentes.py` con el texto que da `core/py-common/biblioteca.py`. Sin la biblioteca en la máquina, la cita queda
   «no comprobable», no verificada; y la página impresa solo se confirma si el PDF trae el folio en su texto.
+- Todo lo que enseña un modelo lleva su hoja (`main.py auditar`); que el dibujo sea el del libro se coteja mirando (`main.py cotejo`).
 - `catalogo.json` describe los modelos, no los ejecuta: las cifras de un escenario se calculan con el modelo. Los
   `cursos` del catálogo salen del `temario.yml` de cada disciplina: completo en estadística; en macro, parcial (solo
   IS-LM, el tema que ningún `curso.yml` enlazaba); la vitrina une además los recursos `{tipo: simulador}` de los `curso.yml`.
 - En el navegador, el cálculo es el de numpy 2.2 de Pyodide (en el escritorio, el numpy instalado): con la misma semilla
   los resultados de IS-LM y del TCL coinciden con los de CPython; la primera carga pide unos 12 MB.
-- Sin remoto: publicar el repo es decisión del autor.

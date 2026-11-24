@@ -45,6 +45,12 @@ FUNDAMENTO = (
                 "predecir y discutir en parejas (la puesta en común) es el modo interactivo"),
     base.Fuente(10516, "s. p.", 1, "The updated version by Anderson and Krathwohl (2001)",
                 "el nivel de Bloom del ítem, con la taxonomía revisada que usa docencia"),
+    base.Fuente(11176, "19", 19, "Encourage predictions from students about the results of a study",
+                "predecir antes de ver el resultado (el recorrido no muestra el escenario sin predicción)"),
+    base.Fuente(11176, "19", 19, "Avoid activities that lead students step-by-step through a list of procedures",
+                "el recorrido guía pero no obliga: se salta a cualquier paso"),
+    base.Fuente(11176, "21", 21, "Perform simulations to illustrate abstract concepts",
+                "simular para ilustrar el concepto, y explorar «qué pasa si»"),
 )
 COMPARAR = ("Lo que observaste, ¿coincide con lo que predijiste? Si no, ¿qué paso de tu razonamiento falló: un "
             "supuesto del modelo, la dirección de un efecto o su tamaño?")

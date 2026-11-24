@@ -1,0 +1,74 @@
+# mate/temario.yml — la matriz de matemática para economistas: cada tema propuesto por el autor (2026-11-23) con su destino (el modelo que lo simula,
+# como modelo propio o como escenario de él) o el motivo por el que no se simula; su prioridad, las obras de Calibre que lo
+# sustentan y los temas de curso.yml que ilustra. La numeración del encargo está en docs/temas.yml. El estado (hecho o pendiente) no se
+# escribe aquí: lo dice el disco (`main.py matriz`). Un id declarado no se renumera.
+tipo: temario_laboratorio
+disciplina: mate
+secciones:
+  - nivel: 1
+    nombre: "I · Funciones y sucesiones"
+    temas:
+      - {id: x20, titulo: "Funciones en economía: lineal, potencia, exponencial, logarítmica y sus transformaciones", prioridad: 2, obra: [9818, 313], cursos: [{curso: matematicas-i, tema: '1.6'}]}
+  - nivel: 2
+    nombre: "II · Cálculo diferencial"
+    temas:
+      - {id: x01, titulo: "La derivada como límite y tasa marginal", prioridad: 1, obra: [9818], cursos: [{curso: matematicas-i, tema: '2.1'}, {curso: matematicas-i, tema: '3.1'}, {curso: matematicas-i, tema: '4.6'}]}
+      - {id: x02, titulo: "Elasticidad como derivada logarítmica", prioridad: 1, obra: [9818], cursos: [{curso: matematicas-i, tema: '4.5'}]}
+      - {id: x03, titulo: "Taylor: aproximación y error", prioridad: 1, obra: [9818, 9821]}
+  - nivel: 3
+    nombre: "III · Optimización"
+    temas:
+      - {id: x04, titulo: "Óptimo de una variable: primer y segundo orden", prioridad: 1, obra: [9818], cursos: [{curso: matematicas-i, tema: '4.2'}, {curso: matematicas-i, tema: '4.3'}, {curso: matematicas-i, tema: '4.4'}]}
+  - nivel: 4
+    nombre: "IV · Optimización con restricciones"
+    temas:
+      - {id: x05, titulo: "Lagrange, precio sombra y envolvente", prioridad: 1, obra: [9818, 9821], cursos: [{curso: matematicas-ii, tema: '4.1'}, {curso: matematicas-ii, tema: '4.3'}]}
+      - {id: x06, titulo: "Kuhn-Tucker y holgura complementaria", prioridad: 1, obra: [9818], cursos: [{curso: matematicas-ii, tema: '4.2'}]}
+  - nivel: 5
+    nombre: "V · Varias variables"
+    temas:
+      - {id: x07, titulo: "Gradiente, curvas de nivel, hessiana y formas cuadráticas", prioridad: 1, obra: [9818, 9821], cursos: [{curso: matematicas-ii, tema: '2.1'}, {curso: matematicas-ii, tema: '2.3'}, {curso: matematicas-ii, tema: '2.7'}, {curso: matematicas-ii, tema: '3.1'}, {curso: matematicas-ii, tema: '3.4'}, {curso: matematicas-ii, tema: '3.5'}]}
+  - nivel: 6
+    nombre: "VI · Álgebra lineal"
+    temas:
+      - {id: x08, titulo: "Sistemas lineales, determinante y Cramer", prioridad: 1, obra: [9818, 9821], cursos: [{curso: matematicas-ii, tema: '1.5'}, {curso: matematicas-ii, tema: '1.7'}]}
+      - {id: x09, titulo: "Insumo-producto de Leontief", prioridad: 1, obra: [9818], cursos: [{curso: matematicas-ii, tema: '1.6'}]}
+      - {id: x10, titulo: "Valores propios y cadenas de Markov", prioridad: 1, obra: [9818, 9821], cursos: [{curso: matematicas-ii, tema: '1.10'}, {curso: economia-computacional, tema: '5.4'}]}
+  - nivel: 7
+    nombre: "VII · Estática comparativa"
+    temas:
+      - {id: x11, titulo: "Función implícita y estática comparativa", prioridad: 1, obra: [9818], cursos: [{curso: matematicas-i, tema: '3.6'}, {curso: matematicas-ii, tema: '4.4'}]}
+  - nivel: 8
+    nombre: "VIII · Integración"
+    temas:
+      - {id: x12, titulo: "Integral: área, excedentes, Lorenz y Gini", prioridad: 1, obra: [9818], cursos: [{curso: matematicas-i, tema: '5.3'}, {curso: matematicas-i, tema: '5.5'}, {curso: economia-del-desarrollo, tema: '3.2'}, {curso: economia-del-desarrollo, tema: '3.3'}]}
+  - nivel: 9
+    nombre: "IX · Matemática financiera"
+    temas:
+      - {id: x13, titulo: "Interés compuesto, anualidades y amortización", prioridad: 1, obra: [9818, 705], cursos: [{curso: finanzas-i, tema: '1.1'}, {curso: finanzas-i, tema: '1.2'}, {curso: finanzas-i, tema: '1.3'}]}
+      - {id: x14, titulo: "VAN y TIR", prioridad: 1, obra: [9818], cursos: [{curso: finanzas-i, tema: '2.2'}, {curso: evaluacion-social-de-proyectos, tema: '3.2'}, {curso: evaluacion-social-de-proyectos, tema: '3.3'}]}
+      - {id: x15, titulo: "Bonos: precio, duración y convexidad", prioridad: 1, cursos: [{curso: finanzas-i, tema: '3.1'}, {curso: finanzas-iii, tema: '4.1'}, {curso: finanzas-iii, tema: '4.2'}]}
+      - {id: x27, titulo: "Cartera: frontera eficiente y CAPM", prioridad: 1, cursos: [{curso: finanzas-i, tema: '4.1'}, {curso: finanzas-ii, tema: '1.3'}, {curso: finanzas-ii, tema: '1.5'}, {curso: finanzas-ii, tema: '2.1'}]}
+      - {id: x28, titulo: "Opciones: binomial y Black-Scholes, griegas", prioridad: 2, obra: [707], cursos: [{curso: finanzas-iii, tema: '2.2'}, {curso: finanzas-iii, tema: '2.3'}, {curso: finanzas-iii, tema: '2.4'}]}
+  - nivel: 10
+    nombre: "X · Ecuaciones en diferencias"
+    temas:
+      - {id: x16, titulo: "Primer orden y telaraña", prioridad: 1, obra: [9805, 9821], cursos: [{curso: matematicas-iii, tema: '2.1'}, {curso: matematicas-iii, tema: '2.4'}]}
+      - {id: x17, titulo: "Segundo orden: multiplicador-acelerador", prioridad: 1, obra: [9821, 9609], cursos: [{curso: matematicas-iii, tema: '2.2'}, {curso: matematicas-iii, tema: '3.4'}]}
+  - nivel: 11
+    nombre: "XI · Ecuaciones diferenciales y fases"
+    temas:
+      - {id: x18, titulo: "Primer orden y diagrama de fase", prioridad: 1, obra: [9805, 9821], cursos: [{curso: matematicas-iii, tema: '1.3'}, {curso: matematicas-iii, tema: '1.8'}]}
+      - {id: x19, titulo: "Sistemas 2×2: nodo, foco y silla", prioridad: 1, obra: [9805, 9821], cursos: [{curso: matematicas-iii, tema: '1.6'}, {curso: matematicas-iii, tema: '1.7'}]}
+  - nivel: 12
+    nombre: "XII · Optimización dinámica"
+    temas:
+      - {id: x21, titulo: "Bellman: iteración de la función valor (el problema del pastel y el ahorro)", prioridad: 1, obra: [9821, 378], cursos: [{curso: matematicas-iii, tema: '4.4'}, {curso: matematicas-iii, tema: '4.5'}, {curso: macroeconomia-dinamica, tema: '5.1'}, {curso: macroeconomia-dinamica, tema: '5.2'}, {curso: economia-computacional, tema: '4.2'}]}
+      - {id: x22, titulo: "Control óptimo y Hamiltoniano: Ramsey", prioridad: 1, obra: [378, 150], cursos: [{curso: matematicas-iii, tema: '4.2'}, {curso: matematicas-iii, tema: '4.3'}, {curso: macroeconomia-dinamica, tema: '2.1'}, {curso: crecimiento-economico, tema: '4.1'}]}
+  - nivel: 13
+    nombre: "XIII · Métodos numéricos"
+    temas:
+      - {id: x23, titulo: "Raíces: bisección, Newton y secante (convergencia)", prioridad: 1, obra: [9818], cursos: [{curso: economia-computacional, tema: '2.2'}]}
+      - {id: x24, titulo: "Optimización numérica: gradiente y Newton", prioridad: 2, cursos: [{curso: economia-computacional, tema: '2.3'}]}
+      - {id: x25, titulo: "Integración numérica y Monte Carlo", prioridad: 2, cursos: [{curso: economia-computacional, tema: '2.4'}, {curso: economia-computacional, tema: '5.1'}]}
+      - {id: x26, titulo: "Interpolación, splines y polinomios (Runge)", prioridad: 2, cursos: [{curso: economia-computacional, tema: '3.1'}, {curso: economia-computacional, tema: '3.3'}]}

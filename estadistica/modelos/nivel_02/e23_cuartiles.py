@@ -5,14 +5,15 @@ debajo), Q2 (= la mediana, 50%) y Q3 (75%). Su diferencia, el rango
 intercuartílico IQR = Q3 − Q1, mide la dispersión del 50% CENTRAL de los datos
 —ignorando las colas—, y por eso es una medida de dispersión ROBUSTA (la prima
 de la mediana, e18), inmune a los atípicos. Son la base del diagrama de caja
-(e15) y de la regla 1.5·IQR para detectar atípicos (e33). El modelo muestra la
-función de distribución empírica con Q1/Q2/Q3 marcados y deja mover un atípico
-para ver que el IQR no se inmuta (mientras el rango explota).
+(e15) y de la regla 1.5·IQR para detectar atípicos (e33). El modelo dibuja los
+datos y su diagrama de caja, con Q1/Q2/Q3 y los límites marcados, y deja mover un
+dato extremo para ver que el IQR no cambia mientras el rango crece.
 """
 
 import numpy as np
 
-from base import Ecuacion, Escenario, Ficha, Modelo, Parametro, Verificacion
+from base import Ecuacion, Escenario, Ficha, Fuente, FuenteGrafica, Modelo, Parametro, Verificacion
+from modelos import _figuras as F
 import config
 
 _BASE = np.array([2, 4, 5, 6, 6, 7, 8, 9, 11, 13], float)   # 10 datos "normales"
@@ -23,21 +24,27 @@ def _con_outlier(o):
 
 
 def _cuartiles(x):
+    """Convención de numpy (interpolación lineal): posición 1 + (n−1)p en los datos ordenados."""
     return [float(np.percentile(x, q)) for q in (25, 50, 75)]
+
+
+def _cuartiles_n1(x):
+    """La convención de Newbold y otros textos: posición (n+1)p (interpolando), recortada a [1, n]."""
+    x, n = np.sort(x), len(x)
+    h = [min(max((n + 1) * q, 1), n) for q in (0.25, 0.5, 0.75)]
+    return [float(np.interp(k, np.arange(1, n + 1), x)) for k in h]
 
 
 def _curvas(p):
     x = np.sort(_con_outlier(p["outlier"]))
-    n = len(x)
-    ecdf_y = (np.arange(1, n + 1)) / n
-    q1, q2, q3 = _cuartiles(_con_outlier(p["outlier"]))
-    return {"lineas": {"función de distribución empírica  F(x)": (x, ecdf_y, config.AZUL2),
-                       "cuartos: 25% · 50% · 75%": (np.array([x.min(), x.max()]),
-                                                    np.array([0.25, 0.25]), config.GRIS)},
-            "puntos": [(q1, 0.25, f"Q1={q1:.1f}"), (q2, 0.50, f"Q2={q2:.1f} (mediana)"),
-                       (q3, 0.75, f"Q3={q3:.1f}")],
+    q1, q2, q3 = _cuartiles(x)
+    a, b = np.unique(x, return_counts=True)
+    alto = np.concatenate([np.arange(1, c + 1) for c in b])          # los datos, apilados como en un gráfico de puntos
+    return {"lineas": {"datos": (*F.nube(np.repeat(a, b), 0.12 * alto, 2.2 * (x.max() - x.min())), config.GRIS),
+                       "diagrama de caja y límites": (*F.caja(x, 1.15, 0.5, limites=True), config.AZUL2)},
+            "puntos": [(q1, 1.40, f"Q1 = {q1:.1f}"), (q2, 0.90, f"Q2 = {q2:.1f}"), (q3, 1.40, f"Q3 = {q3:.1f}")],
             "anotacion": (f"IQR = Q3 − Q1 = {q3:.1f} − {q1:.1f} = {q3-q1:.1f} (dispersión del 50% central)\n"
-                          f"rango = {x.max()-x.min():.1f} (se lo lleva el atípico)\n"
+                          f"rango = {x.max():.0f} − {x.min():.0f} = {x.max()-x.min():.1f} (solo ve los dos extremos)\n"
                           "el IQR es ROBUSTO: ignora las colas")}
 
 
@@ -49,14 +56,14 @@ def _resultados(p):
             "Q3 (tercer cuartil, 75%)": q3,
             "IQR = Q3 − Q1 (robusto)": q3 - q1,
             "rango = máx − mín (NO robusto)": float(x.max() - x.min()),
-            "mediana de _BASE (comparación)": float(np.median(_BASE))}
+            "IQR con la posición (n+1)p (Newbold)": _cuartiles_n1(x)[2] - _cuartiles_n1(x)[0]}
 
 
 def _ecuaciones_calibradas(p):
     x = _con_outlier(p["outlier"])
     q1, q2, q3 = _cuartiles(x)
-    return [f"Q1={q1:.1f}\\ (25\\%),\\ Q2={q2:.1f}\\ (\\text{{mediana}}),\\ Q3={q3:.1f}\\ (75\\%)",
-            f"\\mathrm{{IQR}} = Q_3 - Q_1 = {q3-q1:.1f}\\ \\text{{(dispersión robusta del 50\\% central)}}"]
+    return [f"Q_1 = P_{{25}} = {q1:.1f},\\quad Q_2 = P_{{50}} = {q2:.1f}\\ (\\text{{mediana}}),\\quad Q_3 = P_{{75}} = {q3:.1f}",
+            f"\\mathrm{{IQR}} = Q_3 - Q_1 = {q3:.1f} - {q1:.1f} = {q3-q1:.1f}"]
 
 
 _P0 = {"outlier": 13.0}
@@ -73,11 +80,14 @@ def _v_q2_es_mediana():
 def _v_parten_en_cuartos():
     x = _con_outlier(13.0)
     q1, q2, q3 = _cuartiles(x)
-    debajo_q1 = np.mean(x < q1)
-    debajo_q3 = np.mean(x < q3)
-    return debajo_q1 <= 0.30 and 0.70 <= debajo_q3 <= 0.80, \
+    # definición de cuantil: al menos p de los datos ≤ Q y al menos 1−p ≥ Q (Anderson)
+    cumple = all(np.mean(x <= q) >= pr - 1 / len(x) and np.mean(x >= q) >= 1 - pr - 1 / len(x)
+                 for q, pr in ((q1, 0.25), (q2, 0.5), (q3, 0.75)))
+    grande = np.random.default_rng(4).exponential(size=20000)
+    cortes = [float(np.mean(grande <= q)) for q in _cuartiles(grande)]
+    return cumple and max(abs(c - t) for c, t in zip(cortes, (0.25, 0.5, 0.75))) < 1e-3, \
         (f"los cuartiles parten en cuatro: ~25% de los datos por debajo de Q1 ({q1:.1f}) y ~75% por debajo de "
-         f"Q3 ({q3:.1f}) — cada cuarto tiene la misma cantidad de observaciones")
+         f"Q3 ({q3:.1f}) — con 20000 datos los cortes son 25, 50 y 75% hasta la milésima")
 
 
 def _v_iqr_robusto():
@@ -96,10 +106,20 @@ def _v_iqr_menor_que_rango():
          "describe la dispersión típica; el rango, la máxima — y el rango se lo come el outlier")
 
 
+def _v_convenciones():
+    # ejemplo de Newbold (25 tiempos de espera): posición (n+1)p = 6,5 y 19,5
+    a, b = _cuartiles_n1(np.arange(1, 26)), _cuartiles(np.arange(1, 26))
+    gr = np.random.default_rng(6).normal(size=5000)
+    dif = max(abs(u - v) for u, v in zip(_cuartiles(gr), _cuartiles_n1(gr)))
+    return abs(a[0] - 6.5) < 1e-12 and abs(a[2] - 19.5) < 1e-12 and abs(b[0] - 7) < 1e-12 and dif < 0.002, \
+        (f"hay varias convenciones: con 25 datos Q1 está en la posición {a[0]:.1f} según (n+1)p y en la {b[0]:.0f} según "
+         f"la interpolación de numpy; con 5000 datos la diferencia máxima es {dif:.4f}")
+
+
 MODELO = Modelo(
     id="e23", nivel=2,
     nombre="Los cuartiles y el rango intercuartílico",
-    xlabel="valor", ylabel="proporción acumulada  F(x)",
+    xlabel="valor", ylabel="datos apilados y diagrama de caja",
     parametros=[
         Parametro("outlier", _P0["outlier"], 5.0, 100.0, 1.0, "Valor del dato extremo",
                   grupo="descriptiva", definicion="al alejarlo, el IQR (50% central) no se mueve; el rango sí"),
@@ -111,55 +131,39 @@ MODELO = Modelo(
         pregunta="¿Cómo se mide la dispersión de los datos sin que un atípico la arruine — y qué es el 50% central?",
         variables=[("Q1, Q2, Q3", "primer cuartil (25%), mediana (50%), tercer cuartil (75%)"),
                    ("IQR", "rango intercuartílico = Q3 − Q1, dispersión del 50% central"),
-                   ("F(x)", "función de distribución empírica: proporción de datos ≤ x")],
-        derivacion=["\\text{ordenar los datos y acumular: } F(x) = \\tfrac{\\#\\{x_i \\le x\\}}{n}",
-                    "Q_k = \\text{el valor donde } F \\text{ cruza } k/4 \\;(k=1,2,3)",
-                    "Q_2 = \\text{mediana} \\;;\\; \\mathrm{IQR} = Q_3 - Q_1",
-                    "\\mathrm{IQR} \\text{ mide el 50\\% central} \\Rightarrow \\text{robusto (ignora colas)}"],
-        contexto=("Los cuartiles responden a la misma necesidad que la mediana "
-                  "—describir los datos sin que los extremos manden— pero con más "
-                  "resolución: en lugar de partir en dos mitades, parten en cuatro "
-                  "cuartos iguales. El primer cuartil Q1 deja el 25% de los datos "
-                  "por debajo; el segundo Q2 es exactamente la mediana (50%); el "
-                  "tercero Q3, el 75%. Su diferencia, el rango intercuartílico IQR = "
-                  "Q3 − Q1, es una de las medidas de dispersión más útiles de toda "
-                  "la estadística, porque mide la extensión del 50% CENTRAL de los "
-                  "datos —del cuarto al tercer cuartil— e ignora por completo las "
-                  "colas. Eso lo hace ROBUSTO: es a la dispersión lo que la mediana "
-                  "es al centro. Mientras el rango (máximo − mínimo) y la desviación "
-                  "estándar (e27) se disparan con un solo atípico, el IQR ni se "
-                  "inmuta: puedes llevar el dato más alto al infinito y el IQR sigue "
-                  "igual, porque solo le importa dónde caen los cuartiles del medio. "
-                  "Los cuartiles son, además, la materia prima del DIAGRAMA DE CAJA "
-                  "(boxplot, e15) —la caja va de Q1 a Q3, con la mediana adentro, y "
-                  "los 'bigotes' se extienden hasta 1.5·IQR—, y de la regla estándar "
-                  "para detectar atípicos (e33): un dato es sospechoso si cae por "
-                  "debajo de Q1 − 1.5·IQR o por encima de Q3 + 1.5·IQR. Toda esta "
-                  "familia —cuartiles, IQR, boxplot, regla 1.5·IQR— viene de John "
-                  "Tukey y comparte una filosofía: resumir y visualizar la forma de "
-                  "los datos con estadísticos que los outliers no puedan secuestrar. "
-                  "La lección práctica: cuando reportes dispersión de datos que "
-                  "podrían tener extremos (ingresos, tiempos, precios), el IQR dice "
-                  "la verdad; el rango y la desviación, a medias."),
-        autores=("Los cuartiles, el IQR y el boxplot: John Tukey (Exploratory Data "
-                 "Analysis, 1977) — mención histórica. Conocimiento estadístico "
-                 "general."),
+                   ("límites", "Q1 − 1,5·IQR y Q3 + 1,5·IQR: fuera de ellos, un dato es atípico")],
+        derivacion=["Q_1 = P_{25}, \\quad Q_2 = P_{50} = \\text{mediana}, \\quad Q_3 = P_{75}",
+                    "\\text{posición de } P_{100p} \\text{ en los datos ordenados: } 1 + (n-1)\\,p \\quad (n = 11: \\text{ 3,5, 6 y 8,5})",
+                    "\\mathrm{IQR} = Q_3 - Q_1",
+                    "\\text{un dato mayor que los de las posiciones 8 y 9 no cambia } Q_1,\\, Q_2 \\text{ ni } Q_3 \\Rightarrow \\text{tampoco el IQR}"],
+        contexto=("Los cuartiles responden a la misma necesidad que la mediana —describir los datos sin que "
+                  "los extremos manden— con más resolución: en lugar de dos mitades, cuatro cuartos. Q1 "
+                  "deja el 25% de los datos por debajo; Q2 es la mediana (50%); Q3, el 75%. Su diferencia, "
+                  "el rango intercuartílico IQR = Q3 − Q1, mide la extensión del 50% CENTRAL de los datos "
+                  "—del primer al tercer cuartil— e ignora las colas. Eso lo hace ROBUSTO: es a la "
+                  "dispersión lo que la mediana es al centro. Mientras el rango (máximo − mínimo) y la "
+                  "desviación estándar (e27) crecen con un solo atípico, el IQR no cambia: puedes llevar el "
+                  "dato más alto tan lejos como quieras y sigue igual. Los cuartiles son, además, la "
+                  "materia prima del DIAGRAMA DE CAJA (e15) —la caja va de Q1 a Q3, con la mediana adentro, "
+                  "y los bigotes llegan al último dato dentro de los límites— y de la regla para detectar "
+                  "atípicos (e33): un dato se señala si cae por debajo de Q1 − 1,5·IQR o por encima de Q3 + "
+                  "1,5·IQR. Al reportar la dispersión de datos que podrían tener extremos (ingresos, "
+                  "tiempos, precios), el IQR describe lo típico; el rango, solo los extremos."),
+        autores=("Las obras citadas: Anderson, Sweeney y Williams (2012), para los cuartiles y el diagrama "
+                 "de caja; Newbold, Carlson y Thorne (2008), para el RIC y la posición (n+1)p; Diez, "
+                 "Çetinkaya-Rundel y Barr (2019), para su robustez."),
         supuestos=[
             "Datos al menos ORDINALES: los cuartiles solo requieren ordenar (como la mediana), no distancias.",
-            "Hay varias convenciones para interpolar cuartiles con n pequeño (aquí se usa la de numpy, lineal); las diferencias son menores y desaparecen con n grande.",
+            "Hay varias convenciones: aquí, la de numpy (posición 1 + (n−1)p, interpolación lineal); Newbold y otros textos usan la posición (n+1)p, que da cuartiles más separados con n pequeño. Las diferencias desaparecen con n grande.",
             "El IQR describe el 50% central; NO informa de las colas (para eso están el rango, e26, o los percentiles extremos, e24) — es robusto justamente porque las ignora.",
         ],
         ecuaciones=[
-            Ecuacion("Q_1, Q_2, Q_3 : \\; F(Q_k) = k/4", "los tres cuartiles",
-                     "los valores donde la proporción acumulada cruza 25%, 50% y 75%: parten los datos "
-                     "ordenados en cuatro cuartos con igual número de observaciones."),
-            Ecuacion("\\mathrm{IQR} = Q_3 - Q_1", "rango intercuartílico",
-                     "la extensión del 50% central de los datos: una medida de dispersión ROBUSTA, inmune a "
-                     "los atípicos porque ignora las colas."),
-            Ecuacion("Q_2 = \\text{mediana}", "el segundo cuartil es la mediana",
-                     "los cuartiles generalizan la mediana (e18): Q2 es el corte del 50%, y Q1/Q3 son las "
-                     "medianas de cada mitad."),
-        ],
+            Ecuacion("Q_1,\\; Q_2,\\; Q_3: \\;\\; \\text{percentiles } 25,\\; 50,\\; 75", "los tres cuartiles",
+                     "dividen los datos ordenados en cuatro partes; Q2 es la mediana",
+                     Fuente(896, "91", 125, "Q2 segundo cuartil, o percentil 50 (también la mediana)", "definición de cuartiles"), "s. n.", relacion="literal"),
+            Ecuacion("\\mathrm{RIC} = Q_3 - Q_1", "rango intercuartílico", "la dispersión del 50% central",
+                     Fuente(715, "56", 80, "mide la dispersión que hay en el 50 por ciento central de los datos", "definición"), "(3.4)", relacion="literal",
+                     notacion="RIC → IQR")],
         intuicion=("La imagen es la de repartir a los datos ordenados en cuatro "
                    "filas del mismo tamaño: los cuartiles son las tres líneas que "
                    "las separan, y el IQR es el ancho de las dos filas del medio. "
@@ -169,13 +173,12 @@ MODELO = Modelo(
                    "saber si dos grupos son parecidos, comparar sus cajas (Q1, "
                    "mediana, Q3) dice mucho más que comparar sus promedios: revela "
                    "el centro, la dispersión y la asimetría de un vistazo, y aguanta "
-                   "los outliers. La regla 1.5·IQR de Tukey es la formalización de "
+                   "los outliers. La regla 1.5·IQR es la formalización de "
                    "'¿qué tan lejos es demasiado lejos?': un dato a más de una vez y "
                    "media el ancho de la caja fuera de ella es, estadísticamente, "
                    "sospechoso —candidato a investigar (e33)—. Toda la caja de "
-                   "herramientas robusta —mediana, IQR, MAD (e32), boxplot— comparte "
-                   "el mismo espíritu que hace grande al análisis exploratorio de "
-                   "datos: mirar la forma antes de calcular un número, y usar "
+                   "herramientas robusta —mediana, IQR (e32), boxplot— comparte "
+                   "el mismo espíritu: mirar la forma antes de calcular un número, y usar "
                    "estadísticos que la realidad sucia no pueda engañar."),
         equilibrio=("Los cuartiles son únicos (dada una convención de "
                     "interpolación); Q2 = mediana. El IQR = Q3 − Q1 es robusto "
@@ -192,29 +195,47 @@ MODELO = Modelo(
                    "desviación (e27, no robusta). Se extienden a percentiles (e24) y "
                    "deciles (e25). Son la base del diagrama de caja (e15) y de la "
                    "regla 1.5·IQR para detectar atípicos (e33), cerrando el arco de "
-                   "la estadística robusta con la mediana (e18) y la MAD (e32)."),
+                   "la estadística robusta con la mediana (e18) y las medidas robustas (e32)."),
+        fuentes=[Fuente(715, "56", 80, "mide la dispersión que hay en el 50 por ciento central de los datos",
+                        "definición del RIC y posición (n+1)p de los cuartiles"),
+                 Fuente(896, "91", 125, "Q2 segundo cuartil, o percentil 50 (también la mediana)",
+                        "Q1, Q2, Q3 como percentiles 25, 50 y 75")],
+        graficos=[FuenteGrafica("reproduce", Fuente(896, "110", 144, "Se traza una línea vertical en el cuadro donde se ubica la mediana",
+                                           "cómo se construye el diagrama de caja"),
+                                "FIGURA 3.5", ejes="valor (x); la altura no significa nada",
+                                como="la caja de Q1 a Q3, la mediana, los bigotes, los límites a 1,5 RIC y las observaciones atípicas, con los datos apilados debajo")],
     ),
     escenarios=[
-        Escenario("sin_outlier", "dato extremo moderado (13, dentro del patrón)",
-                  {"outlier": 13.0},
-                  "con el dato en 13 (el máximo natural), el IQR y el rango son "
-                  "razonables y parecidos en escala. Datos sin atípicos: todas las "
-                  "medidas de dispersión concuerdan.",
-                  cadena=["dato extremo en 13 (dentro del patrón)", "cuartiles Q1, Q2, Q3 bien espaciados",
-                          "IQR ≈ dispersión típica", "rango también razonable — datos limpios"]),
+        Escenario("dato_central", "el dato móvil cae en el centro (7)",
+                  {"outlier": 7.0},
+                  "si el undécimo dato vale 7 en vez de 13, queda en el grueso: Q3 baja y el IQR "
+                  "se estrecha, pero el rango no cambia (lo fijan 2 y 13). El IQR responde a "
+                  "dónde están los datos del medio; el rango, solo a los dos extremos.",
+                  cadena=["dato móvil de 13 a 7", "un dato más en el 50% central", "↓Q3 y ↓IQR",
+                          "el rango sigue en 11"],
+                  fuente=Fuente(11085, "59", 59, "are only sensitive to numbers near", "el RIC responde a los datos cercanos a Q1 y Q3")),
+        Escenario("mas_alla", "el dato móvil algo más lejos (20)",
+                  {"outlier": 20.0},
+                  "al pasar de 13 a 20 los cuartiles no se mueven: el dato ya estaba por encima de Q3. "
+                  "Solo crece el rango, de 11 a 18.",
+                  cadena=["dato móvil de 13 a 20", "sigue por encima de Q3", "Q1, Q2, Q3 iguales",
+                          "rango: de 11 a 18"],
+                  fuente=Fuente(11085, "59", 59, "What would happen to these summary statistics if the observation at 26.3%", "mover el extremo más lejos no cambia mediana ni RIC")),
         Escenario("con_outlier", "dato extremo lejano (100)",
                   {"outlier": 100.0},
-                  "al llevar el dato a 100, el rango se dispara a ~98 pero el IQR no "
+                  "al llevar el dato a 100, el rango se dispara a 98 pero el IQR no "
                   "se mueve: el 50% central sigue igual. El IQR describe la "
-                  "dispersión honesta; el rango, secuestrado por el outlier, engaña.",
-                  cadena=["dato extremo en 100 (lejano)", "el rango salta a ~98 (lo secuestra el outlier)",
-                          "pero el IQR no cambia (ignora las colas)", "el IQR es la dispersión robusta"]),
+                  "dispersión típica; el rango, solo los extremos.",
+                  cadena=["dato extremo en 100 (lejano)", "el rango salta a 98 (lo fija el outlier)",
+                          "pero el IQR no cambia (ignora las colas)", "el IQR es la dispersión robusta"],
+                  fuente=Fuente(11085, "59", 59, "moving the most extreme value generally has little influence on these statistics", "el RIC es robusto")),
     ],
     verificaciones=[
         Verificacion("Q2 es la mediana (los cuartiles la generalizan)", _v_q2_es_mediana),
         Verificacion("los cuartiles parten los datos en cuartos (25%/75%)", _v_parten_en_cuartos),
         Verificacion("el IQR es robusto (el atípico no lo mueve)", _v_iqr_robusto),
         Verificacion("con atípico, IQR ≪ rango", _v_iqr_menor_que_rango),
+        Verificacion("las convenciones difieren con n pequeño y coinciden con n grande", _v_convenciones),
     ],
     notas="Cuartiles Q1/Q2/Q3 parten los datos en cuartos (Q2=mediana). IQR=Q3−Q1 = dispersión ROBUSTA del 50% central (ignora colas), a diferencia del rango (e26) y la desviación (e27). Base del boxplot (e15) y de la regla 1.5·IQR para atípicos (e33).",
 )

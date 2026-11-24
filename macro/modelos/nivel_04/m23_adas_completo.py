@@ -8,13 +8,13 @@ Equilibrio de corto plazo: AD ∩ SRAS (cuadrática, _adas.py). El sistema
 entrega además la r implícita del LM: el IS-LM sigue vivo debajo.
 Calibración: la base ARRANCA en el largo plazo (Y=Y*=700, P=Pe=2).
 
-Procedencia: aparato AD-AS de la síntesis, manuales de macro intermedia —
-conocimiento general; calibración: decisión de diseño didáctica.
+Procedencia: Dornbusch, Fischer y Startz (746) y Mankiw (1052); calibración:
+decisión de diseño didáctica.
 """
 
 import numpy as np
 
-from base import Ecuacion, Escenario, Ficha, Modelo, Parametro, Verificacion
+from base import Ecuacion, Escenario, Ficha, Fuente, FuenteGrafica, Modelo, Parametro, Verificacion
 from modelos.nivel_04 import _adas
 import config
 
@@ -34,8 +34,10 @@ def _curvas(p):
     Y = np.linspace(550, 850, 200)
     P_ad = bh * (p["M"] + p["dM"]) / (Ac * Y - (F + p["dG"]))
     sras = p["Pe"] + p["ds"] + p["lam"] * (Y - p["Ystar"])
+    P_ad0 = bh * p["M"] / (Ac * Y - F)
     (Y0, P0, _), (Y1, P1, _) = _equilibrio(p, 0.0, 0.0, 0.0), _equilibrio(p)
-    return {"lineas": {"AD (con $dG,\\,dM$)": (Y, P_ad, config.AZUL2),
+    return {"lineas": {"AD inicial": (Y, P_ad0, config.DORADO),
+                       "AD (con $dG,\\,dM$)": (Y, P_ad, config.AZUL2),
                        "SRAS (con $ds$)": (Y, sras, config.VERDE),
                        "LRAS ($Y=Y^*$)": (np.full(2, p["Ystar"]), np.linspace(1.2, 3.2, 2), config.GRIS)},
             "puntos": [(Y0, P0, f"sin shocks $({Y0:,.0f},\\,{P0:.2f})$"),
@@ -59,7 +61,8 @@ def _ecuaciones_calibradas(p):
     Y, P, r = _equilibrio(p)
     return [f"$AD:\\; Y = ({F + p['dG']:.0f} + {bh:.1f} \\times {p['M'] + p['dM']:.0f}/P)\\,/\\,{Ac:.2f}$",
             f"$SRAS:\\; P = {p['Pe'] + p['ds']:.2f} + {p['lam']:.3f}\\,(Y - {p['Ystar']:.0f})$",
-            f"$Y = {Y:,.1f}, \\quad P = {P:.2f}, \\quad r = {r:.2f}$"]
+            f"$Y = {Y:,.1f}, \\quad P = {P:.2f}$",
+            f"$r = ({p['k']:.2f} \\times {Y:,.1f} - {p['M'] + p['dM']:.0f}/{P:.2f})/{p['h']:.0f} = {r:.2f}$"]
 
 
 _P0 = {"dG": 0.0, "dM": 0.0, "ds": 0.0,
@@ -114,7 +117,7 @@ MODELO = Modelo(
                   definicion="desplaza la SRAS (petróleo, clima, salarios)"),
         Parametro("Pe", _P0["Pe"], 1.2, 3.0, 0.1, "Precio esperado Pe", grupo="oferta agregada",
                   definicion="posición de la SRAS: lo que los contratos esperaban"),
-        Parametro("lam", _P0["lam"], 0.001, 0.012, 0.001, "Rigidez λ", grupo="oferta agregada",
+        Parametro("lam", _P0["lam"], 0.001, 0.012, 0.001, "Pendiente de la SRAS λ", grupo="oferta agregada",
                   definicion="pendiente de la SRAS: presión de precios por unidad de brecha"),
         Parametro("Ystar", _P0["Ystar"], 600, 800, 10, "Producto potencial Y*", grupo="oferta agregada",
                   definicion="ancla de largo plazo (su interior es el nivel 5)"),
@@ -147,32 +150,43 @@ MODELO = Modelo(
                    ("dG, dM, ds", "shocks de política y de costos — exógenos"),
                    ("Pe", "expectativas de precios — dadas en el período (m25 las mueve)"),
                    ("Y*", "producto potencial — ancla de largo plazo (m22)")],
-        derivacion=["A_c\\,Y = F + \\frac{b}{h}\\,\\frac{M}{P} \\;\\;(AD)",
+        derivacion=["A_c\\,Y = F + \\frac{b}{h}\\,\\frac{M}{P} \\;\\;(AD;\\;F\\;con\\;dG,\\;M\\;con\\;dM)",
                     "P = P^e + ds + \\lambda\\,(Y - Y^*) \\;\\;(SRAS)",
                     "A_c\\,Y\\,P(Y) = F\\,P(Y) + \\frac{b}{h}\\,M",
                     "a_2\\,Y^2 + a_1\\,Y + a_0 = 0 \\;\\to\\; Y^{+} \\;(raíz\\;positiva)"],
-        contexto=("El aparato con el que la síntesis neoclásica enseñó macroeconomía "
-                  "medio siglo: demanda derivada del IS-LM (m20), oferta de corto "
+        contexto=("El aparato de la síntesis neoclásica: demanda derivada del IS-LM (m20), oferta de corto "
                   "plazo con expectativas (m21) y ancla clásica de largo plazo (m22), "
                   "todo en un solo plano (Y, P). Reconcilia a Keynes con los clásicos "
                   "por horizonte temporal: keynesiano mientras las expectativas están "
                   "fijas, clásico cuando terminan de ajustarse."),
-        autores=("Síntesis neoclásica (Samuelson y los manuales de posguerra, "
-                 "mención); las piezas: Hicks (AD vía IS-LM), Friedman-Phelps-Lucas "
-                 "(la SRAS con expectativas), la tradición clásica (LRAS)."),
+        autores=("La demanda y la LM, de Dornbusch, Fischer y Startz (746); la oferta de corto "
+                 "plazo y la vertical de largo plazo, de Mankiw (1052, caps. 10 y 14)."),
         supuestos=[
             "Los de sus tres piezas (m20, m21, m22) a la vez.",
             "Pe fijo DENTRO del período: este modelo es el fotograma; la película (Pe moviéndose) es m25.",
             "Un solo bien, sin sector externo (la versión abierta llega con Mundell-Fleming, m49).",
         ],
         ecuaciones=[
-            Ecuacion("Y = \\frac{F + \\frac{b}{h}\\,\\frac{M}{P}}{A_c} \\;\\; \\wedge \\;\\; P = P^e + ds + \\lambda(Y-Y^*)",
-                     "el sistema completo",
-                     "dos ecuaciones, dos incógnitas (Y, P); sustituir P(Y) en la AD da una "
-                     "cuadrática — el precio dentro de M/P hace al sistema no lineal."),
+            Ecuacion("Y = \\frac{F + \\frac{b}{h}\\,\\frac{M}{P}}{A_c}", "demanda agregada",
+                     "con la oferta de corto plazo, dos ecuaciones y dos incógnitas (Y, P); sustituir P(Y) en la AD "
+                     "da una cuadrática — el precio dentro de M/P hace al sistema no lineal.",
+                     fuente=Fuente(746, "243", 271, "al despejar el nivel de ingreso de equilibrio",
+                                   "(8)"), numero="(8)",
+                     relacion="algebra", pasos="de (8) con t = 0 y TR = −T",
+                     notacion="Ā → F; 1/γ → Ac = (1 − c1) + bk/h"),
+            Ecuacion("P = P^e + ds + \\lambda\\,(Y - Y^*)", "oferta de corto plazo con choque",
+                     "el precio esperado, el choque de costos y la tensión de producir sobre el potencial.",
+                     fuente=Fuente(1052, "563", 564, "sumamos al segundo miembro de la ecuación una perturbación de la oferta",
+                                   "P = EP + (1/α)(Y − Ȳ) + v"), numero="s. n.",
+                     relacion="literal",
+                     notacion="1/α → λ; EP → Pe; v → ds"),
             Ecuacion("r = \\frac{k\\,Y - M/P}{h}", "la tasa implícita",
-                     "el IS-LM sigue operando debajo: cada equilibrio AD-AS trae su tasa de "
-                     "interés — los shocks de demanda ahora mueven (Y, P, r) a la vez."),
+                     "el IS-LM sigue operando debajo: cada equilibrio AD-AS trae su tasa de interés — los shocks de "
+                     "demanda ahora mueven (Y, P, r) a la vez.",
+                     fuente=Fuente(746, "235", 263, "es la curva LM",
+                                   "i = (1/h)(kY − M/P)"), numero="(7a)",
+                     relacion="literal",
+                     notacion="i → r"),
         ],
         intuicion=("Todo shock se lee con una pregunta: ¿movió la AD o la SRAS? Demanda "
                    "→ (Y, P) juntos y r según el instrumento; costos → (Y, P) opuestos "
@@ -180,44 +194,62 @@ MODELO = Modelo(
                    "postulado: detrás de la AD hay un IS-LM, detrás de la SRAS hay "
                    "contratos, y la LRAS espera al final del ajuste."),
         equilibrio=("Corto plazo: AD ∩ SRAS (raíz positiva de la cuadrática, exacta). "
-                    "Largo plazo: AD ∩ LRAS, con P_LR cerrado. La brecha entre ambos "
-                    "es exactamente lo que el ajuste de expectativas (m25) recorre."),
+                    "Largo plazo: AD ∩ LRAS, con P_LR cerrado. Tras un choque de demanda, la "
+                    "distancia entre ambos es lo que el ajuste de expectativas (m25) recorre."),
         limitaciones=[
             "Estático: muestra el fotograma de corto y el ancla de largo plazo, pero no la trayectoria entre ambos (m25).",
             "Trabaja en NIVELES de precios; la política moderna piensa en INFLACIÓN — la traducción es el aparato dinámico del nivel 8 (m52-m56).",
             "M exógena: con reglas de tasa (BCRP), la AD se redibuja desde IS-MP (m51).",
         ],
-        evolucion=("m24 lo usa para revivir los 70 (estanflación con tablero completo) "
+        evolucion=("m24 lo usa para leer la estanflación en un tablero completo "
                    "y m25 lo pone en movimiento (Pe_{t+1} = P_t) para mostrar la "
                    "autocorrección — cerrando el arco que abrió el nivel 1: de la cruz "
-                   "keynesiana al equilibrio clásico, pasando por todos los rezagos."),
+                   "keynesiana al equilibrio clásico."),
+        fuentes=[Fuente(1052, "561", 562, "la producción aumenta temporalmente por encima",
+                        "el choque de demanda en el corto y el largo plazo"),
+                 Fuente(1052, "426", 427, "La curva de oferta agregada a corto plazo se desplaza en sentido ascendente",
+                        "el choque de costos en el aparato completo")],
+        graficos=[FuenteGrafica("reproduce", Fuente(1052, "561", 562, "la producción aumenta temporalmente por encima",
+                                       "DA1, DA2, OA1 y la vertical de Ȳ"),
+                                "Figura 14.2",
+                                ejes="renta Y en abscisas; nivel de precios P en ordenadas",
+                                como="DA inicial y con choque, la OA de corto plazo y la vertical de Y*, con los "
+                                     "puntos A y B.")],
     ),
     escenarios=[
         Escenario("expansion_fiscal", "dG = +50 partiendo del largo plazo",
                   {"dG": 50.0},
-                  "Y sube pero MENOS que en IS-LM puro (los precios se comen parte) y "
-                  "r sube por partida doble (ingreso y precios): brecha positiva que "
-                  "m25 hará pagar.",
+                  "Y sube 19.7, MENOS que en el IS-LM puro (50/1.4 = 35.7: los precios se "
+                  "comen parte), y r sube de 5.5 a 7.6 por ingreso y por precios: una brecha "
+                  "que m25 cierra.",
                   cadena=["↑dG", "AD → derecha", "sobre la SRAS: ↑Y y ↑P",
-                          "↑P ⇒ ↓M/P ⇒ ↑r (doble freno)", "brecha positiva (m25 la cobrará)"]),
+                          "↑P ⇒ ↓M/P ⇒ ↑r (doble freno)", "brecha positiva (m25 la cierra)"],
+                  fuente=Fuente(1052, "478", 479, "La expansión fiscal desplaza la curva IS hacia la derecha",
+                                "la DA a la derecha, sobre una OA creciente")),
         Escenario("expansion_monetaria", "dM = +60",
                   {"dM": 60.0},
-                  "a corto plazo el dinero NO es neutral: Y sube — compárese con el "
-                  "mismo experimento en m22, donde solo movía precios.",
+                  "a corto plazo el dinero NO es neutral: Y sube a 722.7 (y P a 2.09) — "
+                  "compárese con m22, donde más dinero solo movía precios.",
                   cadena=["↑dM", "AD → derecha", "↑Y y ↑P a corto plazo",
-                          "NO neutral a CP (contraste con m22)"]),
+                          "NO neutral a CP (contraste con m22)"],
+                  fuente=Fuente(1052, "560", 561, "por ejemplo, a una expansión monetaria imprevista",
+                                "del punto A al B: a corto plazo el dinero mueve Y")),
         Escenario("shock_de_costos", "ds = +0.3 (petróleo/alimentos)",
                   {"ds": 0.3},
-                  "estanflación en el aparato completo: Y cae, P sube y la r implícita "
-                  "también se tensa — los 70 en una figura.",
+                  "estanflación en el aparato completo: Y cae a 667, P sube a 2.17 y la r "
+                  "implícita también sube (5.5 → 6.2).",
                   cadena=["↑ds", "SRAS → arriba", "↑P con ↓Y (estanflación)",
-                          "↑P ⇒ ↓M/P ⇒ r se tensa también"]),
+                          "↑P ⇒ ↓M/P ⇒ r se tensa también"],
+                  fuente=Fuente(1052, "426", 427, "nivel de precios sube y la cantidad de producción disminuye por debajo de la",
+                                "la estanflación")),
         Escenario("enfriamiento", "contracción monetaria dM = −80",
                   {"dM": -80.0},
-                  "la receta desinflacionaria: brecha negativa hoy a cambio de menos "
-                  "presión de precios — el costo lo cuantifica el sacrificio de m14.",
+                  "la receta desinflacionaria: brecha de −32 hoy a cambio de P = 1.87; "
+                  "desinflar cuesta producto, como en m14.",
                   cadena=["↓dM", "AD → izquierda", "↓P y ↓Y (brecha negativa)",
-                          "desinflación pagada en producto (m14)"]),
+                          "desinflación pagada en producto (m14)"],
+                  fuente=Fuente(1052, "562", 563, "cuando contraen la demanda agregada",
+                                "más paro y menos inflación")),
     ],
     verificaciones=[
         Verificacion("la base descansa en el largo plazo (Y*, Pe)", _v_base_largo_plazo),
