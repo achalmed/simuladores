@@ -1,7 +1,7 @@
 ---
 tipo: estado
 estado: activo
-actualizado: 2026-11-24
+actualizado: 2026-12-07
 ---
 # estado.md — simuladores
 
@@ -9,6 +9,7 @@ actualizado: 2026-11-24
 
 | fecha | qué | dónde se ve |
 |---|---|---|
+| 2026-12-07 | **El intérprete deja de ser el Python base de Anaconda**: `suite.yml` pasa de `entorno: conda:base` a `entorno: venv` (el `.venv` sobre `/usr/bin/python3`) y las pruebas corren con `.venv/bin/python`, que es lo que ve matplotlib; `matplotlib` fijado con `==` (RQ-COD-05). El entorno de Manim se rehace sobre Miniconda con solo conda-forge y queda su receta versionada: el render de `e67_tcl` sale byte a byte idéntico (sha256 `e7e41366…`, 291 fotogramas). La normativa 5.6 se corrige en consecuencia (meta 2.4.1). `~/anaconda3` sigue en el equipo hasta que se rehagan sobre `/usr/bin/python3` los 16 entornos virtuales que la enlazan (qillqa/backend, qhawana y la plataforma Qillqa), en su propia sesión | `estadistica/animaciones/manim-datafw.yml`; `suite.yml`; `estadistica/animaciones/README.md` |
 | 2026-11-24 | **Studio: presentación del Recorrido, la Simulación, los parámetros y la Ficha** (pedido del autor): ecuaciones en tarjetas con fracciones a tamaño pleno y su origen, la variable de cada parámetro dibujada como en las ecuaciones, la Ficha en bloques con tablas, ← → Re Pág Av Pág Inicio Fin en el Recorrido, paneles laterales ajustables, títulos en varias líneas | `studio/sim_app/servicios/{fichas,simbolos}.py`; `qml/componentes/{Ficha,Tarjeta,EcuacionTarjeta}.qml` |
 | 2026-11-24 | **Catálogo del studio: número por lugar en el temario, agrupar y ordenar** (pedido del autor): los códigos no cambian (los citan docencia, divulgacion y las fichas); la cuenta del pie y la de los estados siguen a la disciplina elegida | `studio/sim_app/servicios/indice.py`; `tests/run.sh` (96) |
 | 2026-11-24 | **Campaña de los simuladores, lotes 2 y 3 (sin commit)**: 112 modelos nuevos (31 de micro, 25 de econometría, 39 de estadística, 9 de mate y 8 de macro), cada uno con la hoja del libro leída y su figura cotejada; corregidos los cálculos de macro (m94 sobre Blanchard, gráfico 9.3; m107 con el 1,20 de Sánchez y Galindo; verificaciones tautológicas sustituidas en una treintena); en el studio, el origen de cada ecuación y experimento a la vista en la Ficha y el Recorrido, las ecuaciones dibujadas otra vez (gui-comun 4.2 las mostraba como enlaces), lista de disciplinas, nota bajo el gráfico, y `GraficoModelo.qml` (los huecos ya no unen ni invalidan, los segmentos no cruzan el gráfico, la nube va en puntos pequeños, una vista distinta no se superpone); en el motor, años sin decimales, título de dos líneas, equilibrio con tres cifras y citas sin folio | `docs/matriz.md`; `tests/studio/test_servicios.py`; `docs/erratas.md` |
