@@ -29,12 +29,18 @@ interactividad sigue en matplotlib.
 ## Entorno (conda aparte — importante)
 
 Manim trae dependencias pesadas (pango, cairo, ffmpeg) y `manimpango` **no
-tiene wheel para Python 3.13**, así que NO se instala en el env del lab. Vive en
-un entorno conda propio (aísla el runtime de matplotlib del macro-lab):
+tiene wheel para el Python del sistema**, así que NO se instala en el `.venv` del
+lab. Vive en un entorno conda propio (aísla el runtime de matplotlib del macro-lab),
+sobre **Miniconda** y con **conda-forge** como único canal:
 
 ```bash
-conda create -y -n manim-datafw -c conda-forge python=3.12 manim
+conda env create -f manim-datafw.yml      # la receta versionada, con las versiones fijadas
 ```
+
+`manim-datafw.yml` es GENERADO (`conda env export -n manim-datafw`) y es la fuente de
+verdad del entorno (normativa 5.7). Desde cero sin receta sería
+`conda create -y -n manim-datafw -c conda-forge python=3.12 manim`, pero entonces las
+versiones no quedan fijadas: se recrea desde el archivo y se vuelve a rendir una escena.
 
 El sistema ya aporta lo demás: **ffmpeg** (codifica el video) y **TeX Live +
 dvisvgm** (para que `MathTex` rinda LaTeX real — las derivaciones se ven como
@@ -42,9 +48,12 @@ en un libro, p. ej. $\hat\beta=(X'X)^{-1}X'Y$).
 
 ## Renderizar
 
+Se entra al entorno con `conda run`: así no va escrita ninguna ruta de instalación
+(normativa 5.5) y da igual dónde esté conda.
+
 ```bash
 # desde estadistica/animaciones/
-MANIM=~/anaconda3/envs/manim-datafw/bin/manim
+MANIM="conda run -n manim-datafw manim"
 SAL=../salidas/animaciones            # regenerable, en .gitignore
 
 # vista rápida (480p15): validar la escena

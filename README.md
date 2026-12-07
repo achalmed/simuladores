@@ -11,20 +11,21 @@ Laboratorio computacional: cada teoría o método como modelo ejecutable (ficha 
 
 - Escribe en: archivos · simula por defecto: no
 - Entrada: los modelos de <disciplina>/modelos/nivel_NN/; datos reales de datafw por DATAFW_DIR (nivel 12 de macro)
-- Depende de: {'python3 con numpy, matplotlib y yaml (el .venv del repo sobre /usr/bin/python3, requirements.txt; o anaconda base': 'el Python del sistema no trae matplotlib)'}, manim (conda manim-datafw; solo estadistica/animaciones), core/env.py (DATAFW_DIR), core/py-common/biblioteca.py (fuentes.py comprueba las citas contra Calibre)
-- Nota: Repo propio desde 2026-10-20 (antes docencia/simuladores, con su historia). catalogo simula por defecto (imprime) y escribe catalogo.json solo con --aplicar; reporte escribe en <disciplina>/salidas/ (regenerable, fuera de git) sin pedir --aplicar. La app (sin argumentos) abre la GUI matplotlib. web simula por defecto y escribe navegador.json (los modelos que corren en el navegador con Pyodide) solo con --aplicar.
+- Depende de: python3 con numpy, matplotlib y yaml (el .venv del repo sobre /usr/bin/python3, requirements.txt: el Python del sistema no trae matplotlib), manim (conda manim-datafw, receta en estadistica/animaciones/manim-datafw.yml; solo estadistica/animaciones), core/env.py (DATAFW_DIR), core/py-common/biblioteca.py (fuentes.py comprueba las citas contra Calibre)
+- Nota: micro, econometria y mate tienen el mismo main.py que estadistica (disciplina.py). Repo propio desde 2026-10-20 (antes docencia/simuladores, con su historia). catalogo simula por defecto (imprime) y escribe catalogo.json solo con --aplicar; reporte escribe en <disciplina>/salidas/ (regenerable, fuera de git) sin pedir --aplicar. main.py sin argumentos abre Simuladores Studio; la app de matplotlib es <disciplina>/main.py app. web simula por defecto y escribe navegador.json (los modelos que corren en el navegador con Pyodide) solo con --aplicar.
 
 Comandos:
 
 ```bash
-main.py catalogo [--aplicar | --verificar]
-main.py verificar
-main.py web [--aplicar | --verificar]
+main.py [catalogo | web | matriz] [--aplicar | --verificar]
+main.py [verificar | auditar [REF] [--figuras] [--avisos]]
+main.py [cotejo [REF] | pasaje CALIBRE_ID [PATRON] [--hoja N]]
+main.py pedagogia [REF] [--formato resumen|alumno|docente|banco] [--verificar]
 macro/main.py [app | listar | ficha <m> | simular <m> | comparar <m> | sensibilidad <m> <p> | reporte <m> | verificar]
 estadistica/main.py [app | listar | fuentes | ficha <e> | simular <e> | reporte <e> | verificar]
 ```
 
-<sub>Bloque generado desde `suite.yml` por `core/suites.py generar` (2026-11-02); no se edita a mano.</sub>
+<sub>Bloque generado desde `suite.yml` por `core/suites.py generar` (2026-12-06); no se edita a mano.</sub>
 <!-- suite:fin -->
 
 <!-- suites:inicio -->
@@ -35,7 +36,7 @@ Suites de esta carpeta (2); índice global en `meta/INDICE_SCRIPTS.md`. Patrón:
 | `simuladores_studio` | [simuladores/studio](studio/) | publicacion | archivos | sí |  | activo | `M··` |
 | `simuladores` | [simuladores](./) | publicacion | archivos | no |  | activo | `M··` |
 
-<sub>Bloque generado desde los `suite.yml` por `core/suites.py generar` (2026-11-02); no se edita a mano.</sub>
+<sub>Bloque generado desde los `suite.yml` por `core/suites.py generar` (2026-12-06); no se edita a mano.</sub>
 <!-- suites:fin -->
 
 Laboratorio histórico y computacional de economía y sus herramientas: cada teoría o método reconstruido como

@@ -157,7 +157,8 @@ duplicará `pipeline/` (hará fichas sobre los métodos ya implementados allí).
 ## 5. Estado
 
 - **Hito 0 (2026-08-20): capa de animación Manim VALIDADA.** Entorno conda
-  `manim-datafw` (Manim 0.20.1) sobre ffmpeg 8 + TeX Live 2025. Primera escena:
+  `manim-datafw` (Manim 0.20.1, Miniconda + conda-forge; receta en `../animaciones/manim-datafw.yml`)
+  sobre ffmpeg 8 + TeX Live 2025. Primera escena:
   `estadistica/animaciones/e67_tcl.py` (Teorema Central del Límite). Utilidades compartidas
   en `estadistica/animaciones/_comun.py`. ✔
 - **Hito 1 (2026-08-20): scaffolding + primeros modelos.** `config.py` (paletas,

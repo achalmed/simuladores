@@ -71,7 +71,8 @@ LaTeX → mathtext solo por `mathtexto.py`.
   (`macro/modelos/nivel_12/_datos_bcrp.py` localiza `DATAFW_DIR`; sin él, el snapshot anual de `_series_bcrp.py`). Se verifica
   contra el dato real, no contra una calibración. Diseño: `macro/docs/laboratorio-macro.md`.
 - **`estadistica/`** (e): los números que citan los modelos son anclas, no se renumeran. Dos renderizadores: matplotlib y
-  **Manim** (`estadistica/animaciones/`, env conda `manim-datafw`: `manimpango` no tiene wheel para py3.13; comunes en `_comun.py`).
+  **Manim** (`estadistica/animaciones/`, env conda `manim-datafw` sobre Miniconda, receta versionada en
+  `estadistica/animaciones/manim-datafw.yml`: `manimpango` no tiene wheel para el Python del sistema; comunes en `_comun.py`).
 - **`micro/`** (u), **`econometria/`** (r; Monte Carlo con parámetros conocidos, no duplica `datafw/pipeline/`) y **`mate/`** (x).
 
 ## Relación con el resto del ecosistema
@@ -81,11 +82,14 @@ LaTeX → mathtext solo por `mathtexto.py`.
 
 ## Cómo se verifica un cambio
 
+El `.venv` del repo es el intérprete de la suite (`entorno: venv`): el Python del sistema no trae matplotlib.
+Se crea con `/usr/bin/python3 -m venv --system-site-packages .venv && .venv/bin/pip install -r requirements.txt`.
+
 ```bash
 cd ~/Documents/simuladores
-python3 main.py verificar && python3 main.py catalogo --verificar && python3 main.py web --verificar   # al 100 % y contratos al día
-python3 main.py auditar && python3 main.py matriz --verificar   # todo el rango sin errores; cada tema con un destino
-python3 -m py_compile *.py */main.py */config.py
+.venv/bin/python main.py verificar && .venv/bin/python main.py catalogo --verificar && .venv/bin/python main.py web --verificar   # al 100 % y contratos al día
+.venv/bin/python main.py auditar && .venv/bin/python main.py matriz --verificar   # todo el rango sin errores; cada tema con un destino
+.venv/bin/python -m py_compile *.py */main.py */config.py
 cd ~/Documents && python3 core/archivos.py validar simuladores --linea-base "$LINEA_BASE_VALIDADOR"
-cd ~/Documents/divulgacion && python3 main.py doctor   # «simuladores (N modelos en uso)» en verde
+cd ~/Documents/divulgacion && .venv/bin/python main.py doctor   # «simuladores (N modelos en uso)» en verde
 ```
