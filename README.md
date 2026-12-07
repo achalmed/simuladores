@@ -55,6 +55,8 @@ disciplina) vive en la raíz, con la aplicación (`app.py`); cada disciplina es 
 
 ![El catálogo de simuladores](docs/figuras/simuladores-studio-claro.png)
 
+Todas las capturas del proyecto, en [docs/capturas.md](docs/capturas.md).
+
 ## Uso
 
 ```bash
