@@ -47,6 +47,14 @@ Es **un solo laboratorio con varias disciplinas hermanas** que comparten un moto
 disciplina) vive en la raíz, con la aplicación (`app.py`); cada disciplina es una subcarpeta con su `config.py`, su
 `main.py` y sus `modelos/`.
 
+![La ficha de un modelo: supuestos, parámetros y resultados](docs/figuras/simuladores-studio-ficha.png)
+
+![Comparación de escenarios](docs/figuras/simuladores-studio-comparacion.png)
+
+![Análisis de sensibilidad](docs/figuras/simuladores-studio-sensibilidad.png)
+
+![El catálogo de simuladores](docs/figuras/simuladores-studio-claro.png)
+
 ## Uso
 
 ```bash
