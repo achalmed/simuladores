@@ -15,4 +15,15 @@ mkdir -p "$BASE_TMP"
 
 export PYTHONDONTWRITEBYTECODE=1
 export QT_QPA_PLATFORM=offscreen
-exec python3 -m pytest "$DIR_PRUEBAS" "$DIR_MOTOR" --basetemp "$BASE_TMP" -p no:cacheprovider -q "$@"
+# El intérprete es el .venv del repo (suite.yml: `entorno: venv`), que es quien tiene pytest y
+# matplotlib; el Python del sistema no los trae desde que se retiró Anaconda. Si no hay .venv se
+# intenta con python3, y si tampoco puede, se dice cómo crearlo en vez de fallar sin explicación.
+RAIZ="$(dirname "$(dirname "$DIR_PRUEBAS")")"
+PY_PRUEBAS="$RAIZ/.venv/bin/python"
+[ -x "$PY_PRUEBAS" ] || PY_PRUEBAS="$(command -v python3)"
+if ! "$PY_PRUEBAS" -c 'import pytest' 2>/dev/null; then
+    echo "tests/run.sh: $PY_PRUEBAS no tiene pytest. Crea el entorno del repo:" >&2
+    echo "  /usr/bin/python3 -m venv --system-site-packages .venv && .venv/bin/pip install -r requirements.txt" >&2
+    exit 1
+fi
+exec "$PY_PRUEBAS" -m pytest "$DIR_PRUEBAS" "$DIR_MOTOR" --basetemp "$BASE_TMP" -p no:cacheprovider -q "$@"

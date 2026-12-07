@@ -3,3 +3,4 @@
 #   /usr/bin/python3 -m venv --system-site-packages .venv && .venv/bin/pip install -r requirements.txt
 # PySide6 NO se instala aquí: la ventana usa el del sistema (python3-pyside6.*), el único que carga Kirigami.
 matplotlib==3.11.2   # graficos.py y la app: el Python del sistema no lo trae
+pytest==9.2.0        # tests/run.sh; el Python del sistema no lo trae
