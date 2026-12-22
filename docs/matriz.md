@@ -16,9 +16,9 @@ mientras no hay modelo, se listan las obras candidatas de Calibre.
 |---|---|---|---|---|---|---|---|---|
 | econometria | 263 | 19 | 239 | 43 | 42 | 42 | 42 | 1 |
 | estadistica | 239 | 7 | 229 | 82 | 77 | 77 | 77 | 5 |
-| macro | 115 | 0 | 115 | 123 | 123 | 123 | 123 | 0 |
-| mate | 220 | 20 | 200 | 28 | 28 | 28 | 28 | 0 |
-| micro | 138 | 4 | 134 | 48 | 48 | 48 | 48 | 0 |
+| macro | 115 | 0 | 115 | 124 | 124 | 124 | 124 | 0 |
+| mate | 220 | 20 | 200 | 29 | 29 | 29 | 29 | 0 |
+| micro | 138 | 4 | 134 | 51 | 51 | 51 | 51 | 0 |
 
 ## econometria
 
@@ -901,6 +901,7 @@ mientras no hay modelo, se listan las obras candidatas de Calibre.
 | m116 | Romer: ideas e investigación (I+D sin capital) | hecho | — | Romer (2011, p. 106); Romer (2011, p. 107); Romer (2011, p. 103) | reproduce FIGURE 3.2, Romer (2011, p. 106) | 1 | crecimiento-economico 3.3; crecimiento-economico 3.4; crecimiento-economico 3.5 |
 | m117 | Generaciones traslapadas (Diamond) | hecho | — | Romer (2011, p. 82); Romer (2011, p. 90) | reproduce FIGURE 2.11, Romer (2011, p. 82) | 1 | crecimiento-economico 4.2; macroeconomia-dinamica 2.2 |
 | m122 | Lewis: economía dual y cambio estructural | hecho | — | Acemoglu (2007, p. 866); Acemoglu (2007, p. 869); Snowdon y Vane (2005, p. 556) | se deriva de (21.27), Acemoglu (2007, p. 868) | 2 | economia-del-desarrollo 2.2; economia-del-desarrollo 2.3 |
+| m124 | Contabilidad del crecimiento: aportes del capital, el trabajo y la productividad (residuo de Solow) | hecho | — | Barro y Sala-I-Martin (2007, p. 434); Barro y Sala-I-Martin (2007, p. 439); Acemoglu (2007, p. 88) | se deriva de (10.6), Barro y Sala-I-Martin (2007, p. 435) | 2 | — |
 
 ### Dinero y política monetaria
 
@@ -1182,6 +1183,7 @@ mientras no hay modelo, se listan las obras candidatas de Calibre.
 |---|---|---|---|---|---|---|---|
 | x08 | Sistemas lineales, determinante y Cramer | hecho | mate 18, 91–93, 96–101, 106 | Chiang (2006, p. 43); Sydsæter et al. (2021, p. 496); Sydsæter et al. (2021, p. 497); Chiang (2005, p. 11) | reproduce Figure 1.8, Pemberton y Rau (2016, p. 11) | 1 | matematicas-ii 1.5; matematicas-ii 1.7 |
 | x09 | Insumo-producto de Leontief | hecho | mate 95 | Sydsæter et al. (2021, p. 534); Chiang (2005, p. 30); Pemberton y Rau (2016, p. 18) | se deriva de (13.9.6), Sydsæter et al. (2021, p. 534) | 1 | matematicas-ii 1.6 |
+| x29 | Matriz de contabilidad social: multiplicadores de una inyección exógena | hecho | — | Banco Mundial (1993, sec. 20.131); Banco Mundial (1993, sec. 20.131); Lofgren et al. (2002, p. 3); Sydsæter et al. (2021, p. 534) | se deriva de (13.9.6), Sydsæter et al. (2021, p. 534) | 2 | — |
 | x10 | Valores propios y cadenas de Markov | hecho | mate 102–103 | Mankiw (2014, p. 276); Pemberton y Rau (2016, p. 623); Pemberton y Rau (2016, p. 598); Chiang (2005, p. 21); Sydsæter et al. (2021, p. 536) | se deriva de (28.2), Pemberton y Rau (2016, p. 617) | 1 | matematicas-ii 1.10; economia-computacional 5.4 |
 
 ### VII · Estática comparativa
@@ -1501,6 +1503,7 @@ mientras no hay modelo, se listan las obras candidatas de Calibre.
 | u18 | Bertrand con producto homogéneo y diferenciado | hecho | micro 51 | Church y Ware (1999, p. 257); Coloma (2002, p. 50) | reproduce Figure 8.16, Church y Ware (1999, p. 261) | 1 | microeconomia-ii 3.3; organizacion-industrial 3.3 |
 | u19 | Stackelberg, compromiso y disuasión de entrada | hecho | micro 52, 57, 68–69 | Church y Ware (1999, p. 477); Church y Ware (1999, p. 478); Church y Ware (1999, p. 470) | reproduce Figure 13.6, Church y Ware (1999, p. 477) | 1 | microeconomia-ii 3.4; organizacion-industrial 4.1; organizacion-industrial 4.2; organizacion-industrial 4.3 |
 | u20 | Colusión y juego repetido: gatillo, castigo y factor de descuento crítico | hecho | micro 53–54, 66–67 | Gibbons (2006, p. 102); Church y Ware (1999, p. 333) | reproduce Figure 8.8, Church y Ware (1999, p. 245) | 1 | microeconomia-ii 3.6; organizacion-industrial 3.5; organizacion-industrial 3.6 |
+| u52 | Concentración de mercado: HHI, CR4 y CR8, número equivalente y Lerner; fusión, entrada y empresa dominante como escenarios | hecho | — | Church y Ware (1999, p. 429); Church y Ware (1999, p. 240); Lipczynski (2009, p. 218); Lipczynski (2009, p. 215) | reproduce Figure 6.1, Lipczynski (2009, p. 224) | 2 | — |
 
 ### V · Teoría de juegos
 
@@ -1538,6 +1541,8 @@ mientras no hay modelo, se listan las obras candidatas de Calibre.
 |---|---|---|---|---|---|---|---|
 | u31 | Frontera de utilidad y funciones de bienestar | hecho | micro 102–103; mate 197 | Nicholson (2012, p. 612); Nicholson (2012, p. 614); Jehle y Reny (2011, p. 287) | reproduce FIGURA 21.3, Nicholson (2012, p. 613) | 2 | economia-publica 1.5 |
 | u32 | Externalidades: Pigou, Coase y permisos | hecho | micro 100, 104, 108–109; mate 198 | Pindyck y Rubinfeld (2010, p. 749); Pindyck y Rubinfeld (2010, p. 777); Nicholson (2012, p. 592) | reproduce FIGURA 18.1, Pindyck y Rubinfeld (2010, p. 748) | 1 | microeconomia-i 3.2; microeconomia-ii 5.1; economia-publica 3.1; economia-publica 3.2; economia-publica 3.3; economia-publica 3.4; economia-recursos-naturales-ambientales 4.1; economia-recursos-naturales-ambientales 4.2 |
+| u53 | Análisis costo-beneficio: VAN económico, tasa social de descuento, precios sombra y sensibilidad | hecho | — | Comisión Europea (2014, p. 55); Comisión Europea (2014, p. 65); Comisión Europea (2014, p. 67); Ministerio de Economía y Finanzas (2019, sec. 1.1) | reproduce Figure VII.3, Comisión Europea (2014, p. 334) | 2 | — |
+| u54 | Microsimulación de una reforma tributaria: recaudación, Gini, Kakwani y Reynolds-Smolensky | hecho | — | Haughton y Khandker (2009, p. 300); Haughton y Khandker (2009, p. 295); Haughton y Khandker (2009, p. 296); Haughton y Khandker (2009, p. 104) | reproduce Figure 15.2, Haughton y Khandker (2009, p. 298) | 2 | — |
 | u33 | Bienes públicos: Samuelson y polizón | hecho | micro 105–106; mate 199 | Nicholson (2012, p. 601); Varian (2012, p. 736) | reproduce Figura 36.1, Varian (2012, p. 736) | 1 | microeconomia-ii 5.2; economia-publica 2.1; economia-publica 2.2; economia-publica 2.3; economia-publica 2.4 |
 | u34 | Recursos comunes: la pesquería de Gordon y Schaefer | hecho | micro 107 | Xabadia (2022, p. 21); Labandeira y León (2011, p. 14) | reproduce La captura óptima bajo libre acceso, Xabadia (2022, p. 19) | 1 | economia-recursos-naturales-ambientales 3.1; economia-recursos-naturales-ambientales 3.3; economia-recursos-naturales-ambientales 3.4 |
 | u50 | Imposición óptima: la regla de Ramsey | hecho | — | Church y Ware (1999, p. 790); Church y Ware (1999, p. 788); Barrantes (2018, p. 78) | reproduce Figure 25.3, Church y Ware (1999, p. 791) | 2 | economia-publica 4.4 |
