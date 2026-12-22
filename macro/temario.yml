@@ -58,6 +58,7 @@ secciones:
       - {id: m116, titulo: "Romer: ideas e investigación (I+D sin capital)", prioridad: 1, obra: [378, 1523], cursos: [{curso: crecimiento-economico, tema: '3.3'}, {curso: crecimiento-economico, tema: '3.4'}, {curso: crecimiento-economico, tema: '3.5'}]}
       - {id: m117, titulo: "Generaciones traslapadas (Diamond)", prioridad: 1, obra: [378], cursos: [{curso: crecimiento-economico, tema: '4.2'}, {curso: macroeconomia-dinamica, tema: '2.2'}]}
       - {id: m122, titulo: "Lewis: economía dual y cambio estructural", prioridad: 2, cursos: [{curso: economia-del-desarrollo, tema: '2.2'}, {curso: economia-del-desarrollo, tema: '2.3'}]}
+      - {id: m124, titulo: "Contabilidad del crecimiento: aportes del capital, el trabajo y la productividad (residuo de Solow)", prioridad: 2, obra: [150, 1523]}
   - nivel: 6
     nombre: "Dinero y política monetaria"
     temas:

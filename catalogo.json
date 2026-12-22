@@ -8,7 +8,7 @@
   "mate",
   "micro"
  ],
- "total": 318,
+ "total": 320,
  "modelos": [
   {
    "id": "r01",
@@ -20021,6 +20021,126 @@
    ]
   },
   {
+   "id": "m124",
+   "disciplina": "macro",
+   "ref": "macro/m124",
+   "titulo": "Contabilidad del crecimiento: capital, trabajo y el residuo de Solow",
+   "area": "macroeconomia",
+   "nivel": 5,
+   "seccion": "Crecimiento económico",
+   "archivo": "macro/modelos/nivel_05/m124_contabilidad_crecimiento.py",
+   "parametros": [
+    {
+     "nombre": "gY",
+     "etiqueta": "Crecimiento del PBI",
+     "valor": 4.02,
+     "minimo": 0.5,
+     "maximo": 11,
+     "paso": 0.01,
+     "unidad": "% anual",
+     "grupo": "producto",
+     "definicion": "tasa media anual de crecimiento del PBI real en el periodo"
+    },
+    {
+     "nombre": "gK",
+     "etiqueta": "Crecimiento del capital",
+     "valor": 4.28,
+     "minimo": 0,
+     "maximo": 14,
+     "paso": 0.01,
+     "unidad": "% anual",
+     "grupo": "factores",
+     "definicion": "tasa media anual de crecimiento del insumo de capital, ajustado por calidad"
+    },
+    {
+     "nombre": "gL",
+     "etiqueta": "Crecimiento del trabajo",
+     "valor": 1.58,
+     "minimo": 0,
+     "maximo": 7,
+     "paso": 0.01,
+     "unidad": "% anual",
+     "grupo": "factores",
+     "definicion": "tasa media anual de crecimiento del insumo de trabajo (horas y calidad)"
+    },
+    {
+     "nombre": "alpha",
+     "etiqueta": "Participación del capital α",
+     "valor": 0.4,
+     "minimo": 0.2,
+     "maximo": 0.7,
+     "paso": 0.01,
+     "unidad": "fracción",
+     "grupo": "factores",
+     "definicion": "parte del ingreso que remunera al capital; el trabajo recibe 1 − α"
+    }
+   ],
+   "escenarios": [
+    {
+     "nombre": "peru",
+     "descripcion": "Perú, 1940-90"
+    },
+    {
+     "nombre": "singapur",
+     "descripcion": "Singapur, 1966-90"
+    },
+    {
+     "nombre": "japon",
+     "descripcion": "Japón, 1952-73"
+    },
+    {
+     "nombre": "desaceleracion",
+     "descripcion": "Estados Unidos, 1960-95"
+    }
+   ],
+   "verificaciones": 5,
+   "ficha": {
+    "pregunta": "¿Cuánto del crecimiento de un país viene de acumular capital y trabajo, y cuánto de producir más con lo mismo?",
+    "autores": "Solow (1957); Kendrick (1961); Denison (1962); Jorgenson y Griliches (1967); Young (1995); Hsieh (2002) para el dual.",
+    "intuicion": "Si el capital crece 4 % y le corresponde el 40 % del ingreso, explica 1,6 puntos del crecimiento. Hecha la misma cuenta con el trabajo, lo que falta para llegar al crecimiento observado no viene de usar más insumos: es producir más con los mismos. No se mide; se obtiene por diferencia.",
+    "supuestos": [
+     "Función de producción agregada con rendimientos constantes a escala en capital y trabajo.",
+     "Los factores reciben su producto marginal: sus participaciones en el ingreso miden sus elasticidades.",
+     "Todo el ingreso va al capital o al trabajo: las participaciones suman uno.",
+     "Los insumos están bien medidos, con su calidad; lo que no se mida cae en el residuo."
+    ],
+    "ecuaciones": [
+     {
+      "nombre": "residuo de Solow",
+      "latex": "\\hat g = g_Y - s_K\\,g_K - s_L\\,g_L"
+     },
+     {
+      "nombre": "con participaciones que suman uno",
+      "latex": "\\hat g = g_Y - \\alpha\\,g_K - (1-\\alpha)\\,g_L"
+     },
+     {
+      "nombre": "por trabajador",
+      "latex": "\\hat g = g_y - \\alpha\\,g_k"
+     },
+     {
+      "nombre": "cálculo dual",
+      "latex": "\\hat g = s_K\\,g_R + s_L\\,g_w"
+     }
+    ],
+    "procedencia": "fuentes citadas por página y comprobadas contra la edición (Ficha.fuentes); calibración didáctica salvo que la ficha diga otra",
+    "fuentes": [
+     {
+      "calibre_id": 150,
+      "pagina": "434"
+     },
+     {
+      "calibre_id": 150,
+      "pagina": "439"
+     },
+     {
+      "calibre_id": 1523,
+      "pagina": "88"
+     }
+    ]
+   },
+   "cursos": []
+  },
+  {
    "id": "m26",
    "disciplina": "macro",
    "ref": "macro/m26",
@@ -37931,6 +38051,157 @@
      "tema": "3.6"
     }
    ]
+  },
+  {
+   "id": "u52",
+   "disciplina": "micro",
+   "ref": "micro/u52",
+   "titulo": "Concentración de mercado: HHI, CR4, número equivalente y Lerner",
+   "area": "microeconomia",
+   "nivel": 4,
+   "seccion": "IV · Estructuras de mercado",
+   "archivo": "micro/modelos/nivel_04/u52_concentracion.py",
+   "parametros": [
+    {
+     "nombre": "N",
+     "etiqueta": "Número de empresas N",
+     "valor": 9.0,
+     "minimo": 2,
+     "maximo": 15,
+     "paso": 1,
+     "unidad": "empresas",
+     "grupo": "estructura",
+     "definicion": "empresas que venden en el mercado antes de cualquier fusión"
+    },
+    {
+     "nombre": "r",
+     "etiqueta": "Razón de tamaños r",
+     "valor": 0.67,
+     "minimo": 0.3,
+     "maximo": 1.0,
+     "paso": 0.01,
+     "unidad": "proporción",
+     "grupo": "estructura",
+     "definicion": "tamaño de cada empresa como fracción de la que la precede; con 1 son todas iguales"
+    },
+    {
+     "nombre": "m",
+     "etiqueta": "Ventaja de la empresa mayor m",
+     "valor": 1.0,
+     "minimo": 1,
+     "maximo": 10,
+     "paso": 0.5,
+     "unidad": "veces",
+     "grupo": "estructura",
+     "definicion": "por cuánto se multiplica el tamaño de la primera empresa; con más de 1 hay una dominante"
+    },
+    {
+     "nombre": "k",
+     "etiqueta": "Fusión: puesto k con el siguiente",
+     "valor": 0.0,
+     "minimo": 0,
+     "maximo": 14,
+     "paso": 1,
+     "unidad": "puesto",
+     "grupo": "fusión",
+     "definicion": "la empresa de ese puesto absorbe a la que la sigue; 0 es sin fusión y, si pasa de N − 1, se fusionan las dos menores"
+    },
+    {
+     "nombre": "eps",
+     "etiqueta": "Elasticidad de la demanda ε",
+     "valor": 2.0,
+     "minimo": 1.0,
+     "maximo": 5.0,
+     "paso": 0.1,
+     "unidad": "valor absoluto",
+     "grupo": "demanda",
+     "definicion": "caída porcentual de la cantidad demandada en el mercado cuando el precio sube 1 %"
+    }
+   ],
+   "escenarios": [
+    {
+     "nombre": "fusion_lideres",
+     "descripcion": "se fusionan las dos mayores"
+    },
+    {
+     "nombre": "fusion_pequenas",
+     "descripcion": "se fusionan las dos menores"
+    },
+    {
+     "nombre": "entrada",
+     "descripcion": "entran cinco empresas pequeñas (N de 9 a 14)"
+    },
+    {
+     "nombre": "iguales",
+     "descripcion": "las nueve empresas son iguales"
+    },
+    {
+     "nombre": "dominante",
+     "descripcion": "seis empresas: una con la mitad del mercado y cinco con el 10 %"
+    }
+   ],
+   "verificaciones": 6,
+   "ficha": {
+    "pregunta": "¿Cómo se resume en un número cuánto pesan las mayores empresas de un mercado, y qué dice ese número del poder de mercado?",
+    "autores": "Hirschman (1945); Herfindahl (1950); Lerner (1934) para el margen; Hannah y Kay (1977) para los criterios que debe cumplir una medida; Cowling y Waterson (1976) para la relación con Cournot.",
+    "intuicion": "CR4 pregunta cuánto venden las cuatro mayores y no mira nada más: ni cómo se reparten esa cuota ni qué hay detrás. El HHI eleva cada cuota al cuadrado, así que una empresa del 50 % pesa veinticinco veces lo que una del 10 %. Su inverso lo traduce a algo que se entiende: a cuántas empresas iguales equivale el mercado.",
+    "supuestos": [
+     "El mercado relevante ya está definido y las cuotas se miden por ventas.",
+     "Los tamaños siguen una progresión geométrica de razón r; es una forma de recorrer distribuciones, no una ley.",
+     "Tras una fusión, la cuota de la empresa fusionada es la suma de las dos (convención de las guías).",
+     "El índice de Lerner se lee de las cuotas solo si las empresas compiten como en Cournot con producto homogéneo."
+    ],
+    "ecuaciones": [
+     {
+      "nombre": "razón de concentración",
+      "latex": "CR_m = \\sum_{i=1}^{m} s_i"
+     },
+     {
+      "nombre": "índice de Herfindahl-Hirschman",
+      "latex": "HHI = \\sum_{i=1}^{N} s_i^2"
+     },
+     {
+      "nombre": "número y desigualdad",
+      "latex": "HHI = \\frac{1}{N} + N\\,\\sigma^2"
+     },
+     {
+      "nombre": "número equivalente",
+      "latex": "N_e = \\frac{1}{HHI}"
+     },
+     {
+      "nombre": "Lerner de cada empresa en Cournot",
+      "latex": "\\frac{P - MC_i}{P} = \\frac{s_i}{\\varepsilon}"
+     },
+     {
+      "nombre": "Lerner de la industria",
+      "latex": "\\sum_{i=1}^{N} s_i\\,\\frac{P - MC_i}{P} = \\frac{HHI}{\\varepsilon}"
+     },
+     {
+      "nombre": "aumento por una fusión",
+      "latex": "\\Delta HHI = 2\\,s_a\\,s_b"
+     }
+    ],
+    "procedencia": "fuentes citadas por página y comprobadas contra la edición (Ficha.fuentes)",
+    "fuentes": [
+     {
+      "calibre_id": 1772,
+      "pagina": "429"
+     },
+     {
+      "calibre_id": 1772,
+      "pagina": "240"
+     },
+     {
+      "calibre_id": 561,
+      "pagina": "218"
+     },
+     {
+      "calibre_id": 561,
+      "pagina": "215"
+     }
+    ]
+   },
+   "cursos": []
   },
   {
    "id": "u21",

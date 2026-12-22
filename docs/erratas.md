@@ -56,3 +56,4 @@ hoja del PDF). El simulador usa la forma correcta y lo dice. Son lecturas del la
 | Galí 483 | cap. 5 | ρ_u = 0,5 | 0,8 en la figura | m121 |
 | Mendoza y Herrera 9912 | p. 349 | dirección tras el choque | la contraria, por (9.28)–(9.31) | m123 |
 | Acemoglu 1524 | §21.3.1 | L^R(0) | L^R(t) | m122 |
+| Barro y Sala-i-Martin 150 | tabla 10.1, panel B (p. 439) | PBI = capital + trabajo + PTF | no suman en Francia (+0,15 pp), Alemania (−0,11), Italia (−0,13), Canadá (+0,03), Japón y Estados Unidos (−0,02); los paneles A, C y D sí, salvo redondeo | m124 |

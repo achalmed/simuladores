@@ -16,9 +16,9 @@ mientras no hay modelo, se listan las obras candidatas de Calibre.
 |---|---|---|---|---|---|---|---|---|
 | econometria | 263 | 19 | 239 | 43 | 42 | 42 | 42 | 1 |
 | estadistica | 239 | 7 | 229 | 82 | 77 | 77 | 77 | 5 |
-| macro | 115 | 0 | 115 | 123 | 123 | 123 | 123 | 0 |
+| macro | 115 | 0 | 115 | 124 | 124 | 124 | 124 | 0 |
 | mate | 220 | 20 | 200 | 28 | 28 | 28 | 28 | 0 |
-| micro | 138 | 4 | 134 | 48 | 48 | 48 | 48 | 0 |
+| micro | 138 | 4 | 134 | 49 | 49 | 49 | 49 | 0 |
 
 ## econometria
 
@@ -901,6 +901,7 @@ mientras no hay modelo, se listan las obras candidatas de Calibre.
 | m116 | Romer: ideas e investigación (I+D sin capital) | hecho | — | Romer (2011, p. 106); Romer (2011, p. 107); Romer (2011, p. 103) | reproduce FIGURE 3.2, Romer (2011, p. 106) | 1 | crecimiento-economico 3.3; crecimiento-economico 3.4; crecimiento-economico 3.5 |
 | m117 | Generaciones traslapadas (Diamond) | hecho | — | Romer (2011, p. 82); Romer (2011, p. 90) | reproduce FIGURE 2.11, Romer (2011, p. 82) | 1 | crecimiento-economico 4.2; macroeconomia-dinamica 2.2 |
 | m122 | Lewis: economía dual y cambio estructural | hecho | — | Acemoglu (2007, p. 866); Acemoglu (2007, p. 869); Snowdon y Vane (2005, p. 556) | se deriva de (21.27), Acemoglu (2007, p. 868) | 2 | economia-del-desarrollo 2.2; economia-del-desarrollo 2.3 |
+| m124 | Contabilidad del crecimiento: aportes del capital, el trabajo y la productividad (residuo de Solow) | hecho | — | Barro y Sala-I-Martin (2007, p. 434); Barro y Sala-I-Martin (2007, p. 439); Acemoglu (2007, p. 88) | se deriva de (10.6), Barro y Sala-I-Martin (2007, p. 435) | 2 | — |
 
 ### Dinero y política monetaria
 
@@ -1501,6 +1502,7 @@ mientras no hay modelo, se listan las obras candidatas de Calibre.
 | u18 | Bertrand con producto homogéneo y diferenciado | hecho | micro 51 | Church y Ware (1999, p. 257); Coloma (2002, p. 50) | reproduce Figure 8.16, Church y Ware (1999, p. 261) | 1 | microeconomia-ii 3.3; organizacion-industrial 3.3 |
 | u19 | Stackelberg, compromiso y disuasión de entrada | hecho | micro 52, 57, 68–69 | Church y Ware (1999, p. 477); Church y Ware (1999, p. 478); Church y Ware (1999, p. 470) | reproduce Figure 13.6, Church y Ware (1999, p. 477) | 1 | microeconomia-ii 3.4; organizacion-industrial 4.1; organizacion-industrial 4.2; organizacion-industrial 4.3 |
 | u20 | Colusión y juego repetido: gatillo, castigo y factor de descuento crítico | hecho | micro 53–54, 66–67 | Gibbons (2006, p. 102); Church y Ware (1999, p. 333) | reproduce Figure 8.8, Church y Ware (1999, p. 245) | 1 | microeconomia-ii 3.6; organizacion-industrial 3.5; organizacion-industrial 3.6 |
+| u52 | Concentración de mercado: HHI, CR4 y CR8, número equivalente y Lerner; fusión, entrada y empresa dominante como escenarios | hecho | — | Church y Ware (1999, p. 429); Church y Ware (1999, p. 240); Lipczynski (2009, p. 218); Lipczynski (2009, p. 215) | reproduce Figure 6.1, Lipczynski (2009, p. 224) | 2 | — |
 
 ### V · Teoría de juegos
 

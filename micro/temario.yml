@@ -36,6 +36,7 @@ secciones:
       - {id: u18, titulo: "Bertrand con producto homogéneo y diferenciado", prioridad: 1, obra: [1772, 500], cursos: [{curso: microeconomia-ii, tema: '3.3'}, {curso: organizacion-industrial, tema: '3.3'}]}
       - {id: u19, titulo: "Stackelberg, compromiso y disuasión de entrada", prioridad: 1, obra: [500, 1772], cursos: [{curso: microeconomia-ii, tema: '3.4'}, {curso: organizacion-industrial, tema: '4.1'}, {curso: organizacion-industrial, tema: '4.2'}, {curso: organizacion-industrial, tema: '4.3'}]}
       - {id: u20, titulo: "Colusión y juego repetido: gatillo, castigo y factor de descuento crítico", prioridad: 1, obra: [500, 1772], cursos: [{curso: microeconomia-ii, tema: '3.6'}, {curso: organizacion-industrial, tema: '3.5'}, {curso: organizacion-industrial, tema: '3.6'}]}
+      - {id: u52, titulo: "Concentración de mercado: HHI, CR4 y CR8, número equivalente y Lerner; fusión, entrada y empresa dominante como escenarios", prioridad: 2, obra: [1772, 561]}
   - nivel: 5
     nombre: "V · Teoría de juegos"
     temas:
