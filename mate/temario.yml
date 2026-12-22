@@ -33,6 +33,7 @@ secciones:
     temas:
       - {id: x08, titulo: "Sistemas lineales, determinante y Cramer", prioridad: 1, obra: [9818, 9821], cursos: [{curso: matematicas-ii, tema: '1.5'}, {curso: matematicas-ii, tema: '1.7'}]}
       - {id: x09, titulo: "Insumo-producto de Leontief", prioridad: 1, obra: [9818], cursos: [{curso: matematicas-ii, tema: '1.6'}]}
+      - {id: x29, titulo: "Matriz de contabilidad social: multiplicadores de una inyección exógena", prioridad: 2, obra: [8862, 11505, 9818, 632]}
       - {id: x10, titulo: "Valores propios y cadenas de Markov", prioridad: 1, obra: [9818, 9821], cursos: [{curso: matematicas-ii, tema: '1.10'}, {curso: economia-computacional, tema: '5.4'}]}
   - nivel: 7
     nombre: "VII · Estática comparativa"

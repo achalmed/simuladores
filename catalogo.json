@@ -8,7 +8,7 @@
   "mate",
   "micro"
  ],
- "total": 320,
+ "total": 323,
  "modelos": [
   {
    "id": "r01",
@@ -32704,6 +32704,145 @@
    ]
   },
   {
+   "id": "x29",
+   "disciplina": "mate",
+   "ref": "mate/x29",
+   "titulo": "Matriz de contabilidad social: multiplicadores de una inyección exógena",
+   "area": "matematicas",
+   "nivel": 6,
+   "seccion": "VI · Álgebra lineal",
+   "archivo": "mate/modelos/nivel_06/x29_matriz_contabilidad_social.py",
+   "parametros": [
+    {
+     "nombre": "dxA",
+     "etiqueta": "Inyección al agro",
+     "valor": 100.0,
+     "minimo": 0,
+     "maximo": 200,
+     "paso": 5,
+     "unidad": "u. m.",
+     "grupo": "inyección exógena",
+     "definicion": "demanda exógena adicional de bienes del agro: exportaciones o compras del gobierno"
+    },
+    {
+     "nombre": "dxN",
+     "etiqueta": "Inyección al resto de actividades",
+     "valor": 0.0,
+     "minimo": 0,
+     "maximo": 200,
+     "paso": 5,
+     "unidad": "u. m.",
+     "grupo": "inyección exógena",
+     "definicion": "demanda exógena adicional de bienes del resto de actividades: exportaciones, inversión o gasto público"
+    },
+    {
+     "nombre": "dT",
+     "etiqueta": "Transferencia a los hogares de menor ingreso",
+     "valor": 0.0,
+     "minimo": 0,
+     "maximo": 200,
+     "paso": 5,
+     "unidad": "u. m.",
+     "grupo": "inyección exógena",
+     "definicion": "pago del gobierno a los hogares de menor ingreso, sin contrapartida"
+    },
+    {
+     "nombre": "c1",
+     "etiqueta": "Gasto de los hogares 1 en bienes nacionales",
+     "valor": 0.9,
+     "minimo": 0.5,
+     "maximo": 0.95,
+     "paso": 0.05,
+     "unidad": "fracción",
+     "grupo": "hogares",
+     "definicion": "parte de su ingreso que los hogares de menor ingreso gastan en bienes nacionales; el resto es fuga"
+    },
+    {
+     "nombre": "c2",
+     "etiqueta": "Gasto de los hogares 2 en bienes nacionales",
+     "valor": 0.6,
+     "minimo": 0.3,
+     "maximo": 0.9,
+     "paso": 0.05,
+     "unidad": "fracción",
+     "grupo": "hogares",
+     "definicion": "parte de su ingreso que los hogares de mayor ingreso gastan en bienes nacionales; el resto es ahorro, impuestos e importaciones"
+    },
+    {
+     "nombre": "theta",
+     "etiqueta": "Parte del trabajo que cobran los hogares 1",
+     "valor": 0.6,
+     "minimo": 0.3,
+     "maximo": 0.9,
+     "paso": 0.05,
+     "unidad": "fracción",
+     "grupo": "hogares",
+     "definicion": "fracción de la remuneración del trabajo que reciben los hogares de menor ingreso"
+    }
+   ],
+   "escenarios": [
+    {
+     "nombre": "exportaciones_resto",
+     "descripcion": "la inyección de 100 va al resto de actividades y no al agro"
+    },
+    {
+     "nombre": "transferencia",
+     "descripcion": "los 100 se entregan a los hogares de menor ingreso"
+    },
+    {
+     "nombre": "propensiones_marginales",
+     "descripcion": "los hogares gastan menos de cada sol adicional (0,70 y 0,40)"
+    }
+   ],
+   "verificaciones": 5,
+   "ficha": {
+    "pregunta": "Si el gobierno o el exterior gastan 100 más, ¿cuánto ingreso se genera en total y a qué hogares llega?",
+    "autores": "Stone (1947, cuentas en forma de matriz); Pyatt y Round (1979, multiplicadores contables); Leontief para la inversa.",
+    "intuicion": "Una exportación del agro paga salarios; los hogares que los cobran compran alimentos y otros bienes; producirlos paga más salarios. Cada vuelta es menor que la anterior porque una parte se va en ahorro, impuestos e importaciones. La inversa suma todas las vueltas, y por columnas dice quién se queda con el ingreso.",
+    "supuestos": [
+     "Coeficientes fijos: cada cuenta reparte su ingreso en las mismas proporciones, sea cual sea su nivel.",
+     "Propensiones medias iguales a las marginales.",
+     "Hay capacidad ociosa: la oferta responde a la demanda sin que cambien los precios.",
+     "Gobierno, ahorro e inversión y resto del mundo son exógenos y se reúnen en una sola cuenta.",
+     "La estructura de la matriz es una calibración ilustrativa, no la de un país."
+    ],
+    "ecuaciones": [
+     {
+      "nombre": "balance de cada cuenta",
+      "latex": "\\sum_j T_{ij} = \\sum_j T_{ji}"
+     },
+     {
+      "nombre": "ingreso de las cuentas endógenas",
+      "latex": "y = A_n\\,y + x"
+     },
+     {
+      "nombre": "multiplicadores",
+      "latex": "y = (I - A_n)^{-1} x"
+     }
+    ],
+    "procedencia": "fuentes citadas por página y comprobadas contra la edición (Ficha.fuentes)",
+    "fuentes": [
+     {
+      "calibre_id": 8862,
+      "pagina": "sec. 20.131"
+     },
+     {
+      "calibre_id": 8862,
+      "pagina": "sec. 20.131"
+     },
+     {
+      "calibre_id": 11505,
+      "pagina": "3"
+     },
+     {
+      "calibre_id": 9818,
+      "pagina": "534"
+     }
+    ]
+   },
+   "cursos": []
+  },
+  {
    "id": "x11",
    "disciplina": "mate",
    "ref": "mate/x11",
@@ -40577,6 +40716,318 @@
      "tema": "4.4"
     }
    ]
+  },
+  {
+   "id": "u53",
+   "disciplina": "micro",
+   "ref": "micro/u53",
+   "titulo": "Análisis costo-beneficio: VAN económico, tasa social de descuento y sensibilidad",
+   "area": "microeconomia",
+   "nivel": 9,
+   "seccion": "IX · Bienestar y economía pública",
+   "archivo": "micro/modelos/nivel_09/u53_costo_beneficio.py",
+   "parametros": [
+    {
+     "nombre": "I",
+     "etiqueta": "Inversión a precios de mercado",
+     "valor": 100.0,
+     "minimo": 50,
+     "maximo": 200,
+     "paso": 1,
+     "unidad": "millones",
+     "grupo": "costos",
+     "definicion": "costo de inversión del proyecto en el año 0, a precios de mercado"
+    },
+    {
+     "nombre": "fc",
+     "etiqueta": "Factor de conversión de la inversión",
+     "valor": 0.97,
+     "minimo": 0.6,
+     "maximo": 1.2,
+     "paso": 0.01,
+     "unidad": "factor",
+     "grupo": "costos",
+     "definicion": "lleva la inversión de precios de mercado a precios sombra; menor que 1 si el mercado sobrevalora los insumos"
+    },
+    {
+     "nombre": "C",
+     "etiqueta": "Costo anual de operación",
+     "valor": 3.0,
+     "minimo": 0,
+     "maximo": 3.5,
+     "paso": 0.1,
+     "unidad": "millones al año",
+     "grupo": "costos",
+     "definicion": "costo de operar y mantener el proyecto cada año, a precios sombra"
+    },
+    {
+     "nombre": "B",
+     "etiqueta": "Beneficio anual (disposición a pagar)",
+     "valor": 10.0,
+     "minimo": 4,
+     "maximo": 30,
+     "paso": 0.5,
+     "unidad": "millones al año",
+     "grupo": "beneficios",
+     "definicion": "lo que los usuarios están dispuestos a pagar cada año por el servicio"
+    },
+    {
+     "nombre": "E",
+     "etiqueta": "Externalidades positivas anuales",
+     "valor": 2.0,
+     "minimo": 0,
+     "maximo": 10,
+     "paso": 0.5,
+     "unidad": "millones al año",
+     "grupo": "beneficios",
+     "definicion": "beneficios para terceros que no pasan por el mercado: menos ruido, menos contaminación"
+    },
+    {
+     "nombre": "tsd",
+     "etiqueta": "Tasa social de descuento",
+     "valor": 5.0,
+     "minimo": 1,
+     "maximo": 15,
+     "paso": 0.5,
+     "unidad": "% anual",
+     "grupo": "descuento",
+     "definicion": "cuánto vale para la sociedad un beneficio futuro frente a uno presente"
+    },
+    {
+     "nombre": "n",
+     "etiqueta": "Horizonte de evaluación",
+     "valor": 30.0,
+     "minimo": 10,
+     "maximo": 50,
+     "paso": 1,
+     "unidad": "años",
+     "grupo": "descuento",
+     "definicion": "años de operación que se cuentan en la evaluación"
+    }
+   ],
+   "escenarios": [
+    {
+     "nombre": "tasa_3",
+     "descripcion": "tasa social de 3 %, la de los países europeos de mayor ingreso"
+    },
+    {
+     "nombre": "tasa_peru",
+     "descripcion": "tasa social de 8 %, la general del Perú"
+    },
+    {
+     "nombre": "sobrecosto",
+     "descripcion": "la inversión cuesta 40 % más"
+    },
+    {
+     "nombre": "sin_externalidades",
+     "descripcion": "no se cuentan los beneficios para terceros"
+    },
+    {
+     "nombre": "precio_sombra",
+     "descripcion": "los insumos de la inversión valen para la sociedad 80 % de su precio"
+    }
+   ],
+   "verificaciones": 5,
+   "ficha": {
+    "pregunta": "¿Conviene a la sociedad un proyecto que cuesta hoy y rinde durante décadas, y qué tan firme es esa conclusión?",
+    "autores": "Dupuit (1844); Little y Mirrlees (1974); Comisión Europea (guía de 2014); MEF (parámetros de evaluación social).",
+    "intuicion": "La inversión se paga hoy y entera; los beneficios llegan después y descontados. Por eso la tasa social decide casi todo en proyectos largos: con 8 % un beneficio a 30 años vale la décima parte, y con 3 %, más de la tercera. El valor de conmutación dice cuánto puede equivocarse la estimación antes de que cambie la decisión.",
+    "supuestos": [
+     "Los beneficios y los costos se pueden valorar en dinero, incluidas las externalidades.",
+     "Flujos anuales constantes y toda la inversión en el año 0: es un proyecto estilizado.",
+     "Una sola tasa social de descuento, constante en el tiempo.",
+     "Los impuestos y subsidios son transferencias: no cuentan como costo ni como beneficio social."
+    ],
+    "ecuaciones": [
+     {
+      "nombre": "valor actual neto",
+      "latex": "VAN = \\sum_{t=0}^{n} \\frac{S_t}{(1+i)^t}"
+     },
+     {
+      "nombre": "tasa interna de retorno económica",
+      "latex": "VANE(TIRE) = 0"
+     },
+     {
+      "nombre": "relación beneficio-costo",
+      "latex": "B/C = \\frac{VA(B)}{VA(C)}"
+     },
+     {
+      "nombre": "valor de conmutación",
+      "latex": "VANE(v^*) = 0"
+     }
+    ],
+    "procedencia": "fuentes citadas por página y comprobadas contra la edición (Ficha.fuentes)",
+    "fuentes": [
+     {
+      "calibre_id": 11044,
+      "pagina": "55"
+     },
+     {
+      "calibre_id": 11044,
+      "pagina": "65"
+     },
+     {
+      "calibre_id": 11044,
+      "pagina": "67"
+     },
+     {
+      "calibre_id": 11308,
+      "pagina": "sec. 1.1"
+     }
+    ]
+   },
+   "cursos": []
+  },
+  {
+   "id": "u54",
+   "disciplina": "micro",
+   "ref": "micro/u54",
+   "titulo": "Microsimulación de una reforma tributaria: recaudación, Gini y progresividad",
+   "area": "microeconomia",
+   "nivel": 9,
+   "seccion": "IX · Bienestar y economía pública",
+   "archivo": "micro/modelos/nivel_09/u54_microsimulacion_tributaria.py",
+   "parametros": [
+    {
+     "nombre": "sigma",
+     "etiqueta": "Dispersión del ingreso",
+     "valor": 0.8,
+     "minimo": 0.4,
+     "maximo": 1.2,
+     "paso": 0.05,
+     "unidad": "σ del logaritmo",
+     "grupo": "población",
+     "definicion": "desviación estándar del logaritmo del ingreso; con 0,8 el Gini es cercano a 0,43"
+    },
+    {
+     "nombre": "t0",
+     "etiqueta": "Tasa del impuesto vigente",
+     "valor": 10.0,
+     "minimo": 1,
+     "maximo": 30,
+     "paso": 1,
+     "unidad": "% del ingreso",
+     "grupo": "impuesto vigente",
+     "definicion": "tasa única que hoy paga cada hogar sobre todo su ingreso"
+    },
+    {
+     "nombre": "exento",
+     "etiqueta": "Tramo exento",
+     "valor": 0.5,
+     "minimo": 0,
+     "maximo": 3,
+     "paso": 0.1,
+     "unidad": "veces el ingreso medio",
+     "grupo": "reforma",
+     "definicion": "ingreso por debajo del cual no se paga impuesto con la reforma"
+    },
+    {
+     "nombre": "t1",
+     "etiqueta": "Tasa marginal del primer tramo",
+     "valor": 15.0,
+     "minimo": 0,
+     "maximo": 40,
+     "paso": 1,
+     "unidad": "%",
+     "grupo": "reforma",
+     "definicion": "tasa sobre el ingreso que excede el tramo exento, hasta el umbral"
+    },
+    {
+     "nombre": "umbral",
+     "etiqueta": "Umbral del segundo tramo",
+     "valor": 2.0,
+     "minimo": 1,
+     "maximo": 6,
+     "paso": 0.25,
+     "unidad": "veces el ingreso medio",
+     "grupo": "reforma",
+     "definicion": "ingreso desde el cual se aplica la tasa alta"
+    },
+    {
+     "nombre": "t2",
+     "etiqueta": "Tasa marginal del segundo tramo",
+     "valor": 30.0,
+     "minimo": 1,
+     "maximo": 60,
+     "paso": 1,
+     "unidad": "%",
+     "grupo": "reforma",
+     "definicion": "tasa sobre el ingreso que excede el umbral"
+    }
+   ],
+   "escenarios": [
+    {
+     "nombre": "tasa_alta_45",
+     "descripcion": "la tasa del segundo tramo sube de 30 % a 45 %"
+    },
+    {
+     "nombre": "exento_amplio",
+     "descripcion": "el tramo exento sube de 0,5 a 1,5 veces el ingreso medio"
+    },
+    {
+     "nombre": "tasa_plana",
+     "descripcion": "la reforma es una tasa única de 10 %, sin tramo exento"
+    },
+    {
+     "nombre": "regresiva",
+     "descripcion": "sin tramo exento, 15 % hasta el umbral y 5 % sobre el exceso"
+    },
+    {
+     "nombre": "mas_desigualdad",
+     "descripcion": "la misma reforma en una población más desigual (σ = 1,1)"
+    }
+   ],
+   "verificaciones": 6,
+   "ficha": {
+    "pregunta": "Si se cambia la tabla del impuesto a la renta, ¿cuánto se recauda, quién paga y cuánto se mueve la desigualdad?",
+    "autores": "Orcutt (1957); Kakwani (1977); Reynolds y Smolensky (1977); Haughton y Khandker (2009, manual del Banco Mundial).",
+    "intuicion": "Un impuesto iguala cuando los que más tienen pagan una parte mayor de su ingreso, y cuánto iguala depende además de cuánto recauda. Un impuesto muy progresivo que casi nadie paga mueve poco el Gini; uno moderadamente progresivo que recauda mucho lo mueve más. La reforma se juzga con los dos números a la vez.",
+    "supuestos": [
+     "Población sintética de 2000 hogares con ingresos lognormales; no es una encuesta.",
+     "Microsimulación aritmética: los hogares no cambian su trabajo, su ahorro ni su declaración ante el impuesto.",
+     "La incidencia efectiva es la legal: paga el impuesto quien la ley dice.",
+     "No hay evasión ni informalidad: todo el ingreso es base del impuesto.",
+     "El impuesto vigente es proporcional; la reforma tiene un tramo exento y dos tasas marginales."
+    ],
+    "ecuaciones": [
+     {
+      "nombre": "coeficiente de Gini",
+      "latex": "G = 1 - \\frac{1}{N}\\sum_{i=1}^{N} (y_i + y_{i-1})"
+     },
+     {
+      "nombre": "progresividad de Kakwani",
+      "latex": "K = C_T - G_Y"
+     },
+     {
+      "nombre": "capacidad redistributiva de Reynolds-Smolensky",
+      "latex": "RS = G_Y - G_{Y-T}"
+     },
+     {
+      "nombre": "redistribución = tasa × progresividad",
+      "latex": "RS = \\frac{t}{1-t}\\,K"
+     }
+    ],
+    "procedencia": "fuentes citadas por página y comprobadas contra la edición (Ficha.fuentes)",
+    "fuentes": [
+     {
+      "calibre_id": 10421,
+      "pagina": "300"
+     },
+     {
+      "calibre_id": 10421,
+      "pagina": "295"
+     },
+     {
+      "calibre_id": 10421,
+      "pagina": "296"
+     },
+     {
+      "calibre_id": 10421,
+      "pagina": "104"
+     }
+    ]
+   },
+   "cursos": []
   },
   {
    "id": "u36",
