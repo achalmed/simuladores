@@ -63,7 +63,7 @@ VentanaBase {
             case "buscar": ventana.mostrarCatalogo = true; catalogo.enfocar(); break
             case "catalogo": ventana.mostrarCatalogo = !ventana.mostrarCatalogo; break
             case "verificaciones": ventana.mostrarVerificaciones = !ventana.mostrarVerificaciones; break
-            case "calculadora": irAVista(7); calculadora.item.pestana = datos.pestana || "medir"; calculadora.item.enfocar(); break
+            case "calculadora": irAVista(7); calculadora.item.pestana = datos.pestana || "medir"; calculadora.item.enfocar(); if (datos.importar) calculadora.item.importar(); break
             case "aplicar": dialogoAplicar.abrir(); break
             case "venv": dialogoVenv.open(); break
             case "vista": irAVista(datos.indice); break

@@ -60,13 +60,15 @@ def main() -> int:
     parser.add_argument("--valor", action="append", default=[], help="nombre=valor de un parámetro, tras el escenario (se repite)")
     parser.add_argument("--hoja", action="append", default=[], help="con la vista 7: una línea de la calculadora (se repite)")
     parser.add_argument("--ejemplo", default="", help="con la vista 7: el nombre (o su comienzo) de una hoja de ejemplo")
+    parser.add_argument("--ggb", default="", help="con la vista 7: un archivo de GeoGebra que se importa")
     parser.add_argument("--medir", action="append", default=[], help="que:curva[:otra[:a[:b]]] sobre la hoja (vista 7) o sobre el gráfico del modelo")
-    parser.add_argument("--panel", default="medir", help="con la vista 7: medir · simbolico · tabla · probabilidad")
+    parser.add_argument("--panel", default="medir", help="con la vista 7: medir · simbolico · tabla · celdas · probabilidad · ordenes")
     parser.add_argument("--rastro", action="store_true", help="con --valor: deja el rastro de las corridas anteriores")
     parser.add_argument("--sensibilidad", default="", help="parametro[:magnitud] que barre la vista Sensibilidad")
     parser.add_argument("--sin-correr", action="store_true", help="no corre ni verifica antes de capturar")
     parser.add_argument("--paleta", default=None, help="abre la paleta de órdenes con este texto")
     parser.add_argument("--vivo", default=None, help="otro .colors: tras capturar, el cambio en vivo a ese esquema (aislado) y una segunda captura")
+    parser.add_argument("--espera", type=int, default=2400, help="milisegundos antes de capturar (más, con la máquina cargada)")
     parser.add_argument("--ancho", type=int, default=1400)
     parser.add_argument("--alto", type=int, default=860)
     args = parser.parse_args()
@@ -150,6 +152,8 @@ def main() -> int:
         for nombre in calculadora.ejemplos:
             if args.ejemplo and nombre.startswith(args.ejemplo):
                 calculadora.ejemplo(nombre)
+        if args.ggb:
+            calculadora.importarGgb(args.ggb)
         for linea in args.hoja:
             calculadora.agregar(linea)
         for m in args.medir:
@@ -168,7 +172,7 @@ def main() -> int:
         if args.vivo:
             QTimer.singleShot(3200, lambda: capturar_y_cambiar())
             return
-        app.capturar(args.salida, espera_ms=2400)
+        app.capturar(args.salida, espera_ms=args.espera)
 
     def ir_al_paso():
         r = piezas["recorrido"]

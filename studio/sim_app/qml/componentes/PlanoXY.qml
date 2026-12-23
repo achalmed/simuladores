@@ -23,6 +23,12 @@ Item {
     function py(y) { return (l.yMax - y) / (l.yMax - l.yMin) * height }
     function vx(p) { return l.xMin + p / width * (l.xMax - l.xMin) }
     function vy(p) { return l.yMax - p / height * (l.yMax - l.yMin) }
+    // la misma escala en los dos ejes: un círculo se ve redondo (se conserva lo ancho)
+    function igualar() {
+        if (width < 20 || height < 20) return
+        const alto = (l.xMax - l.xMin) * height / width, m = (l.yMin + l.yMax) / 2
+        if (Math.abs(alto - (l.yMax - l.yMin)) > alto * 1e-3) vistaPedida(l.xMin, l.xMax, m - alto / 2, m + alto / 2)
+    }
     function marcas(a, b, n) {
         const crudo = (b - a) / Math.max(2, n), pot = Math.pow(10, Math.floor(Math.log10(crudo)))
         const paso = [1, 2, 5, 10].map(f => f * pot).find(p => p >= crudo) || crudo
@@ -58,6 +64,26 @@ Item {
             const ex = Math.min(Math.max(raiz.px(0), 0.5), width - 0.5), ey = Math.min(Math.max(raiz.py(0), 0.5), height - 0.5)
             c.globalAlpha = 0.75
             c.beginPath(); c.moveTo(ex, 0); c.lineTo(ex, height); c.moveTo(0, ey); c.lineTo(width, ey); c.stroke()
+            // un mapa (una región o una densidad), en celdas de la propia rejilla
+            for (const q of (d.mapas || [])) {
+                const an = (raiz.px(q.x1) - raiz.px(q.x0)) / q.n, al = (raiz.py(q.y0) - raiz.py(q.y1)) / q.n, w0 = raiz.px(q.x0), h0 = raiz.py(q.y0)
+                c.fillStyle = paleta.rol(q.rol)
+                for (let i = 0; i < q.n; i++) {                       // cada fila, por tramos de igual valor y en píxeles enteros: sin costuras
+                    const arriba = Math.round(h0 - (i + 1) * al), abajo = Math.round(h0 - i * al)
+                    for (let j = 0, k; j < q.n; j = k) {
+                        const v = q.v[i * q.n + j]
+                        for (k = j + 1; k < q.n && q.v[i * q.n + k] === v;) k++
+                        if (v > 0.02) { const x = Math.round(w0 + j * an); c.globalAlpha = q.region ? 0.22 : v * 0.75; c.fillRect(x, arriba, Math.round(w0 + k * an) - x, abajo - arriba) }
+                    }
+                }
+            }
+            for (const q of (d.trazas || [])) {          // el rastro, tenue y debajo
+                c.globalAlpha = 0.3; c.strokeStyle = c.fillStyle = paleta.rol(q.rol); c.lineWidth = 1.2; c.beginPath()
+                if (q.x.length === 1) { c.arc(raiz.px(q.x[0]), raiz.py(q.y[0]), 2.5, 0, 2 * Math.PI); c.fill(); continue }
+                let si = false
+                q.x.forEach((x, i) => { if (x === null || q.y[i] === null) { si = false; return } if (si) c.lineTo(raiz.px(x), raiz.py(q.y[i])); else c.moveTo(raiz.px(x), raiz.py(q.y[i])); si = true })
+                c.stroke()
+            }
             for (const r of (d.rellenos || [])) {
                 c.globalAlpha = 0.22; c.fillStyle = paleta.rol(r.rol); c.beginPath()
                 r.x.forEach((x, i) => i ? c.lineTo(raiz.px(x), raiz.py(r.y[i])) : c.moveTo(raiz.px(x), raiz.py(r.y[i])))
@@ -88,6 +114,12 @@ Item {
                 c.stroke(); c.setLineDash([])
                 if (ultimo && q.nivel !== undefined) { c.fillStyle = paleta.rol(q.rol); c.textAlign = "right"; c.textBaseline = "bottom"; c.fillText(raiz.cifra(q.nivel), ultimo[0] - 4, ultimo[1] - 2) }
             }
+            for (const q of (d.flechas || [])) {
+                const x0 = raiz.px(q.p[0]), y0 = raiz.py(q.p[1]), x1 = raiz.px(q.q[0]), y1 = raiz.py(q.q[1]), w = Math.atan2(y1 - y0, x1 - x0)
+                c.globalAlpha = 1; c.strokeStyle = c.fillStyle = paleta.rol(q.rol); c.lineWidth = 2.4
+                c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke()
+                c.beginPath(); c.moveTo(x1, y1); c.lineTo(x1 - 12 * Math.cos(w - 0.4), y1 - 12 * Math.sin(w - 0.4)); c.lineTo(x1 - 12 * Math.cos(w + 0.4), y1 - 12 * Math.sin(w + 0.4)); c.closePath(); c.fill()
+            }
             for (const p of (d.puntos || [])) {
                 const x = raiz.px(p.x), y = raiz.py(p.y)
                 c.globalAlpha = 1; c.fillStyle = paleta.rol(p.rol); c.beginPath(); c.arc(x, y, p.libre ? 6 : 4.5, 0, 2 * Math.PI); c.fill()
@@ -102,6 +134,36 @@ Item {
             for (const v of xs) if (v !== 0) rotulo(raiz.cifra(v), raiz.px(v), Math.min(ey + 4, height - fuente * 1.3), "center")
             const izq = ex > Kirigami.Units.gridUnit * 2.5
             for (const v of ys) if (v !== 0) rotulo(raiz.cifra(v), izq ? ex - 5 : ex + 5, raiz.py(v) - fuente / 2, izq ? "right" : "left")
+        }
+    }
+    // las imágenes van debajo de las curvas y los textos, encima
+    Repeater {
+        model: raiz.dibujo.imagenes || []
+        Image {
+            required property var modelData
+            z: -1
+            source: modelData.ruta
+            width: modelData.ancho / (raiz.l.xMax - raiz.l.xMin) * raiz.width
+            height: implicitWidth > 0 ? width * implicitHeight / implicitWidth : 0
+            x: raiz.px(modelData.x)
+            y: raiz.py(modelData.y) - height
+            smooth: true
+            Accessible.name: "Imagen de la hoja"
+        }
+    }
+    Repeater {
+        model: raiz.dibujo.textos || []
+        FormulaDibujada {
+            required property var modelData
+            required property int index
+            readonly property bool suelto: modelData.x === null || modelData.x === undefined
+            tope: raiz.width * 0.7
+            imagen: modelData.imagen
+            texto: modelData.texto
+            width: implicitWidth
+            height: implicitHeight
+            x: suelto ? Kirigami.Units.largeSpacing : raiz.px(modelData.x)
+            y: suelto ? Kirigami.Units.largeSpacing + index * Kirigami.Units.gridUnit * 1.6 : raiz.py(modelData.y) - height
         }
     }
     MouseArea {
