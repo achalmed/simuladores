@@ -8,7 +8,7 @@
   "mate",
   "micro"
  ],
- "total": 323,
+ "total": 326,
  "modelos": [
   {
    "id": "r01",
@@ -38343,6 +38343,162 @@
    "cursos": []
   },
   {
+   "id": "u56",
+   "disciplina": "micro",
+   "ref": "micro/u56",
+   "titulo": "Monopolio natural: empresa pública, concesión regulada o monopolio sin regular",
+   "area": "microeconomia",
+   "nivel": 4,
+   "seccion": "IV · Estructuras de mercado",
+   "archivo": "micro/modelos/nivel_04/u56_empresa_publica.py",
+   "parametros": [
+    {
+     "nombre": "F",
+     "etiqueta": "Costo fijo",
+     "valor": 1200.0,
+     "minimo": 400,
+     "maximo": 1200,
+     "paso": 50,
+     "unidad": "u. m.",
+     "grupo": "industria",
+     "definicion": "costo de la red o la planta, que no depende de cuánto se produzca"
+    },
+    {
+     "nombre": "c",
+     "etiqueta": "Costo marginal eficiente",
+     "valor": 20.0,
+     "minimo": 10,
+     "maximo": 30,
+     "paso": 1,
+     "unidad": "por unidad",
+     "grupo": "industria",
+     "definicion": "costo de una unidad más cuando la firma minimiza costos"
+    },
+    {
+     "nombre": "theta",
+     "etiqueta": "Sobrecosto de la empresa pública",
+     "valor": 15.0,
+     "minimo": 0,
+     "maximo": 60,
+     "paso": 1,
+     "unidad": "% sobre c",
+     "grupo": "empresa pública",
+     "definicion": "cuánto más alto es su costo marginal por incentivos débiles"
+    },
+    {
+     "nombre": "kappa",
+     "etiqueta": "Parte del costo fijo que cubre la tarifa",
+     "valor": 1.0,
+     "minimo": 0,
+     "maximo": 1,
+     "paso": 0.05,
+     "unidad": "fracción",
+     "grupo": "empresa pública",
+     "definicion": "1 es autofinanciada; 0 es tarifa igual a su costo marginal; el resto del costo fijo lo cubre el fisco"
+    },
+    {
+     "nombre": "lam",
+     "etiqueta": "Costo de los fondos públicos",
+     "valor": 0.3,
+     "minimo": 0,
+     "maximo": 0.6,
+     "paso": 0.05,
+     "unidad": "por sol",
+     "grupo": "fisco",
+     "definicion": "lo que cuesta de más a la sociedad cada sol que el fisco recauda para cubrir un déficit"
+    },
+    {
+     "nombre": "m",
+     "etiqueta": "Renta que conserva el concesionario",
+     "valor": 5.0,
+     "minimo": 0,
+     "maximo": 30,
+     "paso": 1,
+     "unidad": "% sobre su costo",
+     "grupo": "concesión regulada",
+     "definicion": "ingreso por encima del costo que el regulador le reconoce, por información incompleta o por captura"
+    }
+   ],
+   "escenarios": [
+    {
+     "nombre": "publica_eficiente",
+     "descripcion": "la empresa pública produce al costo eficiente y se autofinancia"
+    },
+    {
+     "nombre": "publica_ineficiente",
+     "descripcion": "el sobrecosto de la empresa pública sube a 40 %"
+    },
+    {
+     "nombre": "tarifa_politica",
+     "descripcion": "la tarifa de la empresa pública cubre solo 30 % del costo fijo"
+    },
+    {
+     "nombre": "regulador_debil",
+     "descripcion": "el concesionario conserva una renta de 20 % sobre su costo"
+    },
+    {
+     "nombre": "costo_marginal_subsidiado",
+     "descripcion": "empresa pública eficiente con tarifa igual al costo marginal"
+    },
+    {
+     "nombre": "fondos_sin_costo",
+     "descripcion": "lo mismo, si recaudar no costara nada (λ = 0)"
+    }
+   ],
+   "verificaciones": 6,
+   "ficha": {
+    "pregunta": "Cuando solo cabe una firma, ¿conviene más una empresa pública o una concesión privada con regulador, y de qué depende?",
+    "autores": "Hotelling (1938, tarifa a costo marginal); Boiteux (1956) y Ramsey (1927); Demsetz (1968); Laffont y Tirole (1986, 1993).",
+    "intuicion": "Las dos formas fallan por un lado distinto. La empresa pública no explota al usuario, pero nadie en ella gana por bajar costos, y su tarifa se decide con criterio político. La concesión privada baja costos, pero sabe más que su regulador y conserva una renta. Cuál conviene depende de qué falla es mayor en cada sector y país: el sobrecosto de la empresa pública o la renta que el regulador no logra quitar.",
+    "supuestos": [
+     "Monopolio natural de un solo producto: costo fijo y costo marginal constante, demanda lineal.",
+     "La empresa pública no usa su poder de mercado, pero produce con un sobrecosto θ por incentivos débiles.",
+     "El concesionario privado minimiza costos, y el regulador le reconoce una renta m que no puede eliminar.",
+     "El déficit de la empresa pública se cubre con impuestos que cuestan λ por sol recaudado.",
+     "θ, m y λ son parámetros: el modelo no explica de qué dependen, solo qué pasa con cada valor.",
+     "La renta del concesionario cuenta como bienestar; el modelo no pondera a quién va cada excedente."
+    ],
+    "ecuaciones": [
+     {
+      "nombre": "primer mejor",
+      "latex": "p = CMg"
+     },
+     {
+      "nombre": "segundo mejor de un solo producto",
+      "latex": "p = CMe"
+     },
+     {
+      "nombre": "bienestar con fondos públicos costosos",
+      "latex": "W = EC + \\pi - \\lambda\\,D"
+     }
+    ],
+    "procedencia": "fuentes citadas por página y comprobadas contra la edición (Ficha.fuentes)",
+    "fuentes": [
+     {
+      "calibre_id": 1708,
+      "pagina": "15"
+     },
+     {
+      "calibre_id": 1708,
+      "pagina": "16"
+     },
+     {
+      "calibre_id": 1708,
+      "pagina": "17"
+     },
+     {
+      "calibre_id": 458,
+      "pagina": "277"
+     },
+     {
+      "calibre_id": 1772,
+      "pagina": "788"
+     }
+    ]
+   },
+   "cursos": []
+  },
+  {
    "id": "u21",
    "disciplina": "micro",
    "ref": "micro/u21",
@@ -41030,6 +41186,142 @@
    "cursos": []
   },
   {
+   "id": "u57",
+   "disciplina": "micro",
+   "ref": "micro/u57",
+   "titulo": "Incidencia por deciles: impuesto al consumo e impuesto a la renta",
+   "area": "microeconomia",
+   "nivel": 9,
+   "seccion": "IX · Bienestar y economía pública",
+   "archivo": "micro/modelos/nivel_09/u57_incidencia_deciles.py",
+   "parametros": [
+    {
+     "nombre": "sigma",
+     "etiqueta": "Dispersión del ingreso",
+     "valor": 0.8,
+     "minimo": 0.4,
+     "maximo": 1.2,
+     "paso": 0.05,
+     "unidad": "σ del logaritmo",
+     "grupo": "población",
+     "definicion": "desviación estándar del logaritmo del ingreso; con 0,8 el Gini es cercano a 0,43"
+    },
+    {
+     "nombre": "e",
+     "etiqueta": "Caída de la proporción gastada",
+     "valor": 0.2,
+     "minimo": 0,
+     "maximo": 0.4,
+     "paso": 0.02,
+     "unidad": "elasticidad",
+     "grupo": "población",
+     "definicion": "cuánto cae la parte del ingreso que se gasta cuando el ingreso sube 1 %; con 0 todos gastan 90 %"
+    },
+    {
+     "nombre": "v",
+     "etiqueta": "Tasa efectiva del impuesto al consumo",
+     "valor": 7.3,
+     "minimo": 1,
+     "maximo": 15,
+     "paso": 0.1,
+     "unidad": "% del gasto",
+     "grupo": "impuestos",
+     "definicion": "lo que el impuesto al consumo recauda como porcentaje del gasto de los hogares"
+    },
+    {
+     "nombre": "t",
+     "etiqueta": "Tasa del impuesto a la renta",
+     "valor": 15.0,
+     "minimo": 0,
+     "maximo": 40,
+     "paso": 1,
+     "unidad": "%",
+     "grupo": "impuestos",
+     "definicion": "tasa sobre el ingreso que excede el tramo exento"
+    },
+    {
+     "nombre": "E",
+     "etiqueta": "Tramo exento del impuesto a la renta",
+     "valor": 1.5,
+     "minimo": 0,
+     "maximo": 3,
+     "paso": 0.1,
+     "unidad": "veces el ingreso medio",
+     "grupo": "impuestos",
+     "definicion": "ingreso por debajo del cual no se paga impuesto a la renta"
+    }
+   ],
+   "escenarios": [
+    {
+     "nombre": "solo_consumo",
+     "descripcion": "sin impuesto a la renta: toda la recaudación viene del consumo"
+    },
+    {
+     "nombre": "sube_el_consumo",
+     "descripcion": "la tasa efectiva del impuesto al consumo sube de 7,3 % a 10 %"
+    },
+    {
+     "nombre": "sube_la_renta",
+     "descripcion": "la tasa del impuesto a la renta sube de 15 % a 25 %"
+    },
+    {
+     "nombre": "canje",
+     "descripcion": "menos consumo y más renta: 5 % y 22 %"
+    },
+    {
+     "nombre": "gasto_proporcional",
+     "descripcion": "todos los hogares gastan la misma proporción de su ingreso (e = 0)"
+    }
+   ],
+   "verificaciones": 5,
+   "ficha": {
+    "pregunta": "Si la recaudación descansa más en el consumo o más en la renta, ¿qué decil paga una parte mayor de su ingreso?",
+    "autores": "Musgrave (1959); Kakwani (1977); Reynolds y Smolensky (1977); Haughton y Khandker (2009).",
+    "intuicion": "El impuesto al consumo cobra lo mismo por cada sol gastado. Como los hogares pobres gastan casi todo lo que ganan y los ricos ahorran una parte, medido contra el ingreso pesa más abajo que arriba. El impuesto a la renta con tramo exento hace lo contrario. La progresividad del sistema es el promedio de las dos, ponderado por cuánto recauda cada impuesto.",
+    "supuestos": [
+     "Población sintética de 2000 hogares con ingresos lognormales; no es una encuesta.",
+     "El impuesto al consumo se traslada entero al consumidor; el impuesto a la renta lo carga quien percibe el ingreso.",
+     "La proporción del ingreso que se gasta cae con el ingreso según una elasticidad constante; el hogar mediano gasta 90 %.",
+     "Tasa efectiva única sobre todo el gasto: sin exoneraciones por producto ni compras en el sector informal.",
+     "Sin respuesta de conducta, evasión ni informalidad en el impuesto a la renta."
+    ],
+    "ecuaciones": [
+     {
+      "nombre": "carga del decil",
+      "latex": "b_d = 100\\,\\frac{\\sum_{i \\in d} T_i}{\\sum_{i \\in d} y_i}"
+     },
+     {
+      "nombre": "progresividad de Kakwani",
+      "latex": "K = C_T - G_Y"
+     },
+     {
+      "nombre": "impuesto a la renta con tramo exento",
+      "latex": "T_i = t\\,(y_i - E)^+"
+     }
+    ],
+    "procedencia": "fuentes citadas por página y comprobadas contra la edición (Ficha.fuentes)",
+    "fuentes": [
+     {
+      "calibre_id": 10421,
+      "pagina": "293"
+     },
+     {
+      "calibre_id": 10421,
+      "pagina": "301"
+     },
+     {
+      "calibre_id": 10421,
+      "pagina": "302"
+     },
+     {
+      "calibre_id": 10421,
+      "pagina": "302"
+     }
+    ]
+   },
+   "cursos": []
+  },
+  {
    "id": "u36",
    "disciplina": "micro",
    "ref": "micro/u36",
@@ -42870,6 +43162,169 @@
      "tema": "3.5"
     }
    ]
+  },
+  {
+   "id": "u55",
+   "disciplina": "micro",
+   "ref": "micro/u55",
+   "titulo": "Renta de un recurso natural: regalía, impuesto a la renta, renta del recurso y participación estatal",
+   "area": "microeconomia",
+   "nivel": 13,
+   "seccion": "XIII · Recursos naturales y comercio",
+   "archivo": "micro/modelos/nivel_13/u55_renta_recurso.py",
+   "parametros": [
+    {
+     "nombre": "p",
+     "etiqueta": "Precio del recurso",
+     "valor": 100.0,
+     "minimo": 60,
+     "maximo": 250,
+     "paso": 5,
+     "unidad": "por unidad",
+     "grupo": "proyecto",
+     "definicion": "precio de venta, constante durante los 15 años"
+    },
+    {
+     "nombre": "c",
+     "etiqueta": "Costo unitario de operación",
+     "valor": 50.0,
+     "minimo": 20,
+     "maximo": 80,
+     "paso": 2,
+     "unidad": "por unidad",
+     "grupo": "proyecto",
+     "definicion": "costo de extraer y vender una unidad, sin contar la inversión"
+    },
+    {
+     "nombre": "r",
+     "etiqueta": "Tasa de descuento",
+     "valor": 10.0,
+     "minimo": 5,
+     "maximo": 15,
+     "paso": 0.5,
+     "unidad": "% anual",
+     "grupo": "proyecto",
+     "definicion": "retorno que exige el inversionista; con ella se mide la renta y se arrastran las pérdidas del impuesto a la renta del recurso"
+    },
+    {
+     "nombre": "rho",
+     "etiqueta": "Regalía ad valorem",
+     "valor": 3.0,
+     "minimo": 0,
+     "maximo": 20,
+     "paso": 1,
+     "unidad": "% del ingreso bruto",
+     "grupo": "régimen fiscal",
+     "definicion": "pago sobre el valor de la producción, deducible de los demás impuestos"
+    },
+    {
+     "nombre": "tau",
+     "etiqueta": "Impuesto a la renta",
+     "valor": 30.0,
+     "minimo": 0,
+     "maximo": 50,
+     "paso": 1,
+     "unidad": "% de la utilidad",
+     "grupo": "régimen fiscal",
+     "definicion": "tasa sobre la utilidad contable, con depreciación lineal en cinco años y pérdidas arrastrables"
+    },
+    {
+     "nombre": "psi",
+     "etiqueta": "Impuesto a la renta del recurso",
+     "valor": 0.0,
+     "minimo": 0,
+     "maximo": 60,
+     "paso": 1,
+     "unidad": "% del flujo de caja",
+     "grupo": "régimen fiscal",
+     "definicion": "tasa sobre el flujo de caja una vez recuperada la inversión con el retorno exigido"
+    },
+    {
+     "nombre": "s",
+     "etiqueta": "Participación estatal",
+     "valor": 0.0,
+     "minimo": 0,
+     "maximo": 60,
+     "paso": 1,
+     "unidad": "% del proyecto",
+     "grupo": "régimen fiscal",
+     "definicion": "parte del proyecto que es del Estado: pone esa parte de la inversión y recibe esa parte del flujo neto"
+    }
+   ],
+   "escenarios": [
+    {
+     "nombre": "solo_regalia",
+     "descripcion": "una regalía de 12 % como único instrumento"
+    },
+    {
+     "nombre": "regalia_precio_bajo",
+     "descripcion": "la misma regalía de 12 % con el precio en 80"
+    },
+    {
+     "nombre": "renta_del_recurso",
+     "descripcion": "sin regalía, con impuesto a la renta de 30 % e impuesto a la renta del recurso de 30 %"
+    },
+    {
+     "nombre": "combinacion",
+     "descripcion": "regalía de 3 %, impuesto a la renta de 30 % e impuesto a la renta del recurso de 20 %"
+    },
+    {
+     "nombre": "estado_socio",
+     "descripcion": "el Estado es dueño de 30 % del proyecto, además del régimen base"
+    },
+    {
+     "nombre": "precio_alto",
+     "descripcion": "el precio sube de 100 a 160 con el régimen base"
+    }
+   ],
+   "verificaciones": 5,
+   "ficha": {
+    "pregunta": "De la renta que deja una mina, ¿cuánto recibe el Estado con cada instrumento, y qué proyectos dejan de ser viables?",
+    "autores": "Brown (1948); Garnaut y Clunies Ross (1975); Boadway y Keen (2010); FMI (2012).",
+    "intuicion": "La regalía se cobra desde la primera tonelada y por eso es segura para el fisco, pero es un costo más: deja fuera a los yacimientos caros y pesa menos justo cuando el precio sube. El impuesto a la renta del recurso hace lo contrario: no cobra nada hasta que el proyecto recupera su inversión con su retorno, y desde ahí se lleva una parte fija de lo que sobra. El impuesto a la renta común queda en medio, porque grava también el retorno normal del capital.",
+    "supuestos": [
+     "Proyecto estilizado: inversión de 1650 en el año 0 y 10 unidades anuales durante 15 años, a precio y costo constantes.",
+     "Sin riesgo de exploración ni incertidumbre de precios: el reparto del riesgo entre el Estado y el inversionista no se mide.",
+     "La producción no responde al régimen: lo único que el impuesto puede cambiar es si el proyecto se hace.",
+     "Impuesto a la renta con depreciación lineal en cinco años y arrastre ilimitado de pérdidas, sin interés.",
+     "Impuesto a la renta del recurso con las pérdidas arrastradas a la tasa de descuento del inversionista.",
+     "Participación estatal plena: el Estado paga su parte de la inversión; no hay acciones gratuitas ni préstamo del socio."
+    ],
+    "ecuaciones": [
+     {
+      "nombre": "tasa efectiva media",
+      "latex": "AETR = \\frac{VAN(\\text{ingresos del Estado})}{VAN(\\text{flujos antes de impuestos})}"
+     },
+     {
+      "nombre": "base del impuesto sobre el flujo de caja",
+      "latex": "B_t = R_t - C_t"
+     },
+     {
+      "nombre": "arrastre de pérdidas con recargo",
+      "latex": "S_t = S_{t-1}(1 + u) + B_t \\;\\; (S_{t-1} < 0)"
+     }
+    ],
+    "procedencia": "fuentes citadas por página y comprobadas contra la edición (Ficha.fuentes)",
+    "fuentes": [
+     {
+      "calibre_id": 11504,
+      "pagina": "19"
+     },
+     {
+      "calibre_id": 11504,
+      "pagina": "18"
+     },
+     {
+      "calibre_id": 11504,
+      "pagina": "19"
+     },
+     {
+      "calibre_id": 11504,
+      "pagina": "52"
+     }
+    ]
+   },
+   "cursos": []
   }
  ]
 }

@@ -18,7 +18,7 @@ mientras no hay modelo, se listan las obras candidatas de Calibre.
 | estadistica | 239 | 7 | 229 | 82 | 77 | 77 | 77 | 5 |
 | macro | 115 | 0 | 115 | 124 | 124 | 124 | 124 | 0 |
 | mate | 220 | 20 | 200 | 29 | 29 | 29 | 29 | 0 |
-| micro | 138 | 4 | 134 | 51 | 51 | 51 | 51 | 0 |
+| micro | 138 | 4 | 134 | 54 | 54 | 54 | 54 | 0 |
 
 ## econometria
 
@@ -1497,6 +1497,7 @@ mientras no hay modelo, se listan las obras candidatas de Calibre.
 | modelo | qué simula | estado | temas del autor | sustento | gráfico | prioridad | cursos |
 |---|---|---|---|---|---|---|---|
 | u14 | Monopolio, Lerner, pérdida de eficiencia y regulación | hecho | micro 47, 58; mate 193 | Pindyck y Rubinfeld (2010, p. 422); Pindyck y Rubinfeld (2010, p. 423); Nicholson (2012, p. 405) | reproduce FIGURA 10.12, Pindyck y Rubinfeld (2010, p. 422) | 1 | microeconomia-i 2.2; organizacion-industrial 2.2; organizacion-industrial 5.5 |
+| u56 | Monopolio natural: empresa pública, concesión regulada o monopolio sin regular; costo de los fondos públicos | hecho | — | Gallardo (1999, p. 15); Gallardo (1999, p. 16); Gallardo (1999, p. 17); Dammert Lira et al. (2013, p. 277); Church y Ware (1999, p. 788) | reproduce Figure 25.2, Church y Ware (1999, p. 787) | 2 | — |
 | u15 | Discriminación de precios y tarifa en dos partes | hecho | micro 48 | Nicholson (2012, p. 400); Nicholson (2012, p. 403); Church y Ware (1999, p. 166) | reproduce FIGURA 13.5, Nicholson (2012, p. 400) | 1 | organizacion-industrial 2.3; organizacion-industrial 2.4 |
 | u16 | Competencia monopolística y diferenciación espacial (Salop) | hecho | micro 49 | Nicholson (2012, p. 437); Freixas y Rochet (2008, p. 84); Church y Ware (1999, p. 418); Pindyck y Rubinfeld (2010, p. 510) | reproduce FIGURA 12.1, Pindyck y Rubinfeld (2010, p. 510) | 2 | microeconomia-ii 3.5; organizacion-industrial 3.4 |
 | u17 | Cournot: del monopolio a la competencia; fusiones como escenario | hecho | micro 50, 55, 72; mate 194 | Jehle y Reny (2011, p. 174); Jehle y Reny (2011, p. 175); Church y Ware (1999, p. 237) | reproduce Figure 8.4, Church y Ware (1999, p. 237) | 1 | microeconomia-ii 3.1; microeconomia-ii 3.2; organizacion-industrial 1.6; organizacion-industrial 3.1; organizacion-industrial 3.2; organizacion-industrial 5.6 |
@@ -1543,6 +1544,7 @@ mientras no hay modelo, se listan las obras candidatas de Calibre.
 | u32 | Externalidades: Pigou, Coase y permisos | hecho | micro 100, 104, 108–109; mate 198 | Pindyck y Rubinfeld (2010, p. 749); Pindyck y Rubinfeld (2010, p. 777); Nicholson (2012, p. 592) | reproduce FIGURA 18.1, Pindyck y Rubinfeld (2010, p. 748) | 1 | microeconomia-i 3.2; microeconomia-ii 5.1; economia-publica 3.1; economia-publica 3.2; economia-publica 3.3; economia-publica 3.4; economia-recursos-naturales-ambientales 4.1; economia-recursos-naturales-ambientales 4.2 |
 | u53 | Análisis costo-beneficio: VAN económico, tasa social de descuento, precios sombra y sensibilidad | hecho | — | Comisión Europea (2014, p. 55); Comisión Europea (2014, p. 65); Comisión Europea (2014, p. 67); Ministerio de Economía y Finanzas (2019, sec. 1.1) | reproduce Figure VII.3, Comisión Europea (2014, p. 334) | 2 | — |
 | u54 | Microsimulación de una reforma tributaria: recaudación, Gini, Kakwani y Reynolds-Smolensky | hecho | — | Haughton y Khandker (2009, p. 300); Haughton y Khandker (2009, p. 295); Haughton y Khandker (2009, p. 296); Haughton y Khandker (2009, p. 104) | reproduce Figure 15.2, Haughton y Khandker (2009, p. 298) | 2 | — |
+| u57 | Incidencia por deciles: impuesto al consumo e impuesto a la renta; Kakwani de cada impuesto y de la mezcla | hecho | — | Haughton y Khandker (2009, p. 293); Haughton y Khandker (2009, p. 301); Haughton y Khandker (2009, p. 302); Haughton y Khandker (2009, p. 302) | reproduce Figure 15.1, Haughton y Khandker (2009, p. 297) | 2 | — |
 | u33 | Bienes públicos: Samuelson y polizón | hecho | micro 105–106; mate 199 | Nicholson (2012, p. 601); Varian (2012, p. 736) | reproduce Figura 36.1, Varian (2012, p. 736) | 1 | microeconomia-ii 5.2; economia-publica 2.1; economia-publica 2.2; economia-publica 2.3; economia-publica 2.4 |
 | u34 | Recursos comunes: la pesquería de Gordon y Schaefer | hecho | micro 107 | Xabadia (2022, p. 21); Labandeira y León (2011, p. 14) | reproduce La captura óptima bajo libre acceso, Xabadia (2022, p. 19) | 1 | economia-recursos-naturales-ambientales 3.1; economia-recursos-naturales-ambientales 3.3; economia-recursos-naturales-ambientales 3.4 |
 | u50 | Imposición óptima: la regla de Ramsey | hecho | — | Church y Ware (1999, p. 790); Church y Ware (1999, p. 788); Barrantes (2018, p. 78) | reproduce Figure 25.3, Church y Ware (1999, p. 791) | 2 | economia-publica 4.4 |
@@ -1578,6 +1580,7 @@ mientras no hay modelo, se listan las obras candidatas de Calibre.
 | modelo | qué simula | estado | temas del autor | sustento | gráfico | prioridad | cursos |
 |---|---|---|---|---|---|---|---|
 | u46 | Recurso agotable: regla de Hotelling | hecho | — | Xabadia (2022, p. 13); Xabadia (2022, p. 5); Xabadia (2022, p. 26) | reproduce Renta (R0), Xabadia (2022, p. 24) | 1 | economia-recursos-naturales-ambientales 2.1; economia-recursos-naturales-ambientales 2.2; economia-recursos-naturales-ambientales 2.4 |
+| u55 | Renta de un recurso natural: regalía, impuesto a la renta, impuesto a la renta del recurso y participación estatal | hecho | — | International Monetary Fund (2012, p. 19); International Monetary Fund (2012, p. 18); International Monetary Fund (2012, p. 19); International Monetary Fund (2012, p. 52) | se deriva de s. n., International Monetary Fund (2012, p. 26) | 2 | — |
 | u47 | Heckscher-Ohlin: Stolper-Samuelson y Rybczynski | hecho | — | Krugman et al. (2016, p. 83); Feenstra (2005, p. 1‑26); Feenstra (2005, p. 1‑30) | reproduce Figura 5.1, Krugman et al. (2016, p. 84) | 2 | comercio-internacional 2.1; comercio-internacional 2.3; comercio-internacional 2.5 |
 | u48 | Ecuación de gravedad | hecho | — | Feenstra (2005, p. 5‑21); Krugman et al. (2016, p. 14); Feenstra (2005, p. 5‑19) | se deriva de (5.14), Feenstra (2005, p. 5‑21) | 2 | comercio-internacional 3.5 |
 
