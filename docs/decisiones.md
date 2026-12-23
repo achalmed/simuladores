@@ -87,6 +87,20 @@ de la ventana.
 
 ## La ventana
 
+- **2026-12-23 · La calculadora cubre lo que se hacía en GeoGebra, y las hojas del autor viven en el repo** (pedido del autor: migrar sus
+  `.ggb` y retirar el programa). Supera la lista de lo que quedaba fuera en la entrada siguiente.
+  1. **El lenguaje tiene su módulo** (`servicios/lenguaje.py`): el texto pasa por `ast` con lista blanca y da objetos de SymPy; las órdenes de
+     GeoGebra (`servicios/ordenes.py`) son funciones con nombre en español.
+  2. **Los sistemas se resuelven por dos caminos**: base de Groebner triangular si es polinómico (halla las soluciones singulares) y Newton desde
+     240 puntos si no. En una hoja migrada aparecen nueve puntos críticos donde GeoGebra guardó siete.
+  3. **El 3D se proyecta y se pinta en un Canvas**, sin Qt3D: basta para superficies, planos, esferas y sólidos, y no suma dependencias.
+  4. **Un botón de la hoja no corre código**: solo muestra, oculta, anima, centra, tira de nuevo o asigna un valor. Los guiones de un `.ggb` que
+     hacen otra cosa se avisan al importar.
+  5. **Importar compara**: cada objeto se contrasta con el valor que GeoGebra guardó, y se dice lo que no coincide (`servicios/importar_ggb.py`).
+     Las 31 hojas migradas están en `hojas/`; se abren en «Mis hojas».
+  Fuera, a sabiendas: el modo examen, GeoGebra Classroom, la realidad aumentada, el trazo a mano alzada, la demostración simbólica (se
+  comprueba numéricamente) y los guiones de JavaScript.
+
 - **2026-12-23 · La ventana suma una calculadora gráfica y herramientas sobre las curvas, tomadas de GeoGebra y LabPlot** (pedido del
   autor; la comparación función por función, en `datafw/docs/datafw-studio.md` §2.1).
   1. **La calculadora es una vista, no una disciplina**: no necesita modelo, no entra a `catalogo.json` y no lleva sello de validez. Explora; un

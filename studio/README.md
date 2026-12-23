@@ -49,7 +49,9 @@ esquema de KDE activo y sigue el cambio de claro a oscuro con la ventana abierta
   `y' = r y` (campo de direcciones; un clic traza la solución), `(cos(t), sin(t))`, puntos que se arrastran y construcciones; los nombres sin definir se
   vuelven deslizadores. A la derecha: medir (raíces, extremos, intersección, tangente, área), cálculo simbólico (derivada, primitiva, límites, Taylor,
   elasticidad…), tabla y **probabilidad** (quince distribuciones, directas e inversas). La hoja se guarda en un `.json` y el plano sale en PDF, SVG o PNG.
-  Explora: lo de aquí no lleva el sello de un modelo verificado.
+  También geometría (rectas, polígonos, cónicas, transformaciones, lugares), desigualdades, matrices, complejos, listas, casillas y botones, una **hoja
+  de celdas**, una vista **3D** que se gira con el ratón y un buscador de **órdenes** en español. «Mis hojas» abre las del repo (`hojas/`) y
+  «GeoGebra…» importa un `.ggb`. Explora: lo de aquí no lleva el sello de un modelo verificado.
 
 ![La calculadora: oferta y demanda con un impuesto](../docs/figuras/simuladores-studio-calculadora.png)
 
@@ -102,7 +104,8 @@ studio/
     ├── aplicacion.py       construir(): controladores y Acciones (menú, paleta, atajos, estados de operación); Main.qml
     ├── servicios/          sin Qt: rutas, laboratorio (disciplinas aisladas), corridas, simulacion (gráfico, sensibilidad,
     │                       validez), paleta (colores del modelo → roles del tema), verificaciones, fichas, formulas, operaciones,
-    │                       calculadora (la hoja), probabilidad (distribuciones), herramientas (medir curvas)
+    │                       calculadora (la hoja), lenguaje (texto → SymPy), ordenes, numerico, figuras (cónicas y sólidos),
+    │                       importar_ggb, probabilidad (distribuciones), herramientas (medir curvas)
     ├── controladores/      espacio (filtros), modelos (catálogo, modelo actual, en vivo, base, sensibilidad, validez), operaciones, ajustes,
     │                       calculadora, medidas (medir, rastro, animar)
     └── qml/                Main.qml sobre GuiComun.VentanaBase y componentes/ (CatalogoModelos, PanelParametros,
