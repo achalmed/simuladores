@@ -1,0 +1,67 @@
+{
+ "esquema": 2,
+ "lineas": [
+  {
+   "texto": "c: x + y + (2 * z) = 0",
+   "visible": true,
+   "rol": "verde"
+  },
+  {
+   "texto": "e_1: x^(2) + y^(2) - z = 0",
+   "visible": true,
+   "rol": "azul"
+  },
+  {
+   "texto": "f: (y - 1)^(2) + z^(2) = 1",
+   "visible": false,
+   "rol": "rojo"
+  },
+  {
+   "texto": "texto2 = Texto(\"x^2+y^2=<-z\", (6.07802, 5.09884))",
+   "visible": true,
+   "rol": "morado"
+  },
+  {
+   "texto": "texto3 = Texto(\"-x<=0\", (1.17052, -3.77521))",
+   "visible": true,
+   "rol": "rojo"
+  },
+  {
+   "texto": "texto1 = Texto(\"f(x,y,z)=x+y-2z\", (-3.04212, 3.34719))",
+   "visible": true,
+   "rol": "verde"
+  },
+  {
+   "texto": "ec1: (-x) = 0",
+   "visible": true,
+   "rol": "rojo"
+  },
+  {
+   "texto": "ec2: (-y) = 0",
+   "visible": true,
+   "rol": "gris"
+  },
+  {
+   "texto": "ec3: (-z) = 0",
+   "visible": true,
+   "rol": "cian"
+  },
+  {
+   "texto": "texto4 = Texto(\"-y<=0\", (10.0156, 2.55099))",
+   "visible": true,
+   "rol": "gris"
+  },
+  {
+   "texto": "texto5 = Texto(\"-z<=0\", (7.00451, -2.79081))",
+   "visible": true,
+   "rol": "azul"
+  }
+ ],
+ "rangos": {},
+ "vista": [
+  -4.026518444724586,
+  15.704844475423657,
+  -6.438870334614065,
+  5.721323981544787
+ ]
+}

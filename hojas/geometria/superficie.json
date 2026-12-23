@@ -1,0 +1,48 @@
+{
+ "esquema": 2,
+ "lineas": [
+  {
+   "texto": "f(x) = x^(2)",
+   "visible": false,
+   "rol": "gris"
+  },
+  {
+   "texto": "g(x) = sqrt(x)",
+   "visible": false,
+   "rol": "rojo"
+  },
+  {
+   "texto": "h(x) = If(0 ≤ x ≤ 1, f(x))",
+   "visible": true,
+   "rol": "rojo"
+  },
+  {
+   "texto": "p(x) = If(0 ≤ x ≤ 1, g(x))",
+   "visible": true,
+   "rol": "azul"
+  },
+  {
+   "texto": "a = Superficie(k, (h(k) * cos(t1)), (h(k) * sin(t1)), k, 0, 1, t1, 0, (2 * pi))",
+   "visible": true,
+   "rol": "cian"
+  },
+  {
+   "texto": "β = 0.6981317008",
+   "visible": true,
+   "rol": "verde"
+  }
+ ],
+ "rangos": {
+  "β": [
+   0.0,
+   6.283185307179586,
+   0.017453292519943295
+  ]
+ },
+ "vista": [
+  -0.6069315599189744,
+  2.190095318749141,
+  -2.066197850702207,
+  2.223432056490629
+ ]
+}

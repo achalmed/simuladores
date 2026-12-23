@@ -1,0 +1,38 @@
+{
+ "esquema": 2,
+ "lineas": [
+  {
+   "texto": "f(x, y) = (x^(3 / 4) * y^(1 / 4))",
+   "visible": true,
+   "rol": "cian",
+   "si": "a"
+  },
+  {
+   "texto": "g(x, y) = (3 * x) + (5 * y)",
+   "visible": true,
+   "rol": "azul"
+  },
+  {
+   "texto": "a = true",
+   "visible": true,
+   "rol": "gris"
+  },
+  {
+   "texto": "Derivada(f,x,1)",
+   "visible": true,
+   "rol": "azul"
+  },
+  {
+   "texto": "b = Derivada(f, x, 1)",
+   "visible": true,
+   "rol": "rojo"
+  }
+ ],
+ "rangos": {},
+ "vista": [
+  -7.010000000000002,
+  1.7299999999999975,
+  -3.4500000000000006,
+  12.570000000000002
+ ]
+}

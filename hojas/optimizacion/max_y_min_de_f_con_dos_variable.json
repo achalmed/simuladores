@@ -1,0 +1,180 @@
+{
+ "esquema": 2,
+ "lineas": [
+  {
+   "texto": "P = (1, 0)",
+   "visible": true,
+   "rol": "rojo"
+  },
+  {
+   "texto": "f(x, y) = ((x * y) * (1 - x^(2) - y^(2)))",
+   "visible": true,
+   "rol": "azul"
+  },
+  {
+   "texto": "f_x = Derivada(f, x)",
+   "visible": false,
+   "rol": "rojo"
+  },
+  {
+   "texto": "f_xy = Derivada(f_x, y)",
+   "visible": false,
+   "rol": "rojo"
+  },
+  {
+   "texto": "f_xx = Derivada(f_x, x)",
+   "visible": false,
+   "rol": "rojo"
+  },
+  {
+   "texto": "f_y = Derivada(f, y)",
+   "visible": false,
+   "rol": "rojo"
+  },
+  {
+   "texto": "pc = f_x(P) ≟ 0 ∧ f_y(P) ≟ 0",
+   "visible": false,
+   "rol": "gris"
+  },
+  {
+   "texto": "f_yy = Derivada(f_y, y)",
+   "visible": false,
+   "rol": "rojo"
+  },
+  {
+   "texto": "H(x, y) = (f_xx(x, y) * f_yy(x, y)) - (f_xy(x, y))^(2)",
+   "visible": false,
+   "rol": "gris"
+  },
+  {
+   "texto": "g: z = 0",
+   "visible": false,
+   "rol": "cian"
+  },
+  {
+   "texto": "ndx = IntersecaRecorridos(g, f_x)",
+   "visible": true,
+   "rol": "rojo"
+  },
+  {
+   "texto": "ndy = IntersecaRecorridos(g, f_y)",
+   "visible": true,
+   "rol": "morado"
+  },
+  {
+   "texto": "lPc = {Interseca(ndx, ndy)}",
+   "visible": false,
+   "rol": "rojo"
+  },
+  {
+   "texto": "f_yx = Derivada(f_y, x)",
+   "visible": false,
+   "rol": "rojo"
+  },
+  {
+   "texto": "lPc2 = lPc",
+   "visible": true,
+   "rol": "verde"
+  },
+  {
+   "texto": "P_1 = (x(P), y(P), f(P))",
+   "visible": true,
+   "rol": "rojo"
+  },
+  {
+   "texto": "texto3 = Texto(\"(x, y), f_x(x,y), f_y(x,y), f_{xx}(x,y), H(x,y), Tipo\", (7.70463, 3.16))",
+   "visible": true,
+   "rol": "rojo",
+   "si": "n ≥ npd"
+  },
+  {
+   "texto": "u = Vector(((-f_x(P_1)), (-f_y(P_1)), 1) / sqrt(1 + (f_x(P_1))^(2) + (f_y(P_1))^(2)))",
+   "visible": false,
+   "rol": "gris"
+  },
+  {
+   "texto": "u_p = Vector(P_1, P_1 + u)",
+   "visible": true,
+   "rol": "rojo",
+   "si": "c"
+  },
+  {
+   "texto": "a = PlanoPerpendicular(P_1, u_p)",
+   "visible": true,
+   "rol": "dorado",
+   "si": "c"
+  },
+  {
+   "texto": "b = IntersecaRecorridos(a, f)",
+   "visible": true,
+   "rol": "dorado",
+   "si": "c"
+  },
+  {
+   "texto": "n = Longitud(lPc)",
+   "visible": true,
+   "rol": "gris"
+  },
+  {
+   "texto": "npd = 8",
+   "visible": false,
+   "rol": "gris"
+  },
+  {
+   "texto": "tPc = Encadena({{{\"(x, y)\", \"f(x,y)\", \"f_x(x,y)\", \"f_y(x,y)\", \"f_{xx}(x,y)\", \"H(x,y)\", \"Tipo\"}}, Secuencia({lPc(k), f(lPc(k)), f_x(lPc(k)), f_y(lPc(k)), f_xx(lPc(k)), H(lPc(k)), If(f_x(lPc(k)) ≠ 0 ∨ f_y(lPc(k)) ≠ 0, \"No crítico\", f_xx(lPc(k)) > 0 ∧ H(lPc(k)) > 0, \"Mínimo relativo\", f_xx(lPc(k)) < 0 ∧ H(lPc(k)) > 0, \"Máximo relativo\", H(lPc(k)) ≠ 0, \"Punto de silla\", \"??\")}, k, 1, Longitud(lPc))})",
+   "visible": true,
+   "rol": "rojo",
+   "si": "n ≥ 6"
+  },
+  {
+   "texto": "texto2 = TablaTexto(tPc, \"|_\")",
+   "visible": true,
+   "rol": "rojo",
+   "si": "n < npd"
+  },
+  {
+   "texto": "c = true",
+   "visible": true,
+   "rol": "dorado"
+  },
+  {
+   "texto": "lPcz = Secuencia((x(lPc(k)), y(lPc(k)), f(lPc(k))), k, 1, n)",
+   "visible": true,
+   "rol": "dorado"
+  },
+  {
+   "texto": "texto5 = Texto(\"f_x(x,y) = \" + (FórmulaTexto(f_x)) + \"\\\\\n\\textcolor{magenta}{f_y(x, y)=\" + (FórmulaTexto(f_y)) + \"}\", (-2.52115, 2.92975))",
+   "visible": true,
+   "rol": "rojo"
+  },
+  {
+   "texto": "texto4 = Texto(\"f_{xx}(P) = \" + (FórmulaTexto(f_xx(P))) + \",  H(P) = \" + (FórmulaTexto(H(P))) + \"  ⇒ \" + (FórmulaTexto(If(¬pc, \"No crítico\", f_xx(P) > 0 ∧ H(P) > 0, \"Mínimo relativo\", f_xx(P) < 0 ∧ H(P) > 0, \"Máximo relativo\", H(P) ≠ 0, \"Punto de silla\", \"??\"))), (-0.0561276, 2.25255))",
+   "visible": true,
+   "rol": "rojo",
+   "si": "pc"
+  },
+  {
+   "texto": "lPc0 = Secuencia({lPc(k), f_x(lPc(k)), f_y(lPc(k)), f_xx(lPc(k)), H(lPc(k)), If(f_x(lPc(k)) ≠ 0 ∨ f_y(lPc(k)) ≠ 0, \"No crítico\", f_xx(lPc(k)) > 0 ∧ H(lPc(k)) > 0, \"Mínimo relativo\", f_xx(lPc(k)) < 0 ∧ H(lPc(k)) > 0, \"Máximo relativo\", H(lPc(k)) ≠ 0, \"Punto de silla\", \"??\")}, k, 1, Longitud(lPc))",
+   "visible": true,
+   "rol": "rojo",
+   "si": "n ≥ npd"
+  },
+  {
+   "texto": "texto6 = Texto(\"H(x, y)=\\left| \\begin{array}{} \" + (FórmulaTexto(f_xx)) + \" & \" + (FórmulaTexto(f_xy)) + \" \\\\ \" + (FórmulaTexto(f_xy)) + \" & \" + (FórmulaTexto(f_yy)) + \" \\\\ \\end{array}\\right| \\\\= \" + (FórmulaTexto(Simplifica((f_xx(x, y) * f_yy(x, y)) - (f_yx(x, y))^(2)))) + \" \", (-2.38571, 1.88686))",
+   "visible": true,
+   "rol": "rojo"
+  },
+  {
+   "texto": "texto1 = Texto(\"f(P) = \" + (FórmulaTexto(f(P))) + \"\\\\\nf_x(P) = \" + (FórmulaTexto(f_x(P))) + \", \\textcolor{magenta}{f_y(P) = \" + (FórmulaTexto(f_y(P))) + \"} ⇒ \" + (FórmulaTexto(If(¬pc, \"no\", \"punto\"))) + \" \\;  crítico\", (0.417915, 2.91621))",
+   "visible": true,
+   "rol": "rojo"
+  }
+ ],
+ "rangos": {},
+ "vista": [
+  -2.6024158426641164,
+  6.187696085951454,
+  -3.6526754976393065,
+  3.4715138312540414
+ ]
+}

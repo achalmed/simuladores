@@ -1,0 +1,83 @@
+{
+ "esquema": 2,
+ "lineas": [
+  {
+   "texto": "f(x) = x^(4) - (4 * x^(3))",
+   "visible": true,
+   "rol": "azul"
+  },
+  {
+   "texto": "l1 = Asíntota(f)",
+   "visible": true,
+   "rol": "verde"
+  },
+  {
+   "texto": "g = Derivada(f)",
+   "visible": false,
+   "rol": "rojo"
+  },
+  {
+   "texto": "l2 = Soluciones(g(x) = 0)",
+   "visible": true,
+   "rol": "verde"
+  },
+  {
+   "texto": "L = Longitud(l2)",
+   "visible": true,
+   "rol": "gris"
+  },
+  {
+   "texto": "texto1 = Texto(\"\\text{La funcion tiene puntos críticos}\", (-74.6342, 5.28926))",
+   "visible": true,
+   "rol": "gris",
+   "si": "L ≟ 0"
+  },
+  {
+   "texto": "l3 = Secuencia((l2(t), f(l2(t))), t, 1, L, 1)",
+   "visible": true,
+   "rol": "verde"
+  },
+  {
+   "texto": "h = Derivada(g)",
+   "visible": false,
+   "rol": "gris"
+  },
+  {
+   "texto": "l4 = Secuencia(If(h(l2(t)) < 0, FórmulaTexto((\"x=\" * l2(t)))), t, 1, L, 1)",
+   "visible": false,
+   "rol": "verde"
+  },
+  {
+   "texto": "l5 = EliminaIndefinidos(l4)",
+   "visible": true,
+   "rol": "verde"
+  },
+  {
+   "texto": "l6 = Secuencia(If(h(l2(t)) > 0, FórmulaTexto((\"x=\" * l2(t)))), t, 1, L, 1)",
+   "visible": false,
+   "rol": "verde"
+  },
+  {
+   "texto": "l7 = EliminaIndefinidos(l6)",
+   "visible": false,
+   "rol": "verde"
+  },
+  {
+   "texto": "texto3 = Texto(\"Mínimos: \\\\\n\\\\\" + (FórmulaTexto(l7)), (10.2681, 14.7648))",
+   "visible": true,
+   "rol": "gris"
+  },
+  {
+   "texto": "texto2 = Texto(\"Máximos: \\\\\n\\\\\" + (FórmulaTexto(l5)), (10.2088, 24.7495))",
+   "visible": true,
+   "rol": "gris"
+  }
+ ],
+ "rangos": {},
+ "vista": [
+  -38.62730953099281,
+  57.664033126624126,
+  -33.40395442231485,
+  36.12137818503532
+ ]
+}

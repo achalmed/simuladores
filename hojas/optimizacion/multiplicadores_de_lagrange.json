@@ -1,0 +1,174 @@
+{
+ "esquema": 2,
+ "lineas": [
+  {
+   "texto": "f(x, y) = x^(2) + y^(3)",
+   "visible": true,
+   "rol": "cian",
+   "si": "i"
+  },
+  {
+   "texto": "g(x, y) = x^(2) + y^(2) - (2 * x)",
+   "visible": false,
+   "rol": "morado"
+  },
+  {
+   "texto": "A = Centro(g(x, y) = 0)",
+   "visible": false,
+   "rol": "gris"
+  },
+  {
+   "texto": "r = Radio(g(x, y) = 0)",
+   "visible": true,
+   "rol": "gris"
+  },
+  {
+   "texto": "p(t) = (r * cos(t)) + x(A)",
+   "visible": false,
+   "rol": "verde"
+  },
+  {
+   "texto": "q(t) = (r * sin(t)) + y(A)",
+   "visible": false,
+   "rol": "rojo"
+  },
+  {
+   "texto": "a = Curva(p(t), q(t), t, 0, (2 * π))",
+   "visible": true,
+   "rol": "gris",
+   "si": "j"
+  },
+  {
+   "texto": "b = Curva(p(t), q(t), f(p(t), q(t)), t, 0, (2 * π))",
+   "visible": true,
+   "rol": "morado"
+  },
+  {
+   "texto": "c = Derivada(f, x, 1)",
+   "visible": false,
+   "rol": "rojo"
+  },
+  {
+   "texto": "d = Derivada(f, y, 1)",
+   "visible": false,
+   "rol": "rojo"
+  },
+  {
+   "texto": "e_1 = Derivada(g, x, 1)",
+   "visible": false,
+   "rol": "rojo"
+  },
+  {
+   "texto": "h = Derivada(g, y, 1)",
+   "visible": false,
+   "rol": "rojo"
+  },
+  {
+   "texto": "l1=Resuelve({c(x,y)-k*e_1(x,y)=0,d(x,y)-k*h(x,y)=0,g(x,y)=0}, {k,x,y})",
+   "visible": true,
+   "rol": "verde"
+  },
+  {
+   "texto": "l2=Encadena(l1)",
+   "visible": true,
+   "rol": "verde"
+  },
+  {
+   "texto": "m=Longitud(l2)",
+   "visible": true,
+   "rol": "gris"
+  },
+  {
+   "texto": "l3=Secuencia(l2(t), t, 2, m, 3)",
+   "visible": false,
+   "rol": "verde"
+  },
+  {
+   "texto": "l4=Secuencia(l2(t), t, 3, m, 3)",
+   "visible": false,
+   "rol": "verde"
+  },
+  {
+   "texto": "n=Longitud(l3)",
+   "visible": true,
+   "rol": "gris"
+  },
+  {
+   "texto": "l5=Secuencia(Soluciones(l3(t), x), t, 1, n, 1)",
+   "visible": true,
+   "rol": "verde"
+  },
+  {
+   "texto": "l6=Secuencia(Soluciones(l4(t), y), t, 1, n, 1)",
+   "visible": true,
+   "rol": "verde"
+  },
+  {
+   "texto": "l7 = Encadena(l5)",
+   "visible": true,
+   "rol": "verde"
+  },
+  {
+   "texto": "l8 = Encadena(l6)",
+   "visible": true,
+   "rol": "verde"
+  },
+  {
+   "texto": "l9 = Secuencia(f(l7(t), l8(t)), t, 1, n, 1)",
+   "visible": true,
+   "rol": "verde"
+  },
+  {
+   "texto": "l10 = Secuencia((l7(t), l8(t), l9(t)), t, 1, n, 1)",
+   "visible": true,
+   "rol": "gris"
+  },
+  {
+   "texto": "max = Máximo(l9)",
+   "visible": true,
+   "rol": "gris"
+  },
+  {
+   "texto": "texto1 = Texto(\"Valor \\ máximo: \" + (FórmulaTexto(max)), (-3.94, 4.88))",
+   "visible": true,
+   "rol": "gris"
+  },
+  {
+   "texto": "botón1 = Botón(\"botón1\", \"Centra((0,0))\")",
+   "visible": true,
+   "rol": "gris"
+  },
+  {
+   "texto": "min = Mínimo(l9)",
+   "visible": true,
+   "rol": "gris"
+  },
+  {
+   "texto": "texto2 = Texto(\"Valor \\ mínimo: \" + (FórmulaTexto(min)), (-3.92, 3.94))",
+   "visible": true,
+   "rol": "gris"
+  },
+  {
+   "texto": "i = false",
+   "visible": true,
+   "rol": "azul"
+  },
+  {
+   "texto": "j = false",
+   "visible": true,
+   "rol": "rojo"
+  },
+  {
+   "texto": "texto3 = Texto(\"Multiplicadores \\ de \\ Lagrange\", (-3.36, 8.76))",
+   "visible": true,
+   "rol": "morado"
+  }
+ ],
+ "rangos": {},
+ "vista": [
+  -4.759999999999998,
+  4.759999999999998,
+  -9.64,
+  9.64
+ ]
+}

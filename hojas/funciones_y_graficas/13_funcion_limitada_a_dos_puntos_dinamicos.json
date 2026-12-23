@@ -1,0 +1,37 @@
+{
+ "esquema": 2,
+ "lineas": [
+  {
+   "texto": "f(x) = x^(2)",
+   "visible": false,
+   "rol": "verde"
+  },
+  {
+   "texto": "A = PuntoEn(f, 0.515062298938)",
+   "visible": true,
+   "rol": "azul"
+  },
+  {
+   "texto": "B = PuntoEn(f, 0.479231352038)",
+   "visible": true,
+   "rol": "azul"
+  },
+  {
+   "texto": "g(x) = If(x(A) ≤ x ≤ x(B), f(x))",
+   "visible": false,
+   "rol": "azul"
+  },
+  {
+   "texto": "h = si(x(A) ≤ x(B), If(x(A) ≤ x ≤ x(B), f(x)), If(x(B) ≤ x ≤ x(A), f(x)))",
+   "visible": true,
+   "rol": "rojo"
+  }
+ ],
+ "rangos": {},
+ "vista": [
+  -13.640000000000002,
+  11.500000000000005,
+  -10.6,
+  6.18
+ ]
+}

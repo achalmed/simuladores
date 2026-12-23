@@ -1,0 +1,87 @@
+{
+ "esquema": 2,
+ "lineas": [
+  {
+   "texto": "x=3",
+   "visible": true,
+   "rol": "azul"
+  },
+  {
+   "texto": "2x",
+   "visible": true,
+   "rol": "azul"
+  },
+  {
+   "texto": "a=3",
+   "visible": false,
+   "rol": "gris"
+  },
+  {
+   "texto": "2a",
+   "visible": true,
+   "rol": "azul"
+  },
+  {
+   "texto": "Poli1=5x^(2)-3x-2",
+   "visible": true,
+   "rol": "azul"
+  },
+  {
+   "texto": "Poli2 = 4x-3x^(2)-6",
+   "visible": true,
+   "rol": "azul"
+  },
+  {
+   "texto": "Poli3 = x+3",
+   "visible": true,
+   "rol": "azul"
+  },
+  {
+   "texto": "Poli1 + Poli2",
+   "visible": true,
+   "rol": "azul"
+  },
+  {
+   "texto": "(5x^(2) - 3x - 2)+(-3 x^(2) + 4x - 6)",
+   "visible": true,
+   "rol": "azul"
+  },
+  {
+   "texto": "h(x)=Poli1 - Poli2",
+   "visible": false,
+   "rol": "verde"
+  },
+  {
+   "texto": "g(x)=-3 x² + 4x - 6 - (5x² - 3x - 2)",
+   "visible": false,
+   "rol": "verde"
+  },
+  {
+   "texto": "f(x)=Poli1 Poli2",
+   "visible": false,
+   "rol": "verde"
+  },
+  {
+   "texto": "p(x)=Poli1 / Poli3",
+   "visible": false,
+   "rol": "verde"
+  },
+  {
+   "texto": "División(Poli1,Poli3)",
+   "visible": true,
+   "rol": "azul"
+  },
+  {
+   "texto": "División(5x^(2) - 3x - 2,x + 2)",
+   "visible": true,
+   "rol": "azul"
+  }
+ ],
+ "rangos": {},
+ "vista": [
+  -13.670000000000002,
+  10.309999999999988,
+  -10.650000000000002,
+  6.230000000000001
+ ]
+}
