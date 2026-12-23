@@ -54,10 +54,15 @@ def main() -> int:
     parser.add_argument("--modelo", default="demo/d01", help="la referencia del modelo (disciplina/id; vacío: ninguno)")
     parser.add_argument("--escenario", type=int, default=1, help="el índice del escenario (0 la base)")
     parser.add_argument("--operacion", default="", help="la operación elegida al capturar (id del catálogo)")
-    parser.add_argument("--vista", type=int, default=0, help="la vista (0 Simulación · 1 Comparación · 2 Sensibilidad · 3 Ficha · 4 Verificaciones · 5 Laboratorio · 6 Recorrido)")
+    parser.add_argument("--vista", type=int, default=0, help="la vista (0 Simulación · 1 Comparación · 2 Sensibilidad · 3 Ficha · 4 Verificaciones · 5 Laboratorio · 6 Recorrido · 7 Calculadora)")
     parser.add_argument("--paso", type=int, default=0, help="con la vista 6: el paso del recorrido (desde 0)")
     parser.add_argument("--predecir", default="", help="con la vista 6: las predicciones del experimento, en orden (p. ej. ↑↓=); además lo corre")
     parser.add_argument("--valor", action="append", default=[], help="nombre=valor de un parámetro, tras el escenario (se repite)")
+    parser.add_argument("--hoja", action="append", default=[], help="con la vista 7: una línea de la calculadora (se repite)")
+    parser.add_argument("--ejemplo", default="", help="con la vista 7: el nombre (o su comienzo) de una hoja de ejemplo")
+    parser.add_argument("--medir", action="append", default=[], help="que:curva[:otra[:a[:b]]] sobre la hoja (vista 7) o sobre el gráfico del modelo")
+    parser.add_argument("--panel", default="medir", help="con la vista 7: medir · simbolico · tabla · probabilidad")
+    parser.add_argument("--rastro", action="store_true", help="con --valor: deja el rastro de las corridas anteriores")
     parser.add_argument("--sensibilidad", default="", help="parametro[:magnitud] que barre la vista Sensibilidad")
     parser.add_argument("--sin-correr", action="store_true", help="no corre ni verifica antes de capturar")
     parser.add_argument("--paleta", default=None, help="abre la paleta de órdenes con este texto")
@@ -123,9 +128,14 @@ def main() -> int:
         if args.modelo:
             modelos.irA(args.modelo)
             modelos.aplicarEscenarioPorIndice(args.escenario)
+            if args.rastro:
+                modelos.correr()
+                piezas["medidas"].fijarRastro(True)
             for par in args.valor:
                 nombre, _, valor = par.partition("=")
                 modelos.fijarValor(nombre, float(valor))
+                if args.rastro:
+                    modelos.correr()
             if not args.sin_correr:
                 operaciones.fijar("verificar")
                 operaciones.simular()
@@ -136,6 +146,20 @@ def main() -> int:
                 modelos.calcularSensibilidad(parametro, magnitud)
         if args.operacion:
             operaciones.fijar(args.operacion)
+        calculadora = piezas["calculadora"]
+        for nombre in calculadora.ejemplos:
+            if args.ejemplo and nombre.startswith(args.ejemplo):
+                calculadora.ejemplo(nombre)
+        for linea in args.hoja:
+            calculadora.agregar(linea)
+        for m in args.medir:
+            que, i, j, a, b = (m.split(":") + ["-1", "", ""])[:5] if m.count(":") < 4 else m.split(":")
+            (calculadora if args.vista == 7 else piezas["medidas"]).medir(que, int(i), int(j or -1), a, b)
+        if args.vista == 7:
+            if calculadora.funciones:
+                calculadora.calcularSimbolico("derivada", calculadora.funciones[0]["i"], "0")
+                calculadora.calcularTabla(calculadora.funciones[0]["i"], "0", "10", "1")
+            QTimer.singleShot(600, lambda: interfaz.pedir.emit("calculadora", {"pestana": args.panel}))
         QTimer.singleShot(300, lambda: interfaz.pedir.emit("vista", {"indice": args.vista}))
         if args.vista == 6:
             QTimer.singleShot(900, ir_al_paso)

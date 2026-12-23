@@ -87,6 +87,20 @@ de la ventana.
 
 ## La ventana
 
+- **2026-12-23 · La ventana suma una calculadora gráfica y herramientas sobre las curvas, tomadas de GeoGebra y LabPlot** (pedido del
+  autor; la comparación función por función, en `datafw/docs/datafw-studio.md` §2.1).
+  1. **La calculadora es una vista, no una disciplina**: no necesita modelo, no entra a `catalogo.json` y no lleva sello de validez. Explora; un
+     resultado que se quiera enseñar se escribe como modelo, con su fuente y sus verificaciones (`docs/modelo-nuevo.md`).
+  2. **El texto se traduce a SymPy por lista blanca sobre `ast`** (`studio/sim_app/servicios/calculadora.py`). `sympify` se descarta: evalúa el texto.
+  3. **Dos clases de respuesta, dichas**: medir es numérico y usa el valor de los deslizadores; «Simbólico» es exacto y deja los parámetros
+     como letras. Un cálculo simbólico que pasa de cuatro segundos se abandona y se dice.
+  4. **Las medidas son pedidos, no resultados guardados**: se rehacen en cada cambio, así que se ve moverse un cruce al arrastrar un parámetro.
+     Sobre el gráfico de un modelo salen de sus puntos dibujados, por interpolación; el equilibrio que declara el modelo sigue siendo el exacto.
+  5. **Animar mueve el mismo deslizador que la persona** (260 ms por paso, por encima de los 150 del recálculo en vivo) y espera a un modelo lento.
+  6. **SymPy entra a `requirements.txt`; SciPy no**: las quince distribuciones se calculan con mpmath, que llega con SymPy, y se prueban contra
+     SciPy donde está instalado.
+  Fuera, a sabiendas: 3D, lugar geométrico, hoja de cálculo, demostración automática, desigualdades sombreadas y herramientas a mano alzada.
+
 - **2026-11-23 · El recorrido guiado entra en la ventana y pide predecir antes de ver.** La propuesta del autor traía
   una secuencia de 20 apartados y una plantilla fija; se evaluó con la bibliografía y se cambió así:
   1. **El orden es pregunta → supuestos → ecuaciones → derivación → curvas una a una → equilibrio → experimentos →

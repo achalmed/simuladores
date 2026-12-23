@@ -66,11 +66,11 @@ GraficoXY {
                 id: tramo
                 required property var modelData
                 anchors.fill: parent
-                opacity: capa.esBase ? 0.5 : 1
+                opacity: capa.esBase ? 0.5 : tramo.modelData.tenue ? 0.4 : 1
                 preferredRendererType: Shape.CurveRenderer
                 ShapePath {
                     strokeColor: raiz.color(tramo.modelData.rol)
-                    strokeWidth: capa.esBase ? 1.5 : 2.5
+                    strokeWidth: capa.esBase || tramo.modelData.tenue ? 1.5 : 2.5
                     strokeStyle: capa.esBase ? ShapePath.DashLine : ShapePath.SolidLine
                     dashPattern: [4, 2.7]
                     fillColor: "transparent"

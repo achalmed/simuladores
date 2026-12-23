@@ -21,6 +21,11 @@ ColumnLayout {
     readonly property color colorNivel: v.nivel === "negativo" ? Kirigami.Theme.negativeTextColor : Kirigami.Theme.neutralTextColor
     spacing: 0
 
+    // acercar y mover el gráfico (rueda y arrastre, como en GeoGebra); null: los límites del modelo
+    property var vista: null
+    readonly property var limitesPlenos: m.escenario !== "base" && m.limitesComunes && m.limitesComunes.xMax !== undefined ? m.limitesComunes : (m.grafico ? m.grafico.limites : null)
+    Connections { target: raiz.m; function onActualCambiado() { raiz.vista = null } }
+
     // una cifra del equilibrio, con los decimales que su tamaño pide
     function cifra(x) {
         const a = Math.abs(x)
@@ -123,14 +128,48 @@ ColumnLayout {
                     }
                 }
             }
+            BarraMedidas {
+                Layout.fillWidth: true
+                Layout.leftMargin: Kirigami.Units.largeSpacing
+                Layout.rightMargin: Kirigami.Units.largeSpacing
+                Layout.topMargin: Kirigami.Units.smallSpacing
+                visible: raiz.m.hayCorrida && !raiz.figura && !!(raiz.m.grafico.lineas || []).length
+                ampliada: raiz.vista !== null
+                onVistaEntera: raiz.vista = null
+            }
             GraficoModelo {
+                id: grafico
+                objectName: "graficoSimulacion"
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 Layout.margins: Kirigami.Units.smallSpacing
                 visible: !raiz.figura
-                datos: Object.assign({}, raiz.m.grafico, { anotacion: "" })
+                datos: Object.assign({}, raiz.m.grafico, { anotacion: "", puntos: (raiz.m.grafico.puntos || []).concat(studio.medidas.capa.puntos || []),
+                                                           tramos: (studio.medidas.capa.tramos || []).concat(raiz.m.grafico.tramos || []) })
                 base: raiz.m.escenario !== "base" && raiz.m.hayCorrida && raiz.m.mismaVista ? raiz.m.graficoBase : null
-                limites: raiz.m.escenario !== "base" ? raiz.m.limitesComunes : null
+                limites: raiz.vista || (raiz.m.escenario !== "base" ? raiz.m.limitesComunes : null)
+                readonly property bool conBarras: !!(raiz.m.grafico.barras && raiz.m.grafico.barras.valores && raiz.m.grafico.barras.valores.length)
+                function acercar(px, py, f) {
+                    const l = raiz.vista || raiz.limitesPlenos, z = lienzoPropio
+                    if (!l || !z || conBarras) return
+                    const tx = Math.max(0, Math.min(1, (px - z.mIzq) / z.anchoUtil)), ty = Math.max(0, Math.min(1, 1 - (py - z.mSup) / z.altoUtil))
+                    const x = l.xMin + tx * (l.xMax - l.xMin), y = l.yMin + ty * (l.yMax - l.yMin)
+                    const n = { xMin: x + (l.xMin - x) * f, xMax: x + (l.xMax - x) * f, yMin: y + (l.yMin - y) * f, yMax: y + (l.yMax - y) * f }
+                    const p = raiz.limitesPlenos
+                    raiz.vista = n.xMax - n.xMin >= p.xMax - p.xMin ? null : n        // al alejar del todo vuelve la vista del modelo
+                }
+                WheelHandler { onWheel: e => { const q = grafico.mapToItem(grafico.lienzoPropio, e.x, e.y); grafico.acercar(q.x, q.y, Math.pow(0.85, e.angleDelta.y / 120)) } }
+                DragHandler {
+                    id: mover
+                    target: null
+                    enabled: raiz.vista !== null
+                    property var inicial: null
+                    onActiveChanged: inicial = active ? raiz.vista : null
+                    onActiveTranslationChanged: if (inicial && grafico.lienzoPropio) {
+                        const dx = -activeTranslation.x / grafico.lienzoPropio.anchoUtil * (inicial.xMax - inicial.xMin), dy = activeTranslation.y / grafico.lienzoPropio.altoUtil * (inicial.yMax - inicial.yMin)
+                        raiz.vista = { xMin: inicial.xMin + dx, xMax: inicial.xMax + dx, yMin: inicial.yMin + dy, yMax: inicial.yMax + dy }
+                    }
+                }
                 invalido: raiz.m.hayCorrida && !raiz.valido ? (raiz.v.titulo || "") : ""
                 nivelInvalido: raiz.v.nivel || "negativo"
                 motivoInvalido: raiz.v.texto || ""

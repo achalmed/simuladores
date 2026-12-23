@@ -39,7 +39,7 @@ corrio = o.simular()
 o.fijar("verificar"); verifico = o.simular()
 valido = dict(m.validez)
 vistas = []
-for i in range(7):
+for i in range(8):
     piezas["interfaz"].pedir.emit("vista", {"indice": i}); app.app.processEvents(); vistas.append(raiz.property("vista"))
 o.fijar("reporte"); reporte = (a.accion("op.aplicar").visible, o.verbo, o.puedeAplicar)
 m.irA("demo/d02"); m.verificar(); invalido = dict(m.validez)
@@ -95,13 +95,13 @@ def test_abre_y_cierra_su_ventana(tmp_path, muestra):
         assert n in datos["acciones"], n
     assert not any(n.startswith("ventana.navegacion") or n == "ventana.detalles" for n in datos["acciones"])      # VentanaBase: sin paneles impuestos
     assert datos["conflictos"] == {} or datos["conflictos"] == [], datos["conflictos"]
-    assert datos["menus"] == ["&Archivo", "&Editar", "&Ver", "&Modelo", "&Disciplina", "&Laboratorio", "&Herramientas", "A&justes", "Ay&uda"]
+    assert datos["menus"] == ["&Archivo", "&Editar", "&Ver", "&Modelo", "&Disciplina", "&Laboratorio", "&Calculadora", "&Herramientas", "A&justes", "Ay&uda"]
     assert datos["sin_modelo"] == [False, False, False]
     assert datos["con_modelo"] == [True, True, False]
     assert datos["sin_verificar"]["titulo"] == "SIN VERIFICAR" and not datos["sin_verificar"]["valido"]
     assert datos["corrio"] and datos["verifico"] and datos["valido"]["valido"] is True
     assert datos["invalido"]["titulo"] == "NO VÁLIDO" and "Fallan 1 verificación" in datos["invalido"]["texto"]
-    assert datos["vistas"] == [0, 1, 2, 3, 4, 5, 6]
+    assert datos["vistas"] == [0, 1, 2, 3, 4, 5, 6, 7]
     assert datos["fuentes"] is False                                         # L10: la muestra no tiene «main.py fuentes»
     assert datos["reporte"] == [True, "Simular", True]                       # exportar: F5 simula, Ctrl+Intro escribe
     assert datos["titulo"].startswith("d01 · Mercado lineal")

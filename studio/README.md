@@ -42,6 +42,17 @@ esquema de KDE activo y sigue el cambio de claro a oscuro con la ventana abierta
   ficha pedagógica (objetivo, fundamento, ecuaciones dibujadas con el `.venv`, variables, parámetros, supuestos,
   limitaciones, interpretación, referencias); **Verificaciones**; y **Laboratorio**, las demás operaciones con su orden
   exacta, el registro de la corrida y la salida del motor (F8).
+- **Sobre el gráfico** (2026-12-23): la rueda acerca y arrastrar mueve («Vista entera» lo deshace); **Medir** da cruces, extremos, cortes, pendiente,
+  elasticidad y área de las curvas, y los rehace al mover un parámetro; **Rastro** deja en gris por dónde pasó el escenario; **Tabla** copia los valores.
+  El botón ▶ de cada parámetro lo anima por su rango.
+- **La calculadora** (Ctrl+8, menú Calculadora; no necesita un modelo): se escribe `f(x) = a x^2`, `x^2 + y^2 = 4`, `z = x y` (curvas de nivel),
+  `y' = r y` (campo de direcciones; un clic traza la solución), `(cos(t), sin(t))`, puntos que se arrastran y construcciones; los nombres sin definir se
+  vuelven deslizadores. A la derecha: medir (raíces, extremos, intersección, tangente, área), cálculo simbólico (derivada, primitiva, límites, Taylor,
+  elasticidad…), tabla y **probabilidad** (quince distribuciones, directas e inversas). La hoja se guarda en un `.json` y el plano sale en PDF, SVG o PNG.
+  Explora: lo de aquí no lleva el sello de un modelo verificado.
+
+![La calculadora: oferta y demanda con un impuesto](../docs/figuras/simuladores-studio-calculadora.png)
+
 - **Los parámetros** (derecha): el escenario (la base, los del modelo y los propios) y un deslizador por parámetro con
   el rango, el paso y la unidad que el modelo declara; el valor se escribe también a mano. **Mover un deslizador
   recalcula en vivo** (150 ms tras el último cambio); si un modelo tarda más de 400 ms, su recálculo en vivo va a un
@@ -73,6 +84,7 @@ cd ~/Documents/simuladores
 ./install.sh                               # el acceso directo del menú (-n simula)
 tests/run.sh                               # las pruebas del studio sobre el laboratorio de muestra
 /usr/bin/python3 studio/capturar.py salida.png --esquema ~/Documents/lliphi/generado/esquema/LliphiOscuro.colors --modelo demo/d03 --valor s=0.35 --vista 1
+/usr/bin/python3 studio/capturar.py calculadora.png --modelo "" --vista 7 --ejemplo "Oferta" --medir interseccion:0:2 --medir area_entre:0:2:0:25
 /usr/bin/python3 studio/capturar.py claro.png --esquema …/LliphiClaro.colors --vivo …/LliphiOscuro.colors   # el cambio en vivo, aislado
 ```
 
@@ -89,8 +101,10 @@ studio/
 └── sim_app/
     ├── aplicacion.py       construir(): controladores y Acciones (menú, paleta, atajos, estados de operación); Main.qml
     ├── servicios/          sin Qt: rutas, laboratorio (disciplinas aisladas), corridas, simulacion (gráfico, sensibilidad,
-    │                       validez), paleta (colores del modelo → roles del tema), verificaciones, fichas, formulas, operaciones
-    ├── controladores/      espacio (filtros), modelos (catálogo, modelo actual, en vivo, base, sensibilidad, validez), operaciones, ajustes
+    │                       validez), paleta (colores del modelo → roles del tema), verificaciones, fichas, formulas, operaciones,
+    │                       calculadora (la hoja), probabilidad (distribuciones), herramientas (medir curvas)
+    ├── controladores/      espacio (filtros), modelos (catálogo, modelo actual, en vivo, base, sensibilidad, validez), operaciones, ajustes,
+    │                       calculadora, medidas (medir, rastro, animar)
     └── qml/                Main.qml sobre GuiComun.VentanaBase y componentes/ (CatalogoModelos, PanelParametros,
                             EspacioSimulacion, BandaVerificaciones, Comparacion, Sensibilidad, Ficha, Verificaciones,
                             Laboratorio, Operacion, Registro)

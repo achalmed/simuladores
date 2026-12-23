@@ -22,6 +22,8 @@ from gui_comun.qt import QObject, Signal, Slot
 from gui_comun.tareas import Tareas
 
 from sim_app import APP_NAME, APP_VERSION, ORG_NAME
+from sim_app.controladores.calculadora import Calculadora
+from sim_app.controladores.medidas import Medidas
 from sim_app.controladores.ajustes import Ajustes
 from sim_app.controladores.espacio import Espacio
 from sim_app.controladores.modelos import Modelos
@@ -45,7 +47,7 @@ ACENTO = "lima"
 VISTAS = (("simulacion", "&Simulación", "office-chart-line"), ("comparacion", "&Comparación", "view-split-left-right"),
           ("sensibilidad", "Se&nsibilidad", "office-chart-line-stacked"), ("ficha", "&Ficha", "text-x-generic"),
           ("verificaciones", "&Verificaciones", "checkmark"), ("laboratorio", "&Laboratorio", "utilities-terminal"),
-          ("recorrido", "&Recorrido", "media-playlist-play"))
+          ("recorrido", "&Recorrido", "media-playlist-play"), ("calculadora", "Calcu&ladora", "accessories-calculator"))
 
 
 def datos_lanzador() -> dict:
@@ -72,6 +74,8 @@ def construir(app: Aplicacion, cache: Path | None = None, datos: Path | None = N
     modelos = Modelos(espacio, consola, cache=cache, datos=datos, raiz=raiz)
     recorrido_guiado = Recorrido(modelos)
     app.app.aboutToQuit.connect(modelos.apagar)        # el hilo aparte del recálculo en vivo (L4)
+    medidas = Medidas(modelos)
+    calculadora = Calculadora(modelos.dibujar)
     operaciones = Operaciones(espacio, modelos, ajustes, consola, tareas, cache=cache)
     acciones = Acciones()
     acciones.estandar(NOMBRE, paneles=False)
@@ -134,6 +138,16 @@ def construir(app: Aplicacion, cache: Path | None = None, datos: Path | None = N
                        descripcion="Mover un parámetro recalcula el escenario (se apaga solo para un modelo que tarda más de 400 ms)")
     acciones.registrar("modelo.recorrido", "Recorrido &guiado…", "media-playlist-play", None, "Modelo", al_disparar=pedir("vista", indice=6),
                        descripcion="El modelo paso a paso: pregunta, construcción, predicción, observación y explicación")
+    # --- Calculadora (2026-12-23): la hoja gráfica y la de probabilidad
+    acciones.registrar("calc.abrir", "&Calculadora gráfica", "accessories-calculator", None, "Calculadora", al_disparar=pedir("calculadora", pestana="medir"),
+                       descripcion="Funciones, ecuaciones, puntos y deslizadores en un plano (como GeoGebra); no hace falta un modelo")
+    acciones.registrar("calc.simbolico", "Cálculo &simbólico", "math_int", None, "Calculadora", al_disparar=pedir("calculadora", pestana="simbolico"),
+                       descripcion="Derivar, integrar, resolver, límites, Taylor, factorizar y elasticidad, con fórmula exacta")
+    acciones.registrar("calc.probabilidad", "&Probabilidad", "office-chart-area", None, "Calculadora", al_disparar=pedir("calculadora", pestana="probabilidad"),
+                       descripcion="P(a ≤ X ≤ b) y cuantiles de quince distribuciones, con el área sombreada")
+    for nombre in calculadora.ejemplos:
+        acciones.registrar(f"calc.ejemplo.{nombre}", nombre, "office-chart-line", None, "Calculadora › Ejemplos",
+                           al_disparar=lambda *_, n=nombre: (calculadora.ejemplo(n), interfaz.pedir.emit("calculadora", {"pestana": "medir"})))
     # --- Herramientas
     acciones.registrar("herr.lanzador", "Instalar el acceso &directo", "application-x-executable", None, "Herramientas", al_disparar=lambda *_: instalar_lanzador(),
                        operacion="instalacion", consecuencias="Escribe el lanzador .desktop y el icono de Simuladores Studio en el menú de aplicaciones de tu usuario (install.sh).")
@@ -156,6 +170,7 @@ def construir(app: Aplicacion, cache: Path | None = None, datos: Path | None = N
                     + [f"op.{o.id}" for o in ops.de_grupo("modelo")] + ["|", "modelo.recorrido"]),
         ("&Disciplina", [f"op.{o.id}" for o in ops.de_grupo("disciplina")]),
         ("&Laboratorio", [f"op.{o.id}" for o in ops.de_grupo("laboratorio")] + ["|", "op.simular", "op.aplicar", "op.cancelar"]),
+        ("&Calculadora", ["calc.abrir", "calc.simbolico", "calc.probabilidad", "|", ("&Ejemplos", [f"calc.ejemplo.{n}" for n in calculadora.ejemplos])]),
         ("&Herramientas", ["herr.lanzador", "herr.venv", "|", "ventana.paleta"]),
         ("A&justes", ["app.ajustes"]),
         ("Ay&uda", ["ayuda.manual", "ayuda.disciplina", "app.acerca"]),
@@ -234,7 +249,7 @@ def construir(app: Aplicacion, cache: Path | None = None, datos: Path | None = N
     barra_estado()
 
     piezas = dict(consola=consola, tareas=tareas, interfaz=interfaz, ajustes=ajustes, espacio=espacio, modelos=modelos, operaciones=operaciones, acciones=acciones,
-                  recorrido=recorrido_guiado)
+                  recorrido=recorrido_guiado, medidas=medidas, calculadora=calculadora)
     for nombre, objeto in piezas.items():
         app.exponer(nombre, objeto)
     app.exponer("descripcionStudio", DESCRIPCION)

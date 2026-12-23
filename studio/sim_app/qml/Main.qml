@@ -25,9 +25,9 @@ VentanaBase {
     property int vista: 0
     property bool mostrarCatalogo: true
     property bool mostrarVerificaciones: true
-    readonly property var vistas: [modelos.temporal ? "Evolución temporal" : "Simulación", "Comparación", "Sensibilidad", "Ficha", "Verificaciones", "Laboratorio", "Recorrido"]
+    readonly property var vistas: [modelos.temporal ? "Evolución temporal" : "Simulación", "Comparación", "Sensibilidad", "Ficha", "Verificaciones", "Laboratorio", "Recorrido", "Calculadora"]
     // el recorrido va primero en el selector: se entra por la pregunta y la predicción, no por los deslizadores
-    readonly property var ordenVistas: [6, 0, 1, 2, 3, 4, 5]
+    readonly property var ordenVistas: [6, 0, 1, 2, 3, 4, 5, 7]
 
     title: (modelos.hayActual ? modelos.id + " · " + modelos.titulo : "Laboratorio") + " — Simuladores Studio"
     acciones: registro
@@ -63,6 +63,7 @@ VentanaBase {
             case "buscar": ventana.mostrarCatalogo = true; catalogo.enfocar(); break
             case "catalogo": ventana.mostrarCatalogo = !ventana.mostrarCatalogo; break
             case "verificaciones": ventana.mostrarVerificaciones = !ventana.mostrarVerificaciones; break
+            case "calculadora": irAVista(7); calculadora.item.pestana = datos.pestana || "medir"; calculadora.item.enfocar(); break
             case "aplicar": dialogoAplicar.abrir(); break
             case "venv": dialogoVenv.open(); break
             case "vista": irAVista(datos.indice); break
@@ -73,6 +74,7 @@ VentanaBase {
         }
     }
     Connections { target: espacio; function onAviso(texto, tipo) { avisar(texto, tipo) } }
+    Connections { target: studio.calculadora; function onAviso(texto, tipo) { avisar(texto, tipo) } }
     Connections {
         target: modelos
         function onAviso(texto, tipo) { avisar(texto, tipo) }
@@ -152,7 +154,7 @@ VentanaBase {
                 titulo: "Vistas"
                 opciones: ventana.ordenVistas.map(i => ({ t: ventana.vistas[i], i: i })).map(({ t, i }) => ({
                     clave: String(i), texto: t,
-                    icono: ["office-chart-line", "view-split-left-right", "office-chart-line-stacked", "documentinfo", "checkmark", "utilities-terminal", "media-playlist-play"][i],
+                    icono: ["office-chart-line", "view-split-left-right", "office-chart-line-stacked", "documentinfo", "checkmark", "utilities-terminal", "media-playlist-play", "office-chart-scatter"][i],
                     contador: i === 4 && modelos.nFallos > 0 ? modelos.nFallos : "",
                     color: i === 4 && modelos.nFallos > 0 ? Kirigami.Theme.negativeTextColor : "transparent",
                     descripcion: i === 4 && modelos.nFallos > 0 ? "Verificaciones: " + modelos.nFallos + " con fallos" : "",
@@ -174,7 +176,7 @@ VentanaBase {
         onResizingChanged: if (!resizing) anchos.anchoCatalogo = catalogo.width
         CatalogoModelos {
             id: catalogo
-            visible: ventana.mostrarCatalogo
+            visible: ventana.mostrarCatalogo && ventana.vista !== 7      // la calculadora no es de ningún modelo
             QQC2.SplitView.preferredWidth: anchos.anchoCatalogo || Kirigami.Units.gridUnit * 17
             QQC2.SplitView.minimumWidth: Kirigami.Units.gridUnit * 12
             QQC2.SplitView.maximumWidth: ventana.width * 0.45
@@ -195,7 +197,7 @@ VentanaBase {
                     QQC2.SplitView.minimumWidth: Kirigami.Units.gridUnit * 14
                     StackLayout {
                         anchors.fill: parent
-                        visible: modelos.hayActual || ventana.vista === 5
+                        visible: modelos.hayActual || ventana.vista === 5 || ventana.vista === 7
                         currentIndex: ventana.vista
                         EspacioSimulacion {}
                         Comparacion {}
@@ -204,11 +206,16 @@ VentanaBase {
                         Verificaciones {}
                         Laboratorio { id: laboratorio }
                         Recorrido { onExplorar: ventana.irAVista(0) }
+                        Loader {          // se crea al abrirla: trae SymPy, que tarda en cargar
+                            id: calculadora
+                            active: ventana.vista === 7 || status === Loader.Ready
+                            sourceComponent: Component { Calculadora {} }
+                        }
                     }
                     Kirigami.PlaceholderMessage {
                         anchors.centerIn: parent
                         width: parent.width - Kirigami.Units.gridUnit * 6
-                        visible: !modelos.hayActual && ventana.vista !== 5
+                        visible: !modelos.hayActual && ventana.vista !== 5 && ventana.vista !== 7
                         icon.name: "office-chart-line"
                         text: "Elige un modelo del catálogo"
                         explanation: modelos.resumen + "\n\nSus curvas se mueven al arrastrar los parámetros; un resultado solo se da por válido si sus verificaciones contra la teoría pasan."

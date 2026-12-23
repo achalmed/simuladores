@@ -141,6 +141,17 @@ QQC2.Control {
                                 Accessible.name: parametro.modelData.etiqueta
                             }
                         }
+                        RowLayout {
+                        Layout.fillWidth: true
+                        spacing: 0
+                        QQC2.ToolButton {          // el parámetro recorre su rango, ida y vuelta (como en GeoGebra)
+                            readonly property bool anda: studio.medidas.animado === parametro.modelData.nombre
+                            icon.name: anda ? "media-playback-pause" : "media-playback-start"
+                            onClicked: studio.medidas.animar(parametro.modelData.nombre)
+                            Accessible.name: (anda ? "Detener " : "Animar ") + parametro.modelData.etiqueta
+                            QQC2.ToolTip.text: anda ? "Detener" : "Animar: recorre su rango"
+                            QQC2.ToolTip.visible: hovered
+                        }
                         QQC2.Slider {
                             id: deslizador
                             Layout.fillWidth: true
@@ -160,6 +171,7 @@ QQC2.Control {
                                 y: deslizador.topPadding + deslizador.availableHeight / 2 - height / 2
                                 x: deslizador.leftPadding + (parametro.modelData.valor - deslizador.from) / Math.max(1e-12, deslizador.to - deslizador.from) * deslizador.availableWidth - 1
                             }
+                        }
                         }
                         RowLayout {
                             Layout.fillWidth: true
