@@ -23,17 +23,18 @@ def ex(texto):
 
 @pytest.mark.parametrize("texto,clase", [("x^2 - 4", "funcion"), ("f(x) = 2x + 1", "funcion"), ("y = 3sin(x)", "funcion"), ("a = 2.5", "parametro"), ("x = 3", "vertical"), ("x^2 + y^2 = 4", "implicita"),
                                          ("y = x + y^3", "implicita"), ("(cos(t), sin(t))", "parametrica"), ("A = (1, -2)", "punto"), ("y' = x - y", "campo"), ("z = x^2 - y^2", "nivel"),
-                                         ("Segmento((0,0), (1,2))", "trazo"), ("Circunferencia((0,0), 2)", "parametrica"), ("Recta((0,0), (1,1))", "implicita"), ("f(x) = si(x < 0, -x, x^2)", "funcion")])
+                                         ("Segmento((0,0), (1,2))", "segmento"), ("Circunferencia((0,0), 2)", "circulo"), ("Recta((0,0), (1,1))", "recta"), ("x < 2", "region"), ("{1, 2}", "lista"), ("g: y = 2x + 1", "funcion"), ("f(x) = si(x < 0, -x, x^2)", "funcion")])
 def test_cada_clase_se_entiende_y_se_dibuja(texto, clase):
     h = hoja(texto)
     assert h.errores == [""] and h.objetos[0].clase == clase
     d = h.dibujo(-5, 5, -5, 5)
-    assert h.errores == [""] and (clase == "parametro" or d["lineas"] or d["puntos"] or d["campo"])
+    assert h.errores == [""] and (clase in ("parametro", "lista") or d["lineas"] or d["puntos"] or d["campo"] or d["mapas"])
 
 
 def test_notacion():
     f = lambda t, v: float(ex(t).subs(C.X, v))
-    assert f("2x(x+1)", 3) == 24 and f("(x+1)(x-1)", 3) == 8 and f("3 x^2", 2) == 12 and f("2^3x", 1) == 8 and f("1.5e2 + x", 0) == 150 and f("2e", 0) == pytest.approx(2 * math.e)
+    assert f("2x(x+1)", 3) == 24 and f("(x+1)(x-1)", 3) == 8 and f("3 x^2", 2) == 12 and f("2^3x", 1) == 8 and f("1.5e2 + x", 0) == 150
+    assert hoja("2e").texto_de(0) == "5.4366" and hoja("5!").texto_de(0) == "120" and hoja("90°").texto_de(0) == "1.5708"
 
 
 def test_parametros_automaticos_orden_y_deslizador():
@@ -46,7 +47,7 @@ def test_parametros_automaticos_orden_y_deslizador():
     assert "ya está definido" in " ".join(hoja("a = 1", "a = 2").errores)
 
 
-@pytest.mark.parametrize("mala", ["__import__('os').system('ls')", "x.real", "[1,2]", "lambda: 1", "exp", "x +", "sin(x, 2, 3)", "'a'", "1/0", "9^9^9^9", "x < 2", "sin = 3", "Derivada()", "f(x) = 1 = 2", "x if x else 1"])
+@pytest.mark.parametrize("mala", ["__import__('os').system('ls')", "x.real", "[1,2]", "lambda: 1", "exp", "x +", "sin(x, 2, 3)", "'a'", "1/0", "9^9^9^9", "sin = 3", "Derivada()", "f(x) = 1 = 2", "x if x else 1"])
 def test_lo_que_no_vale_se_dice_y_no_se_ejecuta(mala):
     assert hoja(mala).errores[0]
 
@@ -160,3 +161,11 @@ def test_medidas_sobre_las_curvas_de_un_modelo():
 def test_rango_del_deslizador(valor, rango):
     h = hoja(f"a = {valor}")
     assert tuple(h.rango("a")[:2]) == rango
+
+
+def test_la_superficie_se_corta_en_el_borde_del_cubo():
+    h = C.Hoja()
+    h.agregar("f(x,y) = x^2 - y^2")
+    zs = [p[2] for q in h.escena(5.0)["caras"] for p in q["v"]]
+    assert max(zs) == pytest.approx(5) and min(zs) == pytest.approx(-5)
+    assert h.escena(5.0)["caras"] and all(len(q["v"]) >= 3 for q in h.escena(5.0)["caras"])

@@ -1,14 +1,12 @@
-"""studio/sim_app/servicios/calculadora.py — la hoja de la calculadora gráfica: lo que se escribe («f(x) = a x^2 + 1», «x^2 + y^2 = 4», «A = (1, 2)», «y' = y - x») se entiende, se dibuja y se calcula.
+"""studio/sim_app/servicios/calculadora.py — la hoja de la calculadora: sus líneas, sus parámetros, lo que se dibuja en el plano y en el espacio, y lo que mide.
 
-Objetivo: la entrada algebraica de GeoGebra dentro del studio: funciones, parámetros con deslizador, curvas implícitas y paramétricas, curvas de
-  nivel, campos de direcciones, puntos y construcciones, y sobre ellas raíces, extremos, intersecciones, tangente, área y cálculo simbólico.
-Método: cada línea se normaliza (potencia, producto implícito), se analiza con `ast` y se traduce a SymPy por lista blanca; lo que falta por
-  definir se vuelve un parámetro. El dibujo muestrea con numpy y corta donde hay una asíntota; lo implícito, con contourpy. Las raíces y los
-  extremos se buscan por cambio de signo y se afinan por bisección sobre la expresión, no sobre la malla.
+Objetivo: la entrada algebraica de GeoGebra dentro del studio (funciones, ecuaciones, puntos, construcciones, listas, matrices, textos,
+  celdas y cuerpos), con deslizadores para lo que falta por definir.
+Método: el orden de las líneas no importa: se leen las que ya se pueden hasta que no queda ninguna. El lenguaje es de `lenguaje`, las órdenes
+  de `ordenes` y `figuras`, y el cálculo con números de `numerico`.
 Fundamento: doc-técnica (SymPy, contourpy) y decisión de diseño (docs/decisiones.md, 2026-12-23).
-Alternativa: `sympy.sympify` del texto. Se descarta: usa `eval` y ejecutaría lo que traiga una hoja ajena.
-Límite: dos dimensiones; una variable independiente por función; las raíces dobles se hallan como extremos que tocan el eje; no hay lugar
-  geométrico, hoja de cálculo ni demostración automática. La calculadora explora: un resultado suyo no es un modelo verificado del laboratorio.
+Alternativa: incrustar GeoGebra. Se descarta: otro programa, con otro formato y sin los modelos del laboratorio.
+Límite: la calculadora explora: un resultado suyo no es un modelo verificado del laboratorio. No hay tortuga, sonido ni modo examen.
 """
 from __future__ import annotations
 
@@ -21,57 +19,89 @@ from dataclasses import dataclass, field
 import numpy as np
 import sympy as sp
 
+from sim_app.servicios import figuras as fig
+from sim_app.servicios import numerico as num
+from sim_app.servicios import ordenes as _ordenes  # noqa: F401  (registra las órdenes)
 from sim_app.servicios.calculadora_datos import EJEMPLOS, ROLES, SIMBOLICO  # noqa: F401
+from sim_app.servicios.lenguaje import CONSTANTES, FUNCIONES, ORDENES, USOS, VARIABLES, T, X, Y, Z, Contexto, ErrorHoja, Espera, Falta, Objeto, analizar, cifra, plano, simbolo  # noqa: F401
+from sim_app.servicios.numerico import area, ceros, extremos, inflexiones, intersecciones, raices, simbolico, tabla, tangente, trayectoria  # noqa: F401
 
-X, Y, T = sp.Symbol("x", real=True), sp.Symbol("y", real=True), sp.Symbol("t", real=True)
-VARIABLES = {"x": X, "y": Y, "t": T}
-CONSTANTES = {"pi": sp.pi, "π": sp.pi, "e": sp.E}
-FUNCIONES = {"exp": sp.exp, "ln": sp.log, "log": sp.log, "log10": lambda v: sp.log(v, 10), "sqrt": sp.sqrt, "raiz": sp.sqrt, "abs": sp.Abs, "sin": sp.sin, "sen": sp.sin,
-             "cos": sp.cos, "tan": sp.tan, "asin": sp.asin, "acos": sp.acos, "atan": sp.atan, "sinh": sp.sinh, "cosh": sp.cosh, "tanh": sp.tanh, "sign": sp.sign,
-             "floor": sp.floor, "ceil": sp.ceiling, "min": sp.Min, "max": sp.Max, "si": lambda c, a, b=sp.nan: sp.Piecewise((a, c), (b, True))}
-COMANDOS = ("Derivada", "Integral", "Tangente", "Taylor", "Segmento", "Recta", "Circunferencia", "Poligono", "Polígono")
-_COMPARAR = {ast.Lt: sp.Lt, ast.LtE: sp.Le, ast.Gt: sp.Gt, ast.GtE: sp.Ge}
-MUESTRAS = 1200
+VISTA = (-10.0, 10.0, -7.0, 7.0)
+EN_3D = ("funcion2", "nivel", "superficie", "esfera", "solido", "plano", "implicita3", "parametrica3", "punto3", "trazo3", "recta3")
+_PARAMETRO = re.compile(r"\s*([^\W\d]\w*)\s*=\s*([-+−]?\s*(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?)\s*$")
+_FUNCION = re.compile(r"^([^\W\d]\w*'*)\s*\(\s*([^\W\d]\w*(?:\s*,\s*[^\W\d]\w*){0,2})\s*\)$")
 
 
-class ErrorHoja(ValueError):
-    """La línea no se entiende o no se puede calcular; el mensaje va a la ventana."""
+def _es_parametro(texto: str):
+    return _PARAMETRO.match(texto) if not re.match(r"\s*[xyzt]\s*=", texto) else None
 
 
-def normalizar(texto: str) -> str:
-    """La línea en notación de Python: ^, ·, −, ≤, f'(x) y el producto implícito (2x, 2(x+1), (x+1)(x-1), 3 sin(x), a x)."""
-    t = str(texto).strip()
-    for a, b in (("^", "**"), ("·", "*"), ("×", "*"), ("−", "-"), ("≤", "<="), ("≥", ">="), ("²", "**2"), ("³", "**3")):
-        t = t.replace(a, b)
-    t = re.sub(r"\b([A-Za-z]\w*)('+)\s*\(", lambda m: f"D{len(m.group(2))}_{m.group(1)}(", t)
-    t = re.sub(r"(?<![\w.])(\d+\.?\d*|\.\d+)\s*(?![eE][-+]?\d)(?=[^\W\d]|\()", r"\1*", t)
-    t = re.sub(r"\)\s*(?=[\w(])", ")*", t)
-    return re.sub(r"(?<=\w)\s+(?=[\w(])", "*", t)
+def _limpio(nombre: str) -> str:
+    """El nombre como lo ve el lenguaje: sin llaves en el subíndice y con las comillas como `_p`."""
+    n = re.sub(r"_\{(\w+)\}", r"_\1", nombre.strip())
+    return re.sub(r"'+$", lambda m: "_" + "p" * len(m.group()), n)
 
 
-@dataclass
-class Objeto:
-    """Una línea ya entendida. `clase`: parametro · funcion · vertical · implicita · parametrica · nivel · campo · punto · trazo."""
-    clase: str
-    nombre: str = ""
-    expr: object = None                                   # SymPy; en un punto o paramétrica, (x, y); en un trazo, una lista de vértices
-    cerrado: bool = False
-    libre: bool = False                                   # un punto de coordenadas escritas: se puede arrastrar
+def con_nombre(texto: str):
+    """(nombre, ecuación) de una ecuación con nombre («r: y = 2x + 1»), o ("", texto)."""
+    m = re.match(r"^\s*([^\W\d][\w{}]*'*)\s*:(?!=)\s*(.+)$", texto, re.S)
+    return (m.group(1), m.group(2)) if m and partir(m.group(2))[0] is not None else ("", texto)
+
+
+def partir(texto: str):
+    """(izquierda, derecha) por el = principal de la línea, o (None, texto) si no lo hay."""
+    t, hondo, comillas = texto.replace(":=", "="), 0, False
+    donde = []
+    for i, q in enumerate(t):
+        if q == '"':
+            comillas = not comillas
+        elif not comillas:
+            hondo += (q in "([{") - (q in ")]}")
+            if q == "=" and hondo == 0 and t[i - 1:i] not in ("<", ">", "!", "=") and t[i + 1:i + 2] != "=":
+                donde.append(i)
+    if len(donde) > 1:
+        raise ErrorHoja("Una línea lleva un solo signo =")
+    return (t[:donde[0]].strip(), t[donde[0] + 1:].strip()) if donde else (None, t.strip())
 
 
 @dataclass
 class Hoja:
-    """Las líneas de la hoja y sus parámetros. `calcular()` las entiende en orden y deja objetos, errores y parámetros nuevos."""
-    lineas: list = field(default_factory=list)            # [{texto, visible, rol}]
-    rangos: dict = field(default_factory=dict)            # parámetro: [mín, máx, paso]
+    """Las líneas ({texto, visible, rol} y, si se piden, `si`, `rastro` y `nota`), los rangos de los parámetros y la vista."""
+    lineas: list = field(default_factory=list)
+    rangos: dict = field(default_factory=dict)
     objetos: list = field(default_factory=list)
     errores: list = field(default_factory=list)
+    _vista: tuple = VISTA
+    semilla: int = 1
+    carpeta: str = ""                                     # donde se busca una imagen citada por su nombre
+
+    def __post_init__(self):
+        self._entorno, self._definidos, self._leidas, self._linea, self._tiradas, self._miro = {}, {}, {}, 0, 0, False
+
+    # leer la vista o el azar deja dicho que la línea depende de ellos (`_leer`)
+    @property
+    def vista(self) -> tuple:
+        self._miro = True
+        return self._vista
+
+    @vista.setter
+    def vista(self, v) -> None:
+        self._vista = tuple(v)
 
     # --- editar
     def agregar(self, texto: str) -> int:
         self.lineas.append({"texto": texto.strip(), "visible": True, "rol": ROLES[sum(1 for q in self.lineas if not _es_parametro(q["texto"])) % len(ROLES)]})
         self.calcular()
         return len(self.lineas) - 1
+
+    def fijar(self, nombre: str, texto: str) -> None:
+        """Reescribe la línea que define `nombre`, o la añade."""
+        for q in self.lineas:
+            izq = _izquierda(q["texto"])
+            if izq and _limpio(izq.split("(")[0]) == _limpio(nombre):
+                q["texto"] = f"{izq} = {texto}"
+                return
+        self.lineas.append({"texto": f"{nombre} = {texto}", "visible": True, "rol": ROLES[len(self.lineas) % len(ROLES)]})
 
     def fijar_parametro(self, nombre: str, valor: float) -> None:
         for q in self.lineas:
@@ -98,45 +128,123 @@ class Hoja:
             try:
                 self._leer()
                 return
-            except _Falta as f:
+            except Falta as f:
                 self.lineas.append({"texto": f"{f.args[0]} = 1", "visible": True, "rol": "gris"})
         raise ErrorHoja("Hay demasiados nombres sin definir en una sola línea")
 
     def _leer(self) -> None:
         n = len(self.lineas)
+        antes, ahora = getattr(self, "_leidas", {}), {}      # lo que no cambió no se vuelve a calcular
         self.objetos, self.errores = [None] * n, [""] * n
+        izqs = [_izquierda(q["texto"]) for q in self.lineas]
+        nombres = [_limpio(i.split("(")[0]) if i and re.match(r"^[^\W\d][\w{}]*'*\s*(\(|$)", i) else "" for i in izqs]
         definidos = {}
-        for q in self.lineas:
-            m = re.match(r"\s*([^\W\d]\w*)\s*(\(\s*[xt]\s*\))?\s*=(?!=)", q["texto"])
-            if m and m.group(1) not in VARIABLES:
-                definidos[m.group(1)] = definidos.get(m.group(1), 0) + 1
-        entorno, pendientes = {}, list(range(n))
+        for m in nombres:
+            if m and m not in VARIABLES:
+                definidos[m] = definidos.get(m, 0) + 1
+        entorno, pendientes = {}, [i for i in range(n) if self.lineas[i]["texto"].strip()]
         while pendientes:                                  # el orden de las líneas no importa: se resuelven las que ya se pueden
             quedan = []
             for i in pendientes:
-                texto = self.lineas[i]["texto"]
-                if not texto.strip():
-                    continue
                 try:
-                    o = _entender(texto, entorno, definidos)
+                    texto = self.lineas[i]["texto"]
+                    self._linea, self._tiradas, self._miro = i, 0, False
+                    v = antes.get(texto)
+                    if v and all(entorno.get(k) is q for k, q in v[1].items()) and v[2] in (None, self._vista) and v[3] in (None, (self.semilla, i)):
+                        o = v[0]
+                    elif v and any(k not in entorno and definidos.get(k) for k in v[1]):
+                        raise Espera(texto)
+                    else:
+                        c = Contexto(entorno, definidos, self)
+                        o = entender(texto, c)
+                        v = (o, c.usados, self._vista if self._miro else None, (self.semilla, i) if self._tiradas else None)
+                    ahora[texto] = v
                     if o.nombre and definidos.get(o.nombre, 0) > 1 and o.nombre in entorno:
                         raise ErrorHoja(f"«{o.nombre}» ya está definido en otra línea")
                     self.objetos[i] = o
                     if o.nombre:
                         entorno[o.nombre] = o
-                except _Espera:
+                except Espera:
                     quedan.append(i)
-                except ErrorHoja as e:
-                    self.errores[i] = str(e)
-                    m = re.match(r"\s*([^\W\d]\w*)", texto)
-                    if m:
-                        definidos.pop(m.group(1), None) if m.group(1) not in entorno else None
-                        definidos.setdefault("\0" + m.group(1), 1)            # para no convertir en parámetro lo que falló
+                except (ErrorHoja, RecursionError) as e:
+                    self.errores[i] = str(e) if isinstance(e, ErrorHoja) else "La línea es demasiado complicada"
+                    if nombres[i] and nombres[i] not in entorno:
+                        definidos.pop(nombres[i], None)
+                        definidos.setdefault("\0" + nombres[i], 1)            # para no convertir en parámetro lo que falló
             if len(quedan) == len(pendientes):
                 for i in quedan:
                     self.errores[i] = "Depende de sí misma o de una línea con error"
-                return
+                break
             pendientes = quedan
+        self._leidas = ahora
+        self._entorno, self._definidos = entorno, definidos
+
+    def contexto(self) -> Contexto:
+        return Contexto(self._entorno, self._definidos, self)
+
+    def se_ve(self, i: int) -> bool:
+        """¿La línea se dibuja? Su casilla y, si la tiene, su condición."""
+        q = self.lineas[i]
+        if not q["visible"] or self.objetos[i] is None:
+            return False
+        if q.get("si"):
+            try:
+                c = self.contexto()
+                return c.cierto(c.valor(q["si"]))
+            except (ErrorHoja, Falta, Espera):
+                return True
+        return True
+
+    def azar(self):
+        """Un generador para cada tirada de la hoja: el mismo resultado mientras no se pida otro (`semilla`)."""
+        self._tiradas += 1
+        return np.random.default_rng([self.semilla, getattr(self, "_linea", 0), self._tiradas])
+
+    def _copia(self, sin: tuple = ()) -> "Hoja":
+        h = Hoja([dict(q) for q in self.lineas if not any(plano(s) in plano(q["texto"]) for s in sin)], dict(self.rangos), _vista=self._vista, semilla=self.semilla, carpeta=self.carpeta)
+        h._tiradas, h._leidas = 0, dict(getattr(self, "_leidas", {}))
+        return h
+
+    def recorrer(self, punto: str, nombre: str, pasos: int = 90) -> list[tuple]:
+        """Las posiciones de `punto` cuando `nombre` (un parámetro, o un punto puesto con PuntoEn) recorre su rango."""
+        h = self._copia(("LugarGeométrico", "Locus", "Demuestra", "Prove", "Envolvente("))
+        linea = next((q for q in h.lineas if _limpio((_izquierda(q["texto"]) or "").split("(")[0]) == nombre), None)
+        if linea is None:
+            raise ErrorHoja(f"No encuentro «{nombre}»")
+        m = re.match(r"^(.*,\s*)([-+]?[\d.]+(?:[eE][-+]?\d+)?)\s*\)\s*$", linea["texto"]) if not _es_parametro(linea["texto"]) else None
+        if not _es_parametro(linea["texto"]) and not m:
+            raise ErrorHoja(f"«{nombre}» debe ser un parámetro o un punto puesto con PuntoEn")
+        lo, hi = (0.0, 1.0) if m else (self.rangos.get(nombre) or [-5.0, 5.0])[:2]
+        ps = []
+        for k in range(pasos + 1):
+            v = lo + (hi - lo) * k / pasos
+            linea["texto"] = f"{m.group(1)}{v:.10g})" if m else f"{nombre} = {v:.10g}"
+            h._leer()
+            o = h._entorno.get(punto)
+            if o is not None and o.clase == "punto":
+                try:
+                    ps.append(h.contexto().p(o.expr)[:2])
+                except ErrorHoja:
+                    continue
+        if len(ps) < 2:
+            raise ErrorHoja(f"«{punto}» no es un punto que dependa de «{nombre}»")
+        return ps
+
+    def sacudir(self, nodo) -> bool:
+        """¿Hay alguna posición de los puntos libres en que la relación falla? (25 posiciones al azar)."""
+        h, rng = self._copia(("Demuestra", "Prove")), np.random.default_rng(7)
+        libres = [q for q in h.lineas if re.search(r"=\s*\(\s*[-+]?[\d.]+\s*,\s*[-+]?[\d.]+\s*\)\s*$", q["texto"])]
+        for _ in range(25):
+            for q in libres:
+                q["texto"] = q["texto"].split("=")[0] + f"= ({rng.uniform(-6, 6):.6f}, {rng.uniform(-6, 6):.6f})"
+            h._leer()
+            try:
+                c = h.contexto()
+                if not c.cierto(c.ver(nodo)):
+                    return True
+            except (ErrorHoja, Falta, Espera):
+                continue                                   # una posición degenerada no dice nada
+        return False
 
     # --- funciones por nombre
     def funciones(self) -> list[tuple[str, int]]:
@@ -150,507 +258,398 @@ class Hoja:
         return o.expr.subs(self._sustituir()) if con_valores else o.expr
 
     def _sustituir(self) -> dict:
-        return {_simbolo(k): v for k, v in self.valores().items()}
+        return {simbolo(k): v for k, v in self.valores().items()}
+
+    def texto_de(self, i: int) -> str:
+        """Lo que vale la línea, para verlo junto a ella; vacío si ya se lee en lo escrito."""
+        o = self.objetos[i]
+        if o is None or o.clase in ("parametro", "funcion", "funcion2", "nivel", "campo", "boton", "tabla", "parametrica", "parametrica3", "superficie", "imagen", "vertical"):
+            return ""
+        if o.clase == "punto" and o.libre and "=" in self.lineas[i]["texto"] and "PuntoEn" not in self.lineas[i]["texto"]:
+            return ""
+        c = self.contexto()
+        try:
+            if o.clase == "logico":
+                return "" if o.libre else "verdadero" if o.expr else "falso"
+            if o.clase in ("solido", "esfera", "plano", "recta3", "implicita3", "trazo3"):
+                return ""
+            v = o.expr if o.clase in ("valor", "punto", "punto3", "lista", "texto", "ecuacion") else o
+            t = c.escribir(fig.figura(c, v) if o.clase == "implicita" and "sobre" not in o.datos else v).replace("$", "")
+            if o.clase == "valor" and re.search(r"[ÁáAa]ng(ulo|le)\b", self.lineas[i]["texto"]):
+                t += f" rad = {cifra(math.degrees(c.n(v)))}°"
+            return "" if t in ("implicita", "region", "densidad", "tramos", "poligonal", "distribucion") else t[:400]
+        except (ErrorHoja, TypeError, ValueError, ZeroDivisionError):
+            return ""
 
     # --- guardar
     def a_json(self) -> str:
-        return json.dumps({"esquema": 1, "lineas": self.lineas, "rangos": self.rangos}, ensure_ascii=False, indent=1)
+        d = {"esquema": 2, "lineas": self.lineas, "rangos": self.rangos, "vista": list(self._vista)}
+        return json.dumps(d, ensure_ascii=False, indent=1)
 
     @classmethod
     def de_json(cls, texto: str) -> "Hoja":
         d = json.loads(texto)
-        if not isinstance(d, dict) or d.get("esquema") != 1 or not isinstance(d.get("lineas"), list):
+        if not isinstance(d, dict) or d.get("esquema") not in (1, 2) or not isinstance(d.get("lineas"), list):
             raise ErrorHoja("Ese archivo no es una hoja de la calculadora")
-        h = cls([{"texto": str(q["texto"]), "visible": bool(q.get("visible", True)), "rol": q["rol"] if q.get("rol") in (*ROLES, "gris") else "azul"} for q in d["lineas"]],
-                {str(k): [float(x) for x in v][:3] for k, v in (d.get("rangos") or {}).items() if len(v) == 3})
+        lineas = []
+        for q in d["lineas"]:
+            f = {"texto": str(q["texto"]), "visible": bool(q.get("visible", True)), "rol": q["rol"] if q.get("rol") in (*ROLES, "gris") else "azul"}
+            f.update({k: str(q[k]) for k in ("si", "nota") if q.get(k)})
+            lineas.append({**f, "rastro": True} if q.get("rastro") else f)
+        h = cls(lineas, {str(k): [float(x) for x in v][:3] for k, v in (d.get("rangos") or {}).items() if len(v) == 3})
+        v = d.get("vista")
+        if isinstance(v, list) and len(v) == 4 and v[1] > v[0] and v[3] > v[2]:
+            h.vista = tuple(map(float, v))
         h.calcular()
         return h
 
     # --- dibujar
     def dibujo(self, xmin: float, xmax: float, ymin: float, ymax: float) -> dict:
-        """Lo que pinta `PlanoXY`: lineas [{x, y, rol, nombre, linea}] con cortes en None, puntos, campo y rellenos."""
-        d = {"lineas": [], "puntos": [], "campo": [], "rellenos": []}
-        val = self._sustituir()
+        """Lo que pinta `PlanoXY`: líneas con cortes en None, puntos, flechas, campo, rellenos, mapas, textos e imágenes."""
+        self.vista = (xmin, xmax, ymin, ymax)
+        d = {k: [] for k in ("lineas", "puntos", "campo", "rellenos", "barras", "flechas", "textos", "imagenes", "mapas")}
+        c = self.contexto()
         for i, (q, o) in enumerate(zip(self.lineas, self.objetos)):
-            if o is None or not q["visible"] or o.clase == "parametro":
+            if o is None or o.clase == "parametro" or not self.se_ve(i):
                 continue
             base = {"rol": q["rol"], "nombre": o.nombre or q["texto"], "linea": i}
             try:
-                if o.clase == "funcion":
-                    xs = np.linspace(xmin, xmax, MUESTRAS)
-                    ys = _cortar(xs, _numerica(o.expr.subs(val), X)(xs), ymax - ymin, o.expr.subs(val))
-                    d["lineas"].append({**base, "x": _lista(xs), "y": _lista(ys)})
-                elif o.clase == "vertical":
-                    v = float(o.expr.subs(val))
-                    d["lineas"].append({**base, "x": [v, v], "y": [ymin, ymax]})
-                elif o.clase == "parametrica":
-                    ts = np.linspace(0, 2 * np.pi, MUESTRAS)
-                    d["lineas"].append({**base, "x": _lista(_numerica(o.expr[0].subs(val), T)(ts)), "y": _lista(_numerica(o.expr[1].subs(val), T)(ts))})
-                elif o.clase in ("implicita", "nivel"):
-                    d["lineas"] += _contornos(o.expr.subs(val), (xmin, xmax, ymin, ymax), base, o.clase == "nivel")
-                elif o.clase == "campo":
-                    d["campo"].append({**base, "tramos": _campo(o.expr.subs(val), (xmin, xmax, ymin, ymax))})
-                elif o.clase == "punto":
-                    x, y = (float(c.subs(val)) for c in o.expr)
-                    d["puntos"].append({**base, "nombre": o.nombre, "x": x, "y": y, "libre": o.libre})
-                elif o.clase == "trazo":
-                    ps = [(float(a.subs(val)), float(b.subs(val))) for a, b in o.expr]
-                    if o.cerrado:
-                        ps.append(ps[0])
-                        d["rellenos"].append({"rol": q["rol"], "x": [p[0] for p in ps], "y": [p[1] for p in ps]})
-                    d["lineas"].append({**base, "x": [p[0] for p in ps], "y": [p[1] for p in ps]})
-            except (TypeError, ValueError, ZeroDivisionError, OverflowError) as e:
+                self._pintar(c, d, o, base)
+            except (TypeError, ValueError, ZeroDivisionError, OverflowError, ArithmeticError) as e:
                 self.errores[i] = str(e) if isinstance(e, ErrorHoja) else "No se puede calcular con estos valores"
         return d
 
+    def _pintar(self, c, d, o, base) -> None:
+        x0, x1, y0, y1 = self._vista
+        fijo, k, q = c.fijo, o.clase, o.datos
+        linea = lambda x, y, **m: d["lineas"].append({**base, "x": num.lista(x), "y": num.lista(y), **m})
+        poli = lambda v, **m: linea([p[0] for p in v], [p[1] for p in v], **m)
+        lleno = lambda v: d["rellenos"].append({"rol": base["rol"], "x": [float(p[0]) for p in v], "y": [float(p[1]) for p in v]})
+        if k == "funcion":
+            xs, e = np.linspace(x0, x1, num.MUESTRAS), fijo(o.expr)
+            linea(xs, num.cortar(xs, num.numerica(e, X)(xs), y1 - y0, e))
+        elif k == "vertical":
+            v = c.n(o.expr)
+            linea([v, v], [y0, y1])
+        elif k == "parametrica":
+            ts = np.linspace(q.get("t0", 0.0), q.get("t1", 2 * np.pi), num.MUESTRAS)
+            linea(*(num.numerica(fijo(e), T)(ts) for e in o.expr))
+        elif k in ("implicita", "nivel", "funcion2"):
+            e = fijo(o.expr)
+            if k == "implicita" and not e.free_symbols & {X, Y}:
+                raise ErrorHoja("Esa ecuación no depende de x ni de y")
+            d["lineas"] += num.contornos(e, (x0, x1, y0, y1), base, k != "implicita")
+        elif k == "ecuacion":
+            v = clasificar(o.nombre, o.expr, "", c, dibujar=True)
+            if v.clase != "ecuacion":                             # «k = 4», en una letra que no es del plano, se lee pero no se dibuja
+                self._pintar(c, d, v, base)
+        elif k == "campo":
+            d["campo"].append({**base, "tramos": num.campo(fijo(o.expr), (x0, x1, y0, y1))})
+        elif k == "punto":
+            x, y = c.p(o.expr)
+            d["puntos"].append({**base, "nombre": o.nombre, "x": x, "y": y, "libre": o.libre})
+        elif k in ("recta", "semirrecta", "segmento"):
+            v = _recortar(q, x0, x1, y0, y1)
+            if v:
+                poli(v)
+        elif k in ("circulo", "conica", "arco"):
+            g, a, b = fig.camino(c, o)
+            t = np.linspace(a, b, 721)
+            x, y = (np.array(v, float) for v in g(t))
+            lejos = (np.abs(x - (x0 + x1) / 2) > 30 * (x1 - x0)) | (np.abs(y - (y0 + y1) / 2) > 30 * (y1 - y0))
+            x[lejos] = np.nan
+            if q.get("sector"):
+                v = [q["c"], *zip(x, y), q["c"]]
+                lleno(v)
+                poli(v)
+            else:
+                linea(x, y)
+        elif k == "poligono":
+            lleno(q["v"])
+            poli([*q["v"], q["v"][0]])
+        elif k == "poligonal":
+            poli(q["v"])
+        elif k == "vector" and len(q["p"]) == 2:
+            d["flechas"].append({**base, "p": list(q["p"]), "q": list(q["q"])})
+        elif k == "tramos":
+            v = [p for t in q["tramos"] for p in (*t, (np.nan, np.nan))]
+            poli(v)
+            if q.get("relleno"):
+                lleno(q["relleno"])
+            d["puntos"] += [{**base, "nombre": "", "x": x, "y": y, "libre": False} for x, y in q["puntos"]]
+        elif k == "rectangulos":
+            for a, b, h in q["cajas"]:
+                h0, h1 = h if isinstance(h, tuple) else (h, h)
+                lleno([(a, 0), (a, h0), (b, h1), (b, 0)])
+                poli([(a, 0), (a, h0), (b, h1), (b, 0), (a, 0)])
+        elif k == "area":
+            xs = np.linspace(q["a"], q["b"], 300)
+            a, b = num.numerica(q["f"], X)(xs), num.numerica(q["g"], X)(xs) if q["g"] is not None else np.zeros(300)
+            lleno([*zip(xs, a), *list(zip(xs, b))[::-1]])
+        elif k == "distribucion":
+            from sim_app.servicios import probabilidad as prob
+            f = (lambda x: prob.acumulada(q["id"], x, q["valores"])) if q["acumulada"] else (lambda x: prob.densidad(q["id"], x, q["valores"]))
+            if prob.D[q["id"]][2]:
+                for x in range(max(math.ceil(x0), 0), min(math.floor(x1), math.ceil(x0) + 400) + 1):
+                    lleno([(x - 0.4, 0), (x - 0.4, f(x)), (x + 0.4, f(x)), (x + 0.4, 0)])
+            else:
+                xs = np.linspace(x0, x1, 500)
+                linea(xs, [f(float(x)) for x in xs])
+        elif k in ("densidad", "region"):
+            n = 200 if k == "region" else 90
+            gx, gy = np.meshgrid(np.linspace(x0, x1, n), np.linspace(y0, y1, n))
+            if k == "region":
+                v = np.broadcast_to(np.asarray(sp.lambdify((X, Y), o.expr.subs(c.parametros()), "numpy")(gx, gy), float), gx.shape)
+            else:
+                v = num.numerica(fijo(o.expr), X, Y)(gx, gy)
+                lo, hi = np.nanmin(v), np.nanmax(v)
+                v = (v - lo) / ((hi - lo) or 1)
+            d["mapas"].append({"rol": base["rol"], "n": n, "x0": x0, "x1": x1, "y0": y0, "y1": y1, "v": np.nan_to_num(np.round(v, 3)).ravel().tolist(), "region": k == "region"})
+        elif k == "texto":
+            en = q.get("en")
+            d["textos"].append({**base, "x": en[0] if en else None, "y": en[1] if en else None, "texto": o.expr})
+        elif k == "imagen":
+            a, b = q["a"], q["b"] or (q["a"][0] + (x1 - x0) / 4, q["a"][1])
+            d["imagenes"].append({"ruta": q["ruta"], "x": a[0], "y": a[1], "ancho": abs(b[0] - a[0])})
+        elif k == "lista":
+            for v in o.expr[:3000]:
+                if isinstance(v, sp.Basic) and v.has(sp.I):        # una solución compleja se lee, no se dibuja
+                    continue
+                if isinstance(v, (Objeto, list)) or (isinstance(v, tuple) and len(v) == 2) or isinstance(v, (sp.Eq, sp.core.relational.Relational)) or (isinstance(v, sp.Expr) and v.free_symbols & {X, Y}):
+                    self._pintar(c, d, v if isinstance(v, Objeto) else Objeto("lista", expr=v) if isinstance(v, list) else clasificar("", v, "", c, dibujar=True), base)
 
-class _Falta(Exception):
-    """Un nombre que no define ninguna línea: se añade como parámetro."""
+    # --- el espacio
+    def hay_espacio(self) -> bool:
+        def es(o):
+            return o.clase in EN_3D or (o.clase == "lista" and any(isinstance(v, tuple) and len(v) == 3 or isinstance(v, Objeto) and v.clase in EN_3D for v in o.expr))
+        return any(o is not None and es(o) and self.se_ve(i) for i, o in enumerate(self.objetos))
 
-
-class _Espera(Exception):
-    """Un nombre que define otra línea que aún no se ha leído."""
-
-
-def _es_parametro(texto: str):
-    return re.match(r"\s*([^\W\d]\w*)\s*=\s*([-+−]?\s*(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?)\s*$", texto) if not re.match(r"\s*[xyzt]\s*=", texto) else None
-
-
-def _simbolo(nombre: str):
-    return sp.Symbol(nombre, real=True)
-
-
-def _lista(v) -> list:
-    return [float(q) if math.isfinite(q) else None for q in np.asarray(v, float)]
-
-
-def _numerica(expr, *variables):
-    """La expresión como función de numpy; lo complejo y lo infinito, NaN."""
-    sobran = expr.free_symbols - set(variables)
-    if sobran:
-        raise ErrorHoja("Falta el valor de " + ", ".join(sorted(map(str, sobran))))
-    f = sp.lambdify(variables, expr, modules=["numpy", {"Abs": np.abs}])
-
-    def g(*vs):
-        vs = [np.asarray(v, dtype=complex) for v in vs]
-        with np.errstate(all="ignore"):
+    def escena(self, medio: float = 5.0) -> dict:
+        """Lo que pinta `Espacio3D`, en un cubo de lado 2·medio: caras, líneas y puntos con sus coordenadas."""
+        s = {"caras": [], "lineas": [], "puntos": [], "medio": medio}
+        c = self.contexto()
+        for i, (q, o) in enumerate(zip(self.lineas, self.objetos)):
+            if o is None or not self.se_ve(i):
+                continue
             try:
-                r = np.asarray(f(*vs), dtype=complex)
-            except TypeError:                              # floor, Min, Max, sign, Piecewise: solo admiten reales
-                r = np.asarray(f(*[v.real for v in vs]), dtype=complex)
-        r = np.broadcast_to(r, np.broadcast_shapes(*[v.shape for v in vs]))
-        return np.where((np.abs(r.imag) > 1e-9 * (1 + np.abs(r.real))) | ~np.isfinite(r.real), np.nan, r.real)
-    return g
+                self._pintar3(c, s, o, {"rol": q["rol"], "nombre": o.nombre}, medio)
+            except (TypeError, ValueError, ZeroDivisionError, OverflowError, ArithmeticError) as e:
+                self.errores[i] = str(e) if isinstance(e, ErrorHoja) else "No se puede calcular con estos valores"
+        return s
+
+    def _pintar3(self, c, s, o, base, m) -> None:
+        k, q = o.clase, o.datos
+        hilo = lambda v: s["lineas"].append({**base, "v": [[float(a) for a in p] if all(math.isfinite(a) and abs(a) < 50 * m for a in p) else None for p in v]})
+
+        def malla(fx, fy, fz, u, v, n=30, lisa=False):
+            gu, gv = np.meshgrid(np.linspace(*u, n), np.linspace(*v, n), indexing="ij")
+            P = np.stack([np.broadcast_to(np.asarray(f(gu, gv), float), gu.shape) for f in (fx, fy, fz)], -1)
+            for i in range(n - 1):
+                for j in range(n - 1):
+                    w = [P[i, j], P[i + 1, j], P[i + 1, j + 1], P[i, j + 1]]
+                    if all(np.isfinite(p).all() and np.abs(p).max() <= 50 * m for p in w):
+                        w = _al_cubo([p.tolist() for p in w], m)
+                        if len(w) > 2:
+                            s["caras"].append({**base, "v": w})
+        if k in ("funcion2", "nivel"):
+            malla(lambda a, b: a, lambda a, b: b, num.numerica(c.fijo(o.expr), X, Y), (-m, m), (-m, m))
+        elif k == "superficie":
+            malla(*(num.numerica(c.fijo(e), X, Y) for e in o.expr), q["u"], q["v"])
+        elif k == "esfera":
+            (a, b, z), r = q["c"], q["r"]
+            malla(lambda u, v: a + r * np.sin(u) * np.cos(v), lambda u, v: b + r * np.sin(u) * np.sin(v), lambda u, v: z + r * np.cos(u), (0, np.pi), (0, 2 * np.pi), 24)
+        elif k == "solido":
+            s["caras"] += [{**base, "v": [list(p) for p in f], "borde": not q.get("redondo") or None} for f in q["caras"]]
+        elif k == "plano":
+            v = _plano_en_cubo(q["n"], q["k"], m)
+            if v:
+                s["caras"].append({**base, "v": v, "borde": True})
+        elif k == "implicita3":
+            for eje in (Z, X):                             # la superficie, por sus cortes con planos paralelos
+                otros = [v for v in (X, Y, Z) if v != eje]
+                for h in np.linspace(-m, m, 17):
+                    e = o.expr.subs(eje, sp.Float(h)).subs({otros[0]: X, otros[1]: Y}, simultaneous=True)
+                    if not e.free_symbols:
+                        continue
+                    for L in num.contornos(e, (-m, m, -m, m), {}, False):
+                        pon = (lambda a, b: (a, b, h)) if eje == Z else (lambda a, b: (h, a, b))
+                        s["lineas"].append({**base, "fina": True, "v": [None if a is None else list(map(float, pon(a, b))) for a, b in zip(L["x"], L["y"])]})
+        elif k == "parametrica3":
+            t = np.linspace(q.get("t0", 0.0), q.get("t1", 2 * np.pi), 400)
+            hilo(zip(*(num.numerica(c.fijo(e), T)(t) for e in o.expr)))
+        elif k == "trazo3":
+            hilo(q["v"])
+        elif k == "recta3":
+            p, d = np.array(q["p"]), np.array(q["d"]) / np.linalg.norm(q["d"])
+            hilo([p - 2 * m * d, p + 2 * m * d])
+        elif k in ("punto", "punto3"):
+            p = (*c.p(o.expr), 0.0)[:3]
+            s["puntos"].append({**base, "p": list(p)})
+        elif k == "vector":
+            hilo([(*q["p"], 0.0)[:3], (*q["q"], 0.0)[:3]])
+        elif k == "implicita" and "sobre" in q:             # un corte: sobre la superficie de la que sale
+            f = num.numerica(c.fijo(q["sobre"]), X, Y)
+            for L in num.contornos(c.fijo(o.expr), (-m, m, -m, m), {}, False):
+                x, y = (np.array([np.nan if v is None else v for v in L[e]], float) for e in "xy")
+                hilo(zip(x, y, f(x, y)))
+        elif k == "lista":
+            for v in o.expr[:500]:
+                if isinstance(v, Objeto) or isinstance(v, tuple) or isinstance(v, sp.Eq):
+                    self._pintar3(c, s, v if isinstance(v, Objeto) else clasificar("", v, "", c, dibujar=True), base, m)
+        elif k in ("segmento", "circulo", "poligono", "poligonal", "parametrica", "arco"):
+            g, a, b = fig.camino(c, o)
+            x, y = g(np.linspace(a, b, 200))
+            hilo(zip(x, y, np.zeros(200)))
 
 
-def _cortar(xs, ys, alto, expr):
-    """NaN en el punto donde la curva salta de un lado al otro (tan x, 1/x): una asíntota no se une."""
-    ys = ys.copy()
-    salto = np.abs(np.diff(ys)) > 2 * alto
-    cruza = np.sign(ys[:-1]) != np.sign(ys[1:])
-    ys[:-1][salto & cruza] = np.nan
-    if expr.has(sp.floor, sp.ceiling, sp.sign, sp.Piecewise):      # un escalón tampoco
-        d = np.abs(np.diff(ys))
-        tipico = np.nanmedian(d) if np.isfinite(d).any() else 0
-        ys[:-1][d > max(50 * tipico, alto / 40)] = np.nan
-    return ys
+def _izquierda(texto: str):
+    try:
+        return con_nombre(texto)[0] or partir(texto)[0]
+    except ErrorHoja:
+        return None
 
 
-def _contornos(expr, caja, base, niveles) -> list[dict]:
-    from contourpy import contour_generator
-    x, y = np.linspace(caja[0], caja[1], 260), np.linspace(caja[2], caja[3], 260)
-    gx, gy = np.meshgrid(x, y)
-    z = _numerica(expr, X, Y)(gx, gy)
-    if not np.isfinite(z).any():
-        return []
-    g = contour_generator(x, y, np.ma.masked_invalid(z))
-    if niveles:
-        lo, hi = np.nanpercentile(z, [3, 97])
-        cuales = np.linspace(lo, hi, 9)
-    else:
-        cuales, lo, hi = [0.0], np.nanmin(z), np.nanmax(z)
-    salida = []
-    for v in cuales:
-        xs, ys = [], []
-        for tramo in g.lines(float(v)):
-            if not niveles and np.nanmax(np.abs(_numerica(expr, X, Y)(tramo[:, 0], tramo[:, 1]))) > 0.05 * (hi - lo):
-                continue                                          # un cambio de signo por una asíntota, no una solución
-            xs += [*tramo[:, 0].tolist(), None]
-            ys += [*tramo[:, 1].tolist(), None]
-        if xs:
-            salida.append({**base, "x": xs, "y": ys, **({"nivel": float(f"{v:.3g}")} if niveles else {})})
-    return salida
+def _recortar(q, x0, x1, y0, y1):
+    """Los extremos del tramo de recta que pasa por la vista (con un margen), o None."""
+    a, b = max(q.get("t0", -math.inf), -math.inf), q.get("t1", math.inf)
+    mx, my = (x1 - x0) * 0.1, (y1 - y0) * 0.1
+    for p, d, lo, hi in ((q["p"][0], q["d"][0], x0 - mx, x1 + mx), (q["p"][1], q["d"][1], y0 - my, y1 + my)):
+        if d == 0:
+            if not lo <= p <= hi:
+                return None
+            continue
+        s, t = sorted(((lo - p) / d, (hi - p) / d))
+        a, b = max(a, s), min(b, t)
+    return [tuple(p + t * d for p, d in zip(q["p"], q["d"])) for t in (a, b)] if a < b else None
 
 
-def _campo(expr, caja, n=22) -> list[list[float]]:
-    """Los segmentos [x0, y0, x1, y1] de un campo de direcciones, todos del mismo largo en la pantalla."""
-    a, b, c, d = caja
-    gx, gy = np.meshgrid(np.linspace(a, b, n + 2)[1:-1], np.linspace(c, d, n + 2)[1:-1])
-    p = _numerica(expr, X, Y)(gx, gy)
-    ex, ey = (b - a) / n * 0.36, (d - c) / n * 0.36
-    ang = np.arctan2(p * (b - a), d - c)
-    return [[float(x - ex * np.cos(q)), float(y - ey * np.sin(q)), float(x + ex * np.cos(q)), float(y + ey * np.sin(q))]
-            for x, y, q in zip(gx.ravel(), gy.ravel(), ang.ravel()) if math.isfinite(q)]
+def _al_cubo(cara: list, m: float) -> list:
+    """La parte de una cara que queda en |z| ≤ m (Sutherland-Hodgman): omitirla entera dejaba el borde en dientes de sierra."""
+    for signo in (1, -1):
+        corte = []
+        for a, b in zip(cara, cara[1:] + cara[:1]):
+            da, db = m - signo * a[2], m - signo * b[2]
+            if da >= 0:
+                corte.append(a)
+            if da * db < 0:
+                corte.append([x + (y - x) * da / (da - db) for x, y in zip(a, b)])
+        cara = corte
+    return cara
 
 
-def trayectoria(expr, x0, y0, xmin, xmax, pasos=600) -> tuple[list, list]:
-    """La solución de y' = f(x, y) que pasa por (x0, y0), por Runge-Kutta de orden 4 hacia los dos lados."""
-    if expr.free_symbols - {X, Y}:
-        raise ErrorHoja("Falta el valor de un parámetro")
-    f = sp.lambdify((X, Y), expr, modules="math")          # escalar: con numpy, de punto en punto, tarda cien veces más
-
-    def g(a, b):
-        try:
-            return float(f(a, b))
-        except (ValueError, ZeroDivisionError, OverflowError, TypeError):
-            return math.nan
-    lados = []
-    for fin in (xmin, xmax):
-        h, x, y, ps = (fin - x0) / pasos, x0, y0, []
-        for _ in range(pasos):
-            k1 = g(x, y)
-            k2 = g(x + h / 2, y + h * k1 / 2)
-            k3 = g(x + h / 2, y + h * k2 / 2)
-            k4 = g(x + h, y + h * k3)
-            y, x = y + h * (k1 + 2 * k2 + 2 * k3 + k4) / 6, x + h
-            if not math.isfinite(y) or abs(y) > 1e6:
-                break
-            ps.append((x, y))
-        lados.append(ps)
-    ps = lados[0][::-1] + [(x0, y0)] + lados[1]
-    return [p[0] for p in ps], [p[1] for p in ps]
+def _plano_en_cubo(n, k, m):
+    """El polígono en que el plano n·p = k corta el cubo [−m, m]³."""
+    ps, n = [], np.array(n, float)
+    for e in range(3):
+        for a in (-m, m):
+            for b in (-m, m):
+                p = np.zeros(3)
+                p[(e + 1) % 3], p[(e + 2) % 3] = a, b
+                if abs(n[e]) > 1e-12:
+                    p[e] = (k - n @ p) / n[e]
+                    if abs(p[e]) <= m + 1e-9 and not any(np.allclose(p, r) for r in ps):
+                        ps.append(p.copy())
+    if len(ps) < 3:
+        return None
+    u, w = fig._base(n)
+    o = np.mean(ps, axis=0)
+    return [p.tolist() for p in sorted(ps, key=lambda p: math.atan2((p - o) @ w, (p - o) @ u))]
 
 
 # --- de texto a objeto ---------------------------------------------------------------------------------------------
-def _entender(texto: str, entorno: dict, definidos: dict) -> Objeto:
-    crudo = str(texto).strip()
-    if len(crudo) > 400:
-        raise ErrorHoja("La línea es demasiado larga")
-    m = re.match(r"^\s*y\s*'\s*=(.+)$", crudo)
-    if m:
-        return Objeto("campo", "", _expr(m.group(1), entorno, definidos))
-    m = re.match(r"^\s*z\s*=(?!=)(.+)$", crudo)
-    if m:
-        return Objeto("nivel", "", _expr(m.group(1), entorno, definidos))
-    partes = re.split(r"(?<![<>=!])=(?!=)", crudo)
-    if len(partes) > 2:
-        raise ErrorHoja("Una línea lleva un solo signo =")
-    if len(partes) == 1:
-        return _clasificar("", _valor(crudo, entorno, definidos), crudo)
-    izq, der = partes[0].strip(), partes[1].strip()
+_DAN_FUNCION = {plano(n) for n in ("Derivada", "Derivative", "Integral", "Tangente", "Taylor", "Simplifica", "Desarrolla", "Factoriza", "Polinomio", "Spline", "Función")} | {k for k in ORDENES if k.startswith(("ajuste", "fit"))}
+
+
+def entender(texto: str, c: Contexto) -> Objeto:
+    propio, ecuacion = con_nombre(texto)
+    if propio:
+        o = entender(ecuacion, c)
+        o.nombre = _nombre(propio)
+        return o
+    izq, der = partir(texto)
+    if izq is None:
+        return clasificar("", c.valor(der), der, c)
     if not izq or not der:
         raise ErrorHoja("Falta un lado de la igualdad")
-    m = re.match(r"^([^\W\d]\w*)\s*\(\s*([xt])\s*\)$", izq)
-    if m and m.group(1) not in FUNCIONES:
-        e = _expr(der, entorno, definidos)
-        return Objeto("funcion", _nombre(m.group(1)), e.subs(T, X) if m.group(2) == "t" else e)
+    if re.match(r"^y\s*'$", izq):
+        return Objeto("campo", "", c.expr(analizar(der)))
+    if izq == "z":
+        e = c.expr(analizar(der))
+        return fig._de_ecuacion3(c, sp.Eq(Z, e, evaluate=False)) if not e.free_symbols & {X, Y} or Z in e.free_symbols else Objeto("nivel", "", e)
+    m = _FUNCION.match(izq)
+    if m and _limpio(m.group(1)) not in FUNCIONES and plano(m.group(1)) not in ORDENES:
+        vs = [v.strip() for v in m.group(2).split(",")]
+        if m.group(1) in VARIABLES or len(set(vs)) < len(vs):
+            raise ErrorHoja("Una función se escribe f(x) = … o f(x, y) = …")
+        c2 = c if all(v in VARIABLES for v in vs) and vs != ["t"] and vs == ["x", "y", "z"][:len(vs)] else c.con(**dict(zip(vs, (X, Y, Z))))
+        v = c2.ver(analizar(der))
+        if isinstance(v, tuple):
+            return Objeto("parametrica" if len(v) == 2 else "parametrica3", _nombre(m.group(1)), tuple(q.subs(X, T) for q in v))
+        return Objeto("funcion" if len(vs) == 1 else "funcion2" if len(vs) == 2 else "valor", _nombre(m.group(1)), c.expr(v))
     if izq == "y":
-        e = _expr(der, entorno, definidos)
-        return Objeto("implicita", "", Y - e) if Y in e.free_symbols else Objeto("funcion", "", e)
+        e = c.expr(analizar(der))
+        return Objeto("implicita3", "", Y - e) if Z in e.free_symbols else Objeto("implicita", "", Y - e) if Y in e.free_symbols else Objeto("funcion", "", e)
     if izq == "x":
-        e = _expr(der, entorno, definidos)
-        return Objeto("vertical", "", e) if not e.free_symbols & {X, Y} else Objeto("implicita", "", X - e)
-    if re.match(r"^[^\W\d]\w*$", izq):
-        return _clasificar(_nombre(izq), _valor(der, entorno, definidos), der)
-    return Objeto("implicita", "", _expr(izq, entorno, definidos) - _expr(der, entorno, definidos))
+        e = c.expr(analizar(der))
+        return fig._de_ecuacion3(c, X - e) if Z in e.free_symbols else Objeto("vertical", "", e) if not e.free_symbols & {X, Y} else Objeto("implicita", "", X - e)
+    if re.match(r"^[^\W\d][\w{}]*'*$", izq):
+        return clasificar(_nombre(izq), c.valor(der), der, c)
+    return clasificar("", sp.Eq(c.expr(analizar(izq)), c.expr(analizar(der)), evaluate=False), texto, c)
 
 
 def _nombre(n: str) -> str:
-    if n in FUNCIONES or n in CONSTANTES or n in VARIABLES or n in COMANDOS:
+    n = _limpio(n)
+    if n in FUNCIONES or n in CONSTANTES or n in VARIABLES or (plano(n) in ORDENES and len(n) > 3):
         raise ErrorHoja(f"«{n}» ya tiene un significado: usa otro nombre")
     return n
 
 
-def _clasificar(nombre: str, v, texto: str) -> Objeto:
+def clasificar(nombre: str, v, texto: str, c: Contexto, dibujar: bool = False) -> Objeto:
+    """El objeto que corresponde a un valor: qué es y cómo se dibuja."""
     if isinstance(v, Objeto):
-        v.nombre = nombre
-        return v
+        return Objeto(v.clase, nombre, v.expr, v.libre, v.datos)
+    if isinstance(v, bool):
+        return Objeto("logico", nombre, v, libre=texto.strip() in ("true", "false", "verdadero", "falso"))
+    if isinstance(v, str):
+        return Objeto("texto", nombre, v, datos={"en": None})
+    if isinstance(v, list):
+        return Objeto("lista", nombre, v)
     if isinstance(v, tuple):
-        if T in (v[0].free_symbols | v[1].free_symbols):
-            return Objeto("parametrica", nombre, v)
-        return Objeto("punto", nombre, v, libre=bool(re.match(r"^\(\s*[-+−]?[\d.]+\s*,\s*[-+−]?[\d.]+\s*\)$", texto)))
+        libre = bool(re.match(r"^\(\s*[-+−]?[\d.]+(?:[eE][-+]?\d+)?\s*,\s*[-+−]?[\d.]+(?:[eE][-+]?\d+)?\s*\)$", texto.strip())) or bool(re.match(r"^\s*(PuntoEn|PointIn|Punto|Point)\s*\(.*,\s*[-+]?[\d.]+(?:[eE][-+]?\d+)?\s*\)\s*$", texto))
+        if any(T in q.free_symbols for q in v):
+            return Objeto("parametrica" if len(v) == 2 else "parametrica3", nombre, v)
+        if any(q.free_symbols & {X, Y} for q in v):
+            raise ErrorHoja("Las coordenadas de un punto son números; una curva se escribe con t: (cos(t), sin(t))")
+        return Objeto("punto" if len(v) == 2 else "punto3", nombre, v, libre=libre)
+    if isinstance(v, sp.Eq):
+        ls = v.free_symbols
+        if not ls & {X, Y, Z}:
+            return Objeto("ecuacion", nombre, v)
+        if Z in ls:
+            o = fig._de_ecuacion3(c, v)
+            return Objeto(o.clase, nombre, o.expr, datos=o.datos)
+        if v.lhs == X and not v.rhs.free_symbols & {X, Y}:
+            return Objeto("vertical", nombre, v.rhs)
+        return Objeto("funcion", nombre, v.rhs) if v.lhs == Y and Y not in v.rhs.free_symbols else Objeto("implicita", nombre, v.lhs - v.rhs)
     if isinstance(v, (sp.logic.boolalg.Boolean, sp.core.relational.Relational)):
-        raise ErrorHoja("Una desigualdad sola no se dibuja: úsala dentro de si(condición, valor, otro)")
-    if Y in v.free_symbols:
-        return Objeto("nivel", nombre, v)
-    if nombre and not v.free_symbols:
-        if not v.is_finite or not v.is_real:
-            raise ErrorHoja("Ese valor no es un número real")
-        return Objeto("parametro", nombre, sp.Float(v) if not v.is_Integer else v)
+        if v.free_symbols & {X, Y}:
+            return Objeto("region", nombre, v)
+        return Objeto("logico", nombre, c.cierto(v))
+    if not isinstance(v, sp.Expr):
+        raise ErrorHoja("No sé qué hacer con ese valor")
+    ls = v.free_symbols & {X, Y, Z, T}
+    orden_ = re.match(r"^\s*([^\W\d]\w*)\s*\(", texto)
+    if not ls:
+        if orden_ and plano(orden_.group(1)) in _DAN_FUNCION and nombre and "," not in texto.split("(", 1)[1].rstrip(")")[-3:] and plano(orden_.group(1)) != "integral":
+            return Objeto("funcion", nombre, v)                # la derivada de una recta es una función constante
+        if v in (sp.zoo, sp.oo, -sp.oo) or v is sp.nan:
+            return Objeto("valor", nombre, v)
+        if v.is_number and v.is_real is False:
+            if nombre:
+                raise ErrorHoja("Ese valor no es un número real")
+        return Objeto("parametro" if nombre and _PARAMETRO.match(f"{nombre} = {texto}") else "valor", nombre, sp.Float(v) if nombre and _PARAMETRO.match(f"{nombre} = {texto}") and not v.is_Integer else v)
+    if Z in ls:
+        return Objeto("valor", nombre, v)
+    if Y in ls:
+        return Objeto("funcion2" if nombre else "nivel", nombre, v)
     return Objeto("funcion", nombre, v.subs(T, X))
-
-
-def _expr(texto, entorno, definidos):
-    v = _valor(texto, entorno, definidos)
-    if isinstance(v, (tuple, Objeto)):
-        raise ErrorHoja("Aquí va una expresión, no un punto ni una figura")
-    return v
-
-
-def _valor(texto: str, entorno: dict, definidos: dict):
-    try:
-        arbol = ast.parse(normalizar(texto), mode="eval").body
-    except SyntaxError as e:
-        raise ErrorHoja("No entiendo esa línea: revisa los paréntesis y los operadores") from e
-    return _traducir(arbol, entorno, definidos)
-
-
-def _buscar(nombre, entorno, definidos):
-    if nombre in entorno:
-        return entorno[nombre]
-    if definidos.get(nombre):
-        raise _Espera(nombre)
-    if "\0" + nombre in definidos:
-        raise ErrorHoja(f"«{nombre}» viene de una línea con error")
-    raise _Falta(nombre)
-
-
-def _traducir(n, en, de):
-    """Un nodo de `ast` como SymPy, un punto (tupla) o un Objeto (una construcción)."""
-    if isinstance(n, ast.Constant) and isinstance(n.value, (int, float)) and not isinstance(n.value, bool):
-        return sp.Integer(n.value) if isinstance(n.value, int) else sp.nsimplify(repr(n.value), rational=True)
-    if isinstance(n, ast.Name):
-        if n.id in VARIABLES:
-            return VARIABLES[n.id]
-        if n.id in CONSTANTES:
-            return CONSTANTES[n.id]
-        if n.id in FUNCIONES or n.id in COMANDOS:
-            raise ErrorHoja(f"A {n.id} le falta su argumento: {n.id}(…)")
-        o = _buscar(n.id, en, de)
-        return _simbolo(n.id) if o.clase == "parametro" else o.expr if o.clase in ("funcion", "punto") else o
-    if isinstance(n, ast.Tuple):
-        if len(n.elts) != 2:
-            raise ErrorHoja("Un punto tiene dos coordenadas: (x, y)")
-        return tuple(_escalar(q, en, de) for q in n.elts)
-    if isinstance(n, ast.UnaryOp) and isinstance(n.op, (ast.USub, ast.UAdd)):
-        v = _escalar(n.operand, en, de)
-        return -v if isinstance(n.op, ast.USub) else v
-    if isinstance(n, ast.BinOp):
-        a, b = _escalar(n.left, en, de), _escalar(n.right, en, de)
-        if isinstance(n.op, ast.Add):
-            return a + b
-        if isinstance(n.op, ast.Sub):
-            return a - b
-        if isinstance(n.op, ast.Mult):
-            return a * b
-        if isinstance(n.op, ast.Div):
-            if b == 0:
-                raise ErrorHoja("Hay una división entre cero")
-            return a / b
-        if isinstance(n.op, ast.Pow):
-            if a.is_number and b.is_number and abs(float(sp.re(b))) > 1000:
-                raise ErrorHoja("Ese exponente es demasiado grande")
-            return a ** b
-    if isinstance(n, ast.Compare) and all(type(o) in _COMPARAR for o in n.ops):
-        vs = [_escalar(q, en, de) for q in (n.left, *n.comparators)]
-        return sp.And(*[_COMPARAR[type(o)](a, b) for o, a, b in zip(n.ops, vs, vs[1:])])
-    if isinstance(n, ast.Call) and isinstance(n.func, ast.Name) and not n.keywords:
-        f, args = n.func.id, n.args
-        if any(isinstance(a, ast.Starred) for a in args):
-            raise ErrorHoja("No entiendo ese argumento")
-        if f in COMANDOS:
-            return _comando(f, [_traducir(a, en, de) for a in args])
-        if f in FUNCIONES:
-            vs = [_traducir(a, en, de) if f == "si" and i == 0 else _escalar(a, en, de) for i, a in enumerate(args)]
-            try:
-                return FUNCIONES[f](*vs)
-            except TypeError as e:
-                raise ErrorHoja(f"{f} no lleva {len(vs)} argumento(s)") from e
-        if (f in VARIABLES or f in CONSTANTES) and len(args) == 1:   # x(x + 1): un producto
-            return (VARIABLES.get(f) if f in VARIABLES else CONSTANTES[f]) * _escalar(args[0], en, de)
-        m = re.match(r"^D(\d)_(.+)$", f)
-        real = m.group(2) if m else f
-        if real not in en and real not in de and "\0" + real not in de and (m or (len(args) == 1 and isinstance(args[0], ast.Name) and args[0].id == "x")):
-            raise ErrorHoja(f"Falta definir {real}(x)")             # f(x) sin f no es un parámetro por x
-        o = _buscar(m.group(2) if m else f, en, de)
-        if o.clase == "funcion" and len(args) == 1:
-            e = sp.diff(o.expr, X, int(m.group(1))) if m else o.expr
-            return e.subs(X, _escalar(args[0], en, de))
-        if o.clase == "parametro" and len(args) == 1:             # a(x + 1): un producto
-            return _simbolo(f) * _escalar(args[0], en, de)
-        raise ErrorHoja(f"«{f}» no es una función de una variable")
-    raise ErrorHoja("La línea usa algo que la calculadora no admite")
-
-
-def _escalar(n, en, de):
-    v = _traducir(n, en, de)
-    if isinstance(v, (tuple, Objeto)) or not isinstance(v, sp.Expr):
-        raise ErrorHoja("Aquí va un número o una expresión, no un punto ni una condición")
-    return v
-
-
-def _comando(f: str, a: list):
-    """Los comandos que dan una función o una construcción."""
-    es = lambda i: i < len(a) and isinstance(a[i], sp.Expr)
-    if f == "Derivada" and es(0) and len(a) <= 2:
-        k = int(a[1]) if len(a) == 2 and a[1].is_Integer else 1
-        return sp.diff(a[0], X, min(k, 10))
-    if f == "Integral" and len(a) == 1 and es(0):
-        r = _con_tope(lambda: sp.integrate(a[0], X))
-        if r is None or r.has(sp.Integral):
-            raise ErrorHoja("No encuentro una primitiva con fórmula: usa la herramienta Área")
-        return r
-    if f == "Tangente" and len(a) == 2 and es(0) and es(1):
-        return a[0].subs(X, a[1]) + sp.diff(a[0], X).subs(X, a[1]) * (X - a[1])
-    if f == "Taylor" and len(a) == 3 and es(0) and es(1) and a[2].is_Integer and 0 <= int(a[2]) <= 12:
-        return sum((sp.diff(a[0], X, k).subs(X, a[1]) * (X - a[1]) ** k / sp.factorial(k) for k in range(int(a[2]) + 1)), sp.Integer(0))
-    puntos = [p for p in a if isinstance(p, tuple)]
-    if f == "Segmento" and len(puntos) == len(a) == 2:
-        return Objeto("trazo", "", puntos)
-    if f == "Recta" and len(puntos) == len(a) == 2:
-        (x1, y1), (x2, y2) = puntos
-        return Objeto("implicita", "", (Y - y1) * (x2 - x1) - (X - x1) * (y2 - y1))
-    if f == "Circunferencia" and len(a) == 2 and len(puntos) == 1 and es(1):
-        (h, k), r = a
-        return Objeto("parametrica", "", (h + r * sp.cos(T), k + r * sp.sin(T)))
-    if f in ("Poligono", "Polígono") and len(puntos) == len(a) >= 3:
-        return Objeto("trazo", "", puntos, cerrado=True)
-    uso = {"Derivada": "Derivada(f)", "Integral": "Integral(f)", "Tangente": "Tangente(f, 1)", "Taylor": "Taylor(f, 0, 3)", "Segmento": "Segmento(A, B)", "Recta": "Recta(A, B)",
-           "Circunferencia": "Circunferencia(A, 2)"}.get(f, "Poligono(A, B, C)")
-    raise ErrorHoja(f"{f} se usa así: {uso}")
-
-
-def _con_tope(trabajo, segundos=4.0):
-    """El resultado de un cálculo simbólico, o None si pasa del tope (en un hilo aparte: la ventana no se queda esperando)."""
-    import threading
-    caja = {}
-
-    def correr():
-        try:
-            caja["r"] = trabajo()
-        except Exception as e:       # noqa: BLE001  SymPy falla de muchas formas; aquí todas son «no hay fórmula»
-            caja["e"] = e
-    h = threading.Thread(target=correr, daemon=True)
-    h.start()
-    h.join(segundos)
-    return caja.get("r")
-
-
-# --- herramientas: sobre la función con los valores de los parámetros ------------------------------------------------
-def _afinar(f, a, b) -> float:
-    fa = f(a)
-    for _ in range(80):
-        m = (a + b) / 2
-        fm = f(m)
-        if fm == 0 or not math.isfinite(fm):
-            return m
-        if (fa < 0) == (fm < 0):
-            a, fa = m, fm
-        else:
-            b = m
-    return (a + b) / 2
-
-
-def ceros(expr, xmin: float, xmax: float) -> list[float]:
-    """Los ceros en el intervalo: cambios de signo afinados por bisección, y los toques sin cruce (raíces dobles)."""
-    f = _numerica(expr, X)
-    g = lambda v: float(f(np.array([v]))[0])
-    xs = np.linspace(xmin, xmax, 4001)
-    ys = f(xs)
-    escala = np.nanmax(np.abs(ys)) if np.isfinite(ys).any() else 0.0
-    if escala == 0:
-        return []
-    hallados = [float(x) for x, y in zip(xs, ys) if y == 0]
-    for i in np.flatnonzero(ys[:-1] * ys[1:] < 0):
-        r = _afinar(g, float(xs[i]), float(xs[i + 1]))
-        if abs(g(r)) <= max(abs(ys[i]), abs(ys[i + 1])):           # en una asíntota el valor crece al acercarse
-            hallados.append(r)
-    d = _numerica(sp.diff(expr, X), X)
-    h = lambda v: float(d(np.array([v]))[0])
-    ds = d(xs)
-    for i in np.flatnonzero(ds[:-1] * ds[1:] < 0):
-        r = _afinar(h, float(xs[i]), float(xs[i + 1]))
-        if abs(g(r)) < 1e-9 * max(escala, 1):
-            hallados.append(r)
-    unicos = []
-    for r in sorted(hallados):
-        if not unicos or r - unicos[-1] > (xmax - xmin) * 1e-6:
-            unicos.append(0.0 if abs(r) < (xmax - xmin) * 1e-13 else r)
-    return unicos
-
-
-def _puntos(expr, xs) -> list[dict]:
-    f = _numerica(expr, X)
-    return [{"x": x, "y": float(f(np.array([x]))[0])} for x in xs]
-
-
-def raices(expr, xmin, xmax) -> list[dict]:
-    return [{"x": r, "y": 0.0, "que": "raíz"} for r in ceros(expr, xmin, xmax)]
-
-
-def extremos(expr, xmin, xmax) -> list[dict]:
-    """Máximos y mínimos locales interiores, por el signo de la derivada a cada lado."""
-    d1 = sp.diff(expr, X)
-    f, salida, h = _numerica(d1, X), [], (xmax - xmin) * 1e-5
-    for p in _puntos(expr, ceros(d1, xmin, xmax)):
-        a, b = f(np.array([p["x"] - h, p["x"] + h]))
-        if a * b < 0 and math.isfinite(p["y"]):
-            salida.append({**p, "que": "máximo" if a > 0 else "mínimo"})
-    return salida
-
-
-def inflexiones(expr, xmin, xmax) -> list[dict]:
-    d2 = sp.diff(expr, X, 2)
-    f, h = _numerica(d2, X), (xmax - xmin) * 1e-5
-    return [{**p, "que": "inflexión"} for p in _puntos(expr, ceros(d2, xmin, xmax)) if np.prod(f(np.array([p["x"] - h, p["x"] + h]))) < 0]
-
-
-def intersecciones(e1, e2, xmin, xmax) -> list[dict]:
-    return [{**p, "que": "intersección"} for p in _puntos(e1, ceros(e1 - e2, xmin, xmax))]
-
-
-def tangente(expr, x0: float) -> dict:
-    """{x, y, pendiente, texto}: la recta tangente en x0."""
-    y = float(_numerica(expr, X)(np.array([x0]))[0])
-    m = float(_numerica(sp.diff(expr, X), X)(np.array([x0]))[0])
-    if not (math.isfinite(y) and math.isfinite(m)):
-        raise ErrorHoja("La función no tiene tangente en ese punto")
-    return {"x": x0, "y": y, "pendiente": m, "corte": y - m * x0}
-
-
-def area(expr, a: float, b: float, otra=None) -> dict:
-    """La integral entre a y b y el área sin signo (de la función, o entre dos), por Simpson partido en los cruces."""
-    if a == b:
-        raise ErrorHoja("Los límites del área deben ser distintos")
-    a, b = min(a, b), max(a, b)
-    e = expr - otra if otra is not None else expr
-    f = _numerica(e, X)
-    total = sin_signo = 0.0
-    for p, q in zip([a, *ceros(e, a, b)], [*ceros(e, a, b), b]):
-        if q - p < 1e-12:
-            continue
-        xs = np.linspace(p, q, 2001)
-        ys = f(xs)
-        if not np.isfinite(ys).all():
-            raise ErrorHoja("La función no está definida en todo el intervalo")
-        s = (q - p) / 6000 * (ys[0] + ys[-1] + 4 * ys[1:-1:2].sum() + 2 * ys[2:-1:2].sum())
-        total, sin_signo = total + s, sin_signo + abs(s)
-    xs = np.linspace(a, b, 300)
-    y1, y0 = _numerica(expr, X)(xs), _numerica(otra, X)(xs) if otra is not None else np.zeros(300)
-    return {"integral": float(total), "area": float(sin_signo), "x": [*xs.tolist(), *xs[::-1].tolist()], "y": [*y1.tolist(), *np.asarray(y0)[::-1].tolist()]}
-
-
-def tabla(expr, desde, hasta, paso) -> list[dict]:
-    if paso <= 0 or hasta <= desde or (hasta - desde) / paso > 2000:
-        raise ErrorHoja("La tabla pide desde < hasta y un paso positivo (hasta 2 000 filas)")
-    xs = desde + paso * np.arange(int(math.floor((hasta - desde) / paso + 1e-9)) + 1)
-    return [{"x": float(x), "y": y} for x, y in zip(xs, _lista(_numerica(expr, X)(xs)))]
-
-
-
-def simbolico(expr, que: str, punto: float = 0.0) -> dict:
-    """{latex, texto}: el resultado exacto, con los parámetros como letras (a diferencia de las herramientas numéricas)."""
-    if que not in SIMBOLICO:
-        raise ErrorHoja(f"No conozco la operación «{que}»")
-    p = sp.nsimplify(punto, rational=True)
-    trabajos = {
-        "derivada": lambda: sp.simplify(sp.diff(expr, X)), "derivada2": lambda: sp.simplify(sp.diff(expr, X, 2)), "integral": lambda: sp.integrate(expr, X),
-        "simplificar": lambda: sp.simplify(expr), "factorizar": lambda: sp.factor(expr), "desarrollar": lambda: sp.expand(expr), "parciales": lambda: sp.apart(expr, X),
-        "resolver": lambda: sp.solveset(expr, X, sp.S.Reals), "limite_inf": lambda: sp.limit(expr, X, sp.oo), "limite_menos": lambda: sp.limit(expr, X, -sp.oo),
-        "limite": lambda: sp.limit(expr, X, p, "+-"), "taylor": lambda: sp.series(expr, X, p, 4).removeO(), "elasticidad": lambda: sp.simplify(sp.diff(expr, X) * X / expr)}
-    r = _con_tope(trabajos[que])
-    if r is None or (isinstance(r, sp.Basic) and r.has(sp.Integral, sp.Limit, sp.ConditionSet)):
-        raise ErrorHoja(f"{SIMBOLICO[que]}: no hay una fórmula cerrada (o tarda demasiado); usa las herramientas numéricas")
-    izquierda = {"derivada": r"f'(x) = ", "derivada2": r"f''(x) = ", "integral": r"\int f(x)\,dx = ", "resolver": r"x \in ", "limite_inf": r"\lim_{x \to \infty} f(x) = ",
-                 "limite_menos": r"\lim_{x \to -\infty} f(x) = ", "limite": r"\lim_{x \to " + sp.latex(p) + "} f(x) = ", "elasticidad": r"\varepsilon(x) = "}.get(que, "f(x) = ")
-    return {"latex": izquierda + sp.latex(r) + (" + C" if que == "integral" else ""), "texto": str(r).replace("**", "^"), "funcion": isinstance(r, sp.Expr) and que not in ("resolver",)}
