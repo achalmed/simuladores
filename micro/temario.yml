@@ -30,13 +30,14 @@ secciones:
     nombre: "IV · Estructuras de mercado"
     temas:
       - {id: u14, titulo: "Monopolio, Lerner, pérdida de eficiencia y regulación", prioridad: 1, obra: [727, 1654], cursos: [{curso: microeconomia-i, tema: '2.2'}, {curso: organizacion-industrial, tema: '2.2'}, {curso: organizacion-industrial, tema: '5.5'}]}
+      - {id: u56, titulo: "Monopolio natural: empresa pública, concesión regulada o monopolio sin regular; costo de los fondos públicos", prioridad: 2, obra: [1708, 458, 1772], cursos: [{curso: organizacion-industrial, tema: '5.5'}]}
       - {id: u15, titulo: "Discriminación de precios y tarifa en dos partes", prioridad: 1, obra: [727, 1772], cursos: [{curso: organizacion-industrial, tema: '2.3'}, {curso: organizacion-industrial, tema: '2.4'}]}
       - {id: u16, titulo: "Competencia monopolística y diferenciación espacial (Salop)", prioridad: 2, obra: [1772, 1654], cursos: [{curso: microeconomia-ii, tema: '3.5'}, {curso: organizacion-industrial, tema: '3.4'}]}
       - {id: u17, titulo: "Cournot: del monopolio a la competencia; fusiones como escenario", prioridad: 1, obra: [1654, 1772], cursos: [{curso: microeconomia-ii, tema: '3.1'}, {curso: microeconomia-ii, tema: '3.2'}, {curso: organizacion-industrial, tema: '1.6'}, {curso: organizacion-industrial, tema: '3.1'}, {curso: organizacion-industrial, tema: '3.2'}, {curso: organizacion-industrial, tema: '5.6'}]}
       - {id: u18, titulo: "Bertrand con producto homogéneo y diferenciado", prioridad: 1, obra: [1772, 500], cursos: [{curso: microeconomia-ii, tema: '3.3'}, {curso: organizacion-industrial, tema: '3.3'}]}
       - {id: u19, titulo: "Stackelberg, compromiso y disuasión de entrada", prioridad: 1, obra: [500, 1772], cursos: [{curso: microeconomia-ii, tema: '3.4'}, {curso: organizacion-industrial, tema: '4.1'}, {curso: organizacion-industrial, tema: '4.2'}, {curso: organizacion-industrial, tema: '4.3'}]}
       - {id: u20, titulo: "Colusión y juego repetido: gatillo, castigo y factor de descuento crítico", prioridad: 1, obra: [500, 1772], cursos: [{curso: microeconomia-ii, tema: '3.6'}, {curso: organizacion-industrial, tema: '3.5'}, {curso: organizacion-industrial, tema: '3.6'}]}
-      - {id: u52, titulo: "Concentración de mercado: HHI, CR4 y CR8, número equivalente y Lerner; fusión, entrada y empresa dominante como escenarios", prioridad: 2, obra: [1772, 561]}
+      - {id: u52, titulo: "Concentración de mercado: HHI, CR4 y CR8, número equivalente y Lerner; fusión, entrada y empresa dominante como escenarios", prioridad: 2, obra: [1772, 561], cursos: [{curso: organizacion-industrial, tema: '1.6'}, {curso: organizacion-industrial, tema: '5.6'}]}
   - nivel: 5
     nombre: "V · Teoría de juegos"
     temas:
@@ -64,8 +65,9 @@ secciones:
     temas:
       - {id: u31, titulo: "Frontera de utilidad y funciones de bienestar", prioridad: 2, obra: [262, 1654], cursos: [{curso: economia-publica, tema: '1.5'}]}
       - {id: u32, titulo: "Externalidades: Pigou, Coase y permisos", prioridad: 1, obra: [262, 727], cursos: [{curso: microeconomia-i, tema: '3.2'}, {curso: microeconomia-ii, tema: '5.1'}, {curso: economia-publica, tema: '3.1'}, {curso: economia-publica, tema: '3.2'}, {curso: economia-publica, tema: '3.3'}, {curso: economia-publica, tema: '3.4'}, {curso: economia-recursos-naturales-ambientales, tema: '4.1'}, {curso: economia-recursos-naturales-ambientales, tema: '4.2'}]}
-      - {id: u53, titulo: "Análisis costo-beneficio: VAN económico, tasa social de descuento, precios sombra y sensibilidad", prioridad: 2, obra: [11044, 11308]}
-      - {id: u54, titulo: "Microsimulación de una reforma tributaria: recaudación, Gini, Kakwani y Reynolds-Smolensky", prioridad: 2, obra: [10421]}
+      - {id: u53, titulo: "Análisis costo-beneficio: VAN económico, tasa social de descuento, precios sombra y sensibilidad", prioridad: 2, obra: [11044, 11308], cursos: [{curso: economia-publica, tema: '6.4'}, {curso: evaluacion-social-de-proyectos, tema: '3.4'}, {curso: evaluacion-social-de-proyectos, tema: '4.2'}, {curso: evaluacion-social-de-proyectos, tema: '5.1'}, {curso: evaluacion-social-de-proyectos, tema: '5.2'}]}
+      - {id: u54, titulo: "Microsimulación de una reforma tributaria: recaudación, Gini, Kakwani y Reynolds-Smolensky", prioridad: 2, obra: [10421], cursos: [{curso: economia-publica, tema: '4.5'}, {curso: economia-publica, tema: '6.3'}]}
+      - {id: u57, titulo: "Incidencia por deciles: impuesto al consumo e impuesto a la renta; Kakwani de cada impuesto y de la mezcla", prioridad: 2, obra: [10421], cursos: [{curso: economia-publica, tema: '4.2'}]}
       - {id: u33, titulo: "Bienes públicos: Samuelson y polizón", prioridad: 1, obra: [262, 2055], cursos: [{curso: microeconomia-ii, tema: '5.2'}, {curso: economia-publica, tema: '2.1'}, {curso: economia-publica, tema: '2.2'}, {curso: economia-publica, tema: '2.3'}, {curso: economia-publica, tema: '2.4'}]}
       - {id: u34, titulo: "Recursos comunes: la pesquería de Gordon y Schaefer", prioridad: 1, cursos: [{curso: economia-recursos-naturales-ambientales, tema: '3.1'}, {curso: economia-recursos-naturales-ambientales, tema: '3.3'}, {curso: economia-recursos-naturales-ambientales, tema: '3.4'}]}
       - {id: u50, titulo: "Imposición óptima: la regla de Ramsey", prioridad: 2, cursos: [{curso: economia-publica, tema: '4.4'}]}
@@ -93,5 +95,6 @@ secciones:
     nombre: "XIII · Recursos naturales y comercio"
     temas:
       - {id: u46, titulo: "Recurso agotable: regla de Hotelling", prioridad: 1, cursos: [{curso: economia-recursos-naturales-ambientales, tema: '2.1'}, {curso: economia-recursos-naturales-ambientales, tema: '2.2'}, {curso: economia-recursos-naturales-ambientales, tema: '2.4'}]}
+      - {id: u55, titulo: "Renta de un recurso natural: regalía, impuesto a la renta, impuesto a la renta del recurso y participación estatal", prioridad: 2, obra: [11504], cursos: [{curso: economia-publica, tema: '4.1'}]}
       - {id: u47, titulo: "Heckscher-Ohlin: Stolper-Samuelson y Rybczynski", prioridad: 2, obra: [236], cursos: [{curso: comercio-internacional, tema: '2.1'}, {curso: comercio-internacional, tema: '2.3'}, {curso: comercio-internacional, tema: '2.5'}]}
       - {id: u48, titulo: "Ecuación de gravedad", prioridad: 2, obra: [236], cursos: [{curso: comercio-internacional, tema: '3.5'}]}
