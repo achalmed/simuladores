@@ -1,0 +1,77 @@
+{
+ "esquema": 2,
+ "lineas": [
+  {
+   "texto": "A = (0.01477755494, -0.5686504275)",
+   "visible": true,
+   "rol": "morado"
+  },
+  {
+   "texto": "B = (1.815449392, 2.511119335)",
+   "visible": true,
+   "rol": "morado"
+  },
+  {
+   "texto": "C = (5.218098242, -0.4072108835)",
+   "visible": true,
+   "rol": "morado"
+  },
+  {
+   "texto": "t1 = Polígono({A, B, C})",
+   "visible": true,
+   "rol": "rojo"
+  },
+  {
+   "texto": "f = Semirrecta(A, B)",
+   "visible": false,
+   "rol": "gris"
+  },
+  {
+   "texto": "g = Segmento(B, C)",
+   "visible": false,
+   "rol": "gris"
+  },
+  {
+   "texto": "h = Bisectriz(C, A, B)",
+   "visible": true,
+   "rol": "gris"
+  },
+  {
+   "texto": "i = Bisectriz(A, B, C)",
+   "visible": true,
+   "rol": "gris"
+  },
+  {
+   "texto": "j = Bisectriz(A, C, B)",
+   "visible": true,
+   "rol": "gris"
+  },
+  {
+   "texto": "Incentro_1 = Interseca(h, i)",
+   "visible": true,
+   "rol": "azul"
+  },
+  {
+   "texto": "k = Perpendicular(Incentro_1, Recta(A, B))",
+   "visible": false,
+   "rol": "gris"
+  },
+  {
+   "texto": "D = Interseca(k, Recta(A, B))",
+   "visible": false,
+   "rol": "gris"
+  },
+  {
+   "texto": "c = Circunferencia(Incentro_1, D)",
+   "visible": true,
+   "rol": "azul"
+  }
+ ],
+ "rangos": {},
+ "vista": [
+  -6.703591160564042,
+  10.235142532489709,
+  -6.467402996566304,
+  3.9516568043663187
+ ]
+}

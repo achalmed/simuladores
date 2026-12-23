@@ -1,0 +1,79 @@
+{
+ "esquema": 2,
+ "lineas": [
+  {
+   "texto": "A = PuntoEn(yAxis, 3)",
+   "visible": true,
+   "rol": "azul"
+  },
+  {
+   "texto": "B = (2, 2)",
+   "visible": true,
+   "rol": "azul"
+  },
+  {
+   "texto": "C = PuntoEn(xAxis, 3)",
+   "visible": true,
+   "rol": "azul"
+  },
+  {
+   "texto": "D = (2, -2)",
+   "visible": true,
+   "rol": "azul"
+  },
+  {
+   "texto": "E = PuntoEn(yAxis, -3)",
+   "visible": true,
+   "rol": "azul"
+  },
+  {
+   "texto": "F = (-2, -2)",
+   "visible": true,
+   "rol": "azul"
+  },
+  {
+   "texto": "G = PuntoEn(xAxis, -3)",
+   "visible": true,
+   "rol": "azul"
+  },
+  {
+   "texto": "H = (-2, 2)",
+   "visible": true,
+   "rol": "azul"
+  },
+  {
+   "texto": "l1 = {A, B, C, D, E, F, G, H}",
+   "visible": true,
+   "rol": "verde"
+  },
+  {
+   "texto": "n = 3",
+   "visible": true,
+   "rol": "gris"
+  },
+  {
+   "texto": "c = Circunferencia(Elemento(l1, n), 3)",
+   "visible": true,
+   "rol": "gris",
+   "rastro": true
+  },
+  {
+   "texto": "I = H",
+   "visible": true,
+   "rol": "gris"
+  }
+ ],
+ "rangos": {
+  "n": [
+   1.0,
+   8.0,
+   1.0
+  ]
+ },
+ "vista": [
+  -10.874611570247941,
+  11.720429752066098,
+  -6.234198347107442,
+  7.716214876033056
+ ]
+}

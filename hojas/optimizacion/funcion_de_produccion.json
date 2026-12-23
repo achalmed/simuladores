@@ -1,0 +1,77 @@
+{
+ "esquema": 2,
+ "lineas": [
+  {
+   "texto": "CD(x, y) = (x^(1 / 2) * y^(1 / 2))",
+   "visible": true,
+   "rol": "morado",
+   "si": "0 ≤ p ≤ 35"
+  },
+  {
+   "texto": "A = (2, 1, CD(2, 1))",
+   "visible": true,
+   "rol": "rojo",
+   "si": "0 ≤ p ≤ 10"
+  },
+  {
+   "texto": "B = (1, 2, CD(1, 2))",
+   "visible": true,
+   "rol": "rojo",
+   "si": "0 ≤ p ≤ 10"
+  },
+  {
+   "texto": "f = Segmento(A, B)",
+   "visible": true,
+   "rol": "gris",
+   "si": "0 ≤ p ≤ 10"
+  },
+  {
+   "texto": "y_1(x) = 1 / x",
+   "visible": true,
+   "rol": "azul",
+   "si": "15 ≤ p ≤ 100"
+  },
+  {
+   "texto": "y_2(x) = 4 / x",
+   "visible": true,
+   "rol": "azul",
+   "si": "25 ≤ p ≤ 100"
+  },
+  {
+   "texto": "p = 0",
+   "visible": true,
+   "rol": "gris"
+  },
+  {
+   "texto": "g(x) = (p / 20)^(2) / x",
+   "visible": true,
+   "rol": "azul",
+   "si": "35 ≤ p"
+  },
+  {
+   "texto": "texto1 = Texto(\"Isocuanta\", (6.21827, 7.57067))",
+   "visible": true,
+   "rol": "gris",
+   "si": "10 ≤ p ≤ 100"
+  },
+  {
+   "texto": "texto2 = Texto(\"Isocuanta\", (19.027, -13.3794))",
+   "visible": true,
+   "rol": "gris",
+   "si": "0 ≤ p ≤ 100"
+  }
+ ],
+ "rangos": {
+  "p": [
+   0.0,
+   100.0,
+   1.0
+  ]
+ },
+ "vista": [
+  -0.758605317474735,
+  46.10199763114511,
+  -43.23135947473176,
+  20.724685660699464
+ ]
+}

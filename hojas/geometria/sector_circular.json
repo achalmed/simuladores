@@ -1,0 +1,158 @@
+{
+ "esquema": 2,
+ "lineas": [
+  {
+   "texto": "A = Interseca(xAxis, yAxis)",
+   "visible": true,
+   "rol": "gris"
+  },
+  {
+   "texto": "c = Circunferencia(A, 3)",
+   "visible": true,
+   "rol": "gris"
+  },
+  {
+   "texto": "B = Interseca(c, xAxis, 2)",
+   "visible": true,
+   "rol": "gris"
+  },
+  {
+   "texto": "Numerador_1 = 0",
+   "visible": true,
+   "rol": "gris"
+  },
+  {
+   "texto": "Denominador_1 = 12",
+   "visible": true,
+   "rol": "gris"
+  },
+  {
+   "texto": "B_p = Rota(B, (360 / Denominador_1)°, A)",
+   "visible": false,
+   "rol": "gris"
+  },
+  {
+   "texto": "B_pp = Rota(B_p, (360 / Denominador_1)°, A)",
+   "visible": false,
+   "rol": "gris"
+  },
+  {
+   "texto": "B_ppp = Rota(B_pp, (360 / Denominador_1)°, A)",
+   "visible": false,
+   "rol": "gris"
+  },
+  {
+   "texto": "C = Rota(B_ppp, (360 / Denominador_1)°, A)",
+   "visible": false,
+   "rol": "gris"
+  },
+  {
+   "texto": "C_p = Rota(C, (360 / Denominador_1)°, A)",
+   "visible": false,
+   "rol": "gris"
+  },
+  {
+   "texto": "C_pp = Rota(C_p, (360 / Denominador_1)°, A)",
+   "visible": false,
+   "rol": "gris"
+  },
+  {
+   "texto": "C_ppp = Rota(C_pp, (360 / Denominador_1)°, A)",
+   "visible": false,
+   "rol": "gris"
+  },
+  {
+   "texto": "D = Rota(C_ppp, (360 / Denominador_1)°, A)",
+   "visible": false,
+   "rol": "gris"
+  },
+  {
+   "texto": "D_p = Rota(D, (360 / Denominador_1)°, A)",
+   "visible": false,
+   "rol": "gris"
+  },
+  {
+   "texto": "D_pp = Rota(D_p, (360 / Denominador_1)°, A)",
+   "visible": false,
+   "rol": "gris"
+  },
+  {
+   "texto": "D_ppp = Rota(D_pp, (360 / Denominador_1)°, A)",
+   "visible": false,
+   "rol": "gris"
+  },
+  {
+   "texto": "f = Segmento(A, B_pp)",
+   "visible": true,
+   "rol": "gris"
+  },
+  {
+   "texto": "g = Segmento(A, B_ppp)",
+   "visible": true,
+   "rol": "gris"
+  },
+  {
+   "texto": "h = Segmento(A, C_p)",
+   "visible": true,
+   "rol": "gris"
+  },
+  {
+   "texto": "i = Segmento(A, C)",
+   "visible": true,
+   "rol": "gris"
+  },
+  {
+   "texto": "j = Segmento(A, C_pp)",
+   "visible": true,
+   "rol": "gris"
+  },
+  {
+   "texto": "k = Segmento(A, C_ppp)",
+   "visible": true,
+   "rol": "gris"
+  },
+  {
+   "texto": "l = Segmento(A, D)",
+   "visible": true,
+   "rol": "gris"
+  },
+  {
+   "texto": "m = Segmento(A, D_p)",
+   "visible": true,
+   "rol": "gris"
+  },
+  {
+   "texto": "n = Segmento(A, D_pp)",
+   "visible": true,
+   "rol": "gris"
+  },
+  {
+   "texto": "p = Segmento(A, B)",
+   "visible": true,
+   "rol": "gris"
+  },
+  {
+   "texto": "q = Segmento(A, D_ppp)",
+   "visible": true,
+   "rol": "gris"
+  }
+ ],
+ "rangos": {
+  "Numerador_1": [
+   0.0,
+   10.0,
+   1.0
+  ],
+  "Denominador_1": [
+   1.0,
+   12.0,
+   1.0
+  ]
+ },
+ "vista": [
+  -7.500525790000631,
+  8.687819776775257,
+  -8.408942092577714,
+  7.099090957542811
+ ]
+}

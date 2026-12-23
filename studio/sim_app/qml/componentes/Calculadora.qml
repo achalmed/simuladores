@@ -13,11 +13,19 @@ QQC2.SplitView {
     property alias pestana: panel.actual
     readonly property bool enProbabilidad: panel.actual === "probabilidad"
     orientation: Qt.Horizontal
+    // el plano, el espacio o los dos: la primera cosa en 3D que aparece abre los dos
+    property string vistas: "plano"
+    readonly property bool hayEspacio: c.hayEspacio
+    onHayEspacioChanged: Qt.callLater(repartir)         // después de leer: cambiar la vista vuelve a pedir el dibujo
+    function repartir() { if (hayEspacio && vistas === "plano") vistas = "ambos"; else if (!hayEspacio) vistas = "plano" }
+    onVistasChanged: c.verEspacio(vistas !== "plano")
+    function importar() { abrirGgb.abrir("") }
     function enfocar() { entrada.forceActiveFocus() }
 
     PaletaCategorica { id: paleta }
     GuardarComo { id: guardarHoja; titulo: "Guardar la hoja"; onElegido: r => { const e = raiz.c.guardar(r); if (e) raiz.c.aviso(e, "error") } }
     GuardarComo { id: exportarPlano; titulo: "Exportar el plano (PDF, SVG o PNG)"; onElegido: r => { const e = raiz.c.exportar(r); if (e) raiz.c.aviso(e, "error") } }
+    ElegirArchivos { id: abrirGgb; titulo: "Importar un archivo de GeoGebra"; filtros: [{ nombre: "GeoGebra", patrones: ["*.ggb"] }]; onElegido: r => raiz.c.importarGgb(r) }
     ElegirArchivos { id: abrirHoja; titulo: "Abrir una hoja"; filtros: [{ nombre: "Hojas de la calculadora", patrones: ["*.json"] }]; onElegido: r => raiz.c.abrir(r) }
 
     // ------------------------------------------------------------------ la hoja
@@ -48,6 +56,7 @@ QQC2.SplitView {
                     id: fila
                     required property var modelData
                     readonly property bool parametro: modelData.clase === "parametro"
+                    readonly property bool dibujable: !["parametro", "valor", "boton", "logico", "ecuacion"].includes(modelData.clase)
                     width: ListView.view.width
                     spacing: 0
                     RowLayout {
@@ -55,7 +64,7 @@ QQC2.SplitView {
                         Layout.leftMargin: Kirigami.Units.smallSpacing
                         spacing: Kirigami.Units.smallSpacing
                         QQC2.Label {          // el color de la línea: lleno si se ve, hueco si está oculta
-                            visible: !fila.parametro
+                            visible: fila.dibujable
                             text: fila.modelData.visible ? "●" : "○"
                             color: paleta.rol(fila.modelData.rol)
                             horizontalAlignment: Text.AlignHCenter
@@ -64,10 +73,13 @@ QQC2.SplitView {
                                         onClicked: m => m.button === Qt.RightButton ? raiz.c.cambiarColor(fila.modelData.i) : raiz.c.alternar(fila.modelData.i) }
                             Accessible.role: Accessible.CheckBox
                             Accessible.name: "Mostrar " + fila.modelData.texto
-                            QQC2.ToolTip.text: "Clic: mostrar u ocultar · clic derecho: otro color"
+                            QQC2.ToolTip.text: "Clic: mostrar u ocultar · clic derecho: otro color" + (fila.modelData.si ? "\nSe ve si " + fila.modelData.si : "")
                             QQC2.ToolTip.visible: sobre.hovered
                             HoverHandler { id: sobre }
                         }
+                        QQC2.CheckBox { visible: fila.modelData.clase === "logico"; enabled: fila.modelData.libre === true; checked: fila.modelData.cierto === true
+                                        onToggled: raiz.c.alternarLogico(fila.modelData.i); Accessible.name: fila.modelData.nombre }
+                        QQC2.Button { visible: fila.modelData.clase === "boton"; text: fila.modelData.rotulo || ""; onClicked: raiz.c.pulsarBoton(fila.modelData.i) }
                         QQC2.TextField {
                             Layout.fillWidth: true
                             text: fila.modelData.texto
@@ -77,6 +89,19 @@ QQC2.SplitView {
                         }
                         QQC2.ToolButton { visible: fila.parametro; icon.name: raiz.c.animado === fila.modelData.nombre ? "media-playback-pause" : "media-playback-start"
                                           onClicked: raiz.c.animar(fila.modelData.nombre); Accessible.name: "Animar " + fila.modelData.nombre }
+                        QQC2.ToolButton {
+                            id: mas
+                            icon.name: "overflow-menu"
+                            onClicked: menuLinea.open()
+                            Accessible.name: "Más sobre la línea"
+                            QQC2.Menu {
+                                id: menuLinea
+                                y: mas.height
+                                QQC2.MenuItem { text: "Dejar rastro"; checkable: true; checked: fila.modelData.rastro; onTriggered: raiz.c.alternarRastro(fila.modelData.i) }
+                                QQC2.MenuItem { text: "Otro color"; onTriggered: raiz.c.cambiarColor(fila.modelData.i) }
+                                QQC2.MenuItem { text: "Se ve si…"; onTriggered: condicion.visible = true }
+                            }
+                        }
                         QQC2.ToolButton { icon.name: "edit-delete"; onClicked: raiz.c.quitar(fila.modelData.i); Accessible.name: "Quitar la línea" }
                     }
                     RowLayout {
@@ -98,6 +123,36 @@ QQC2.SplitView {
                         }
                         QQC2.TextField { implicitWidth: Kirigami.Units.gridUnit * 3; text: fila.parametro ? Number(fila.modelData.maximo.toPrecision(4)) : ""; font: Kirigami.Theme.smallFont
                                          onEditingFinished: raiz.c.fijarRango(fila.modelData.nombre, fila.modelData.minimo, Number(text.replace(",", "."))); Accessible.name: "Máximo de " + fila.modelData.nombre }
+                    }
+                    TextEdit {          // lo que vale: se puede copiar
+                        visible: fila.modelData.valor !== "" && fila.modelData.error === ""
+                        Layout.fillWidth: true
+                        Layout.leftMargin: Kirigami.Units.gridUnit * 2
+                        text: "= " + fila.modelData.valor
+                        readOnly: true
+                        selectByMouse: true
+                        wrapMode: TextEdit.Wrap
+                        color: Kirigami.Theme.disabledTextColor
+                        selectionColor: Kirigami.Theme.highlightColor
+                        font: Kirigami.Theme.defaultFont
+                    }
+                    GridLayout {
+                        visible: fila.modelData.clase === "tabla"
+                        Layout.leftMargin: Kirigami.Units.gridUnit * 2
+                        columns: fila.modelData.filas && fila.modelData.filas.length ? fila.modelData.filas[0].length : 1
+                        columnSpacing: Kirigami.Units.largeSpacing * 1.5
+                        Repeater { model: fila.modelData.filas ? fila.modelData.filas.reduce((a, b) => a.concat(b), []) : []; QQC2.Label { required property string modelData; text: modelData; font: Kirigami.Theme.smallFont } }
+                    }
+                    QQC2.TextField {
+                        id: condicion
+                        visible: fila.modelData.si !== ""
+                        Layout.fillWidth: true
+                        Layout.leftMargin: Kirigami.Units.gridUnit * 2
+                        text: fila.modelData.si
+                        placeholderText: "se ve si… (a > 2)"
+                        font: Kirigami.Theme.smallFont
+                        onEditingFinished: if (text !== fila.modelData.si) raiz.c.fijarCondicion(fila.modelData.i, text)
+                        Accessible.name: "Condición para mostrar la línea"
                     }
                     QQC2.Label { visible: fila.modelData.error !== ""; Layout.fillWidth: true; Layout.leftMargin: Kirigami.Units.gridUnit * 2; text: fila.modelData.error; color: Kirigami.Theme.negativeTextColor
                                  font: Kirigami.Theme.smallFont; wrapMode: Text.WordWrap }
@@ -149,7 +204,14 @@ QQC2.SplitView {
                         }
                     }
                 }
+                OpcionColor {
+                    id: botonHojas
+                    visible: raiz.c.hojas.length > 0
+                    text: "Mis hojas"; icon.name: "folder-documents"
+                    onClicked: dialogoHojas.open()
+                }
                 OpcionColor { text: "Abrir…"; icon.name: "document-open"; onClicked: abrirHoja.abrir("") }
+                OpcionColor { text: "GeoGebra…"; icon.name: "document-import"; onClicked: raiz.importar(); descripcion: "Importa un .ggb y dice cuánto coincide con lo que GeoGebra guardó" }
                 OpcionColor { text: "Guardar…"; icon.name: "document-save"; onClicked: guardarHoja.abrir("") }
                 OpcionColor { text: "Exportar…"; icon.name: "document-export"; onClicked: exportarPlano.abrir("") }
                 OpcionColor { text: "Vaciar"; icon.name: "edit-clear-all"; onClicked: raiz.c.limpiar(); descripcion: "Quita todas las líneas (se puede deshacer)" }
@@ -157,13 +219,36 @@ QQC2.SplitView {
             GrupoOpciones {
                 titulo: "Vista"
                 OpcionColor { text: "Encuadrar"; icon.name: "zoom-fit-best"; onClicked: raiz.c.encuadrar(); descripcion: "Ajusta el eje vertical a las curvas" }
-                OpcionColor { text: "Inicial"; icon.name: "zoom-original"; onClicked: raiz.c.vistaInicial() }
+                OpcionColor { text: "Inicial"; icon.name: "zoom-original"; onClicked: { raiz.c.vistaInicial(); plano.igualar() } }
+                OpcionColor { text: "1:1"; icon.name: "transform-scale"; onClicked: plano.igualar(); descripcion: "La misma escala en los dos ejes: un círculo se ve redondo" }
+                OpcionColor { text: "Borrar rastros"; icon.name: "edit-clear"; visible: raiz.c.lineas.some(q => q.rastro); onClicked: raiz.c.borrarRastros() }
+                OpcionColor { text: "Otra tirada"; icon.name: "view-refresh"; visible: raiz.c.lineas.some(q => /leatori|Random|Muestra\(|Mezcla\(/.test(q.texto)); onClicked: raiz.c.otraTirada(); descripcion: "Números al azar nuevos" }
+            }
+            GrupoOpciones {
+                titulo: "Qué se ve"
+                visible: raiz.hayEspacio
+                Repeater {
+                    model: [["plano", "Plano"], ["ambos", "Los dos"], ["espacio", "Espacio"]]
+                    OpcionColor { required property var modelData; text: modelData[1]; elegida: raiz.vistas === modelData[0]; onClicked: raiz.vistas = modelData[0] }
+                }
             }
         }
-        PlanoXY {
-            objectName: "planoCalculadora"
+        Espacio3D {
+            objectName: "espacioCalculadora"
+            visible: raiz.vistas !== "plano" && !raiz.enProbabilidad
             Layout.fillWidth: true
             Layout.fillHeight: true
+            Layout.preferredHeight: 1
+            escena: raiz.c.escena
+            onMedioPedido: m => raiz.c.fijarMedio(m)
+        }
+        PlanoXY {
+            id: plano
+            objectName: "planoCalculadora"
+            visible: raiz.vistas !== "espacio" || raiz.enProbabilidad
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            Layout.preferredHeight: 1
             movible: !raiz.enProbabilidad
             dibujo: raiz.enProbabilidad ? (raiz.c.probabilidad.dibujo || ({})) : raiz.c.dibujo
             nombreAccesible: raiz.enProbabilidad ? "Densidad con el intervalo sombreado" : "Plano de la calculadora"
@@ -190,13 +275,18 @@ QQC2.SplitView {
         QQC2.SplitView.preferredWidth: Kirigami.Units.gridUnit * 19
         QQC2.SplitView.minimumWidth: Kirigami.Units.gridUnit * 14
         spacing: Kirigami.Units.smallSpacing
-        SelectorSegmentado {
-            Layout.fillWidth: true
-            Layout.margins: Kirigami.Units.smallSpacing
-            titulo: "Panel"
-            opciones: [{ clave: "medir", texto: "Medir" }, { clave: "simbolico", texto: "Simbólico" }, { clave: "tabla", texto: "Tabla" }, { clave: "probabilidad", texto: "Probabilidad" }]
-            actual: panel.actual
-            onElegida: k => panel.actual = k
+        Repeater {              // seis pestañas no caben en una fila del panel
+            model: [[["medir", "Medir"], ["simbolico", "Simbólico"], ["tabla", "Tabla"]], [["celdas", "Celdas"], ["probabilidad", "Probabilidad"], ["ordenes", "Órdenes"]]]
+            SelectorSegmentado {
+                required property var modelData
+                Layout.fillWidth: true
+                Layout.leftMargin: Kirigami.Units.smallSpacing
+                Layout.topMargin: Kirigami.Units.smallSpacing
+                titulo: "Panel"
+                opciones: modelData.map(q => ({ clave: q[0], texto: q[1] }))
+                actual: panel.actual
+                onElegida: k => panel.actual = k
+            }
         }
         component Funcion: QQC2.ComboBox {
             Layout.fillWidth: true
@@ -209,7 +299,7 @@ QQC2.SplitView {
             Layout.fillWidth: true
             Layout.fillHeight: true
             Layout.margins: Kirigami.Units.smallSpacing
-            currentIndex: ["medir", "simbolico", "tabla", "probabilidad"].indexOf(panel.actual)
+            currentIndex: ["medir", "simbolico", "tabla", "probabilidad", "celdas", "ordenes"].indexOf(panel.actual)
 
             ColumnLayout {
                 QQC2.ComboBox { id: herramienta; Layout.fillWidth: true; model: raiz.c.herramientas; textRole: "texto"; valueRole: "id"; Accessible.name: "Qué medir" }
@@ -302,6 +392,47 @@ QQC2.SplitView {
                 }
                 QQC2.Button { Layout.fillWidth: true; text: "Hallar"; icon.name: "go-jump"; onClicked: raiz.c.fijarProbabilidad(pp.text, lado.currentText) }
                 Item { Layout.fillHeight: true }
+            }
+            HojaCeldas { objectName: "celdasCalculadora" }
+            ColumnLayout {
+                QQC2.TextField { id: busca; Layout.fillWidth: true; placeholderText: "Buscar una orden, en español o en inglés…"; Accessible.name: "Buscar una orden" }
+                QQC2.ScrollView {
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    contentWidth: availableWidth
+                    ListView {
+                        clip: true
+                        model: panel.actual === "ordenes" ? raiz.c.ordenes(busca.text) : []
+                        delegate: QQC2.ItemDelegate {
+                            required property string modelData
+                            width: ListView.view.width
+                            contentItem: QQC2.Label { text: modelData; wrapMode: Text.WrapAnywhere; font: Kirigami.Theme.fixedWidthFont }
+                            onClicked: { entrada.text = modelData; entrada.forceActiveFocus() }
+                        }
+                    }
+                }
+                QQC2.Label { Layout.fillWidth: true; text: "Clic: el ejemplo pasa a la línea de entrada."; color: Kirigami.Theme.disabledTextColor; font: Kirigami.Theme.smallFont; wrapMode: Text.WordWrap }
+            }
+        }
+    }
+
+    Kirigami.Dialog {
+        id: dialogoHojas
+        title: "Mis hojas"
+        preferredWidth: Kirigami.Units.gridUnit * 30
+        preferredHeight: Kirigami.Units.gridUnit * 32
+        standardButtons: Kirigami.Dialog.Cancel
+        showCloseButton: false
+        ListView {
+            clip: true
+            model: raiz.c.hojas
+            delegate: ColumnLayout {
+                required property var modelData
+                required property int index
+                width: ListView.view.width
+                spacing: 0
+                Kirigami.ListSectionHeader { Layout.fillWidth: true; visible: index === 0 || raiz.c.hojas[index - 1].grupo !== modelData.grupo; text: modelData.grupo || "Sin carpeta" }
+                QQC2.ItemDelegate { Layout.fillWidth: true; text: modelData.nombre; onClicked: { dialogoHojas.close(); raiz.c.abrir(modelData.ruta) } }
             }
         }
     }

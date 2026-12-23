@@ -1,0 +1,57 @@
+{
+ "esquema": 2,
+ "lineas": [
+  {
+   "texto": "{3x+2y=4, 4x-3y=15}",
+   "visible": true,
+   "rol": "azul"
+  },
+  {
+   "texto": "{3x + 2y=4, 4x - 3y = 15}",
+   "visible": true,
+   "rol": "azul"
+  },
+  {
+   "texto": "3x+2y=4",
+   "visible": true,
+   "rol": "azul"
+  },
+  {
+   "texto": "4x-3y=15",
+   "visible": true,
+   "rol": "azul"
+  },
+  {
+   "texto": "{(3x+2y=4), (4x-3y=15)}",
+   "visible": true,
+   "rol": "azul"
+  },
+  {
+   "texto": "9x+4y-10z=6",
+   "visible": true,
+   "rol": "azul"
+  },
+  {
+   "texto": "6x-8y+5z=-1",
+   "visible": true,
+   "rol": "azul"
+  },
+  {
+   "texto": "12x+12y-15z=10",
+   "visible": true,
+   "rol": "azul"
+  },
+  {
+   "texto": "{(9x+4y-10z=6), (6x-8y+5z=-1), (12x+12y-15z=10)}",
+   "visible": true,
+   "rol": "azul"
+  }
+ ],
+ "rangos": {},
+ "vista": [
+  -13.640000000000002,
+  8.360000000000005,
+  -10.6,
+  6.18
+ ]
+}

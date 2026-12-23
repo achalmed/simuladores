@@ -1,0 +1,43 @@
+{
+ "esquema": 2,
+ "lineas": [
+  {
+   "texto": "C = (0, 0)",
+   "visible": true,
+   "rol": "azul"
+  },
+  {
+   "texto": "c = Circunferencia(C, 2)",
+   "visible": true,
+   "rol": "gris"
+  },
+  {
+   "texto": "A = PuntoEn(c, 0.0642105512923)",
+   "visible": true,
+   "rol": "azul"
+  },
+  {
+   "texto": "f = Segmento(C, A)",
+   "visible": true,
+   "rol": "gris"
+  },
+  {
+   "texto": "α = Ángulo(xAxis, f)",
+   "visible": true,
+   "rol": "verde"
+  },
+  {
+   "texto": "S = (α, sin(α))",
+   "visible": true,
+   "rol": "gris",
+   "rastro": true
+  }
+ ],
+ "rangos": {},
+ "vista": [
+  -3.8516420892896592,
+  7.4949506488940205,
+  -3.1875557581784277,
+  4.245907675131986
+ ]
+}

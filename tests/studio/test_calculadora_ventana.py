@@ -103,3 +103,64 @@ def test_el_arranque_no_carga_sympy():
               "assert c.dibujo['limites']; assert 'sympy' in sys.modules")
     r = subprocess.run([sys.executable, "-c", codigo], capture_output=True, text=True)
     assert r.returncode == 0, r.stderr[-1500:]
+
+
+def test_casilla_boton_rastro_y_condicion(c):
+    for t in ("a = 1", "ver = true", "f(x) = a x", 'Botón("Doble", "a = 2 a; Oculta(f)")'):
+        assert c.agregar(t)
+    assert c.lineas[1]["libre"] and c.lineas[1]["cierto"] and c.lineas[3]["rotulo"] == "Doble"
+    c.pulsarBoton(3)
+    assert c._hoja.valores()["a"] == 2 and not c.lineas[2]["visible"]
+    c.deshacer()
+    assert c._hoja.valores()["a"] == 1 and c.lineas[2]["visible"]              # un clic del botón se deshace entero
+    c.fijarCondicion(2, "ver")
+    c.alternarLogico(1)
+    assert not c.lineas[1]["cierto"] and not c.dibujo["lineas"]
+    c.alternarLogico(1)
+    c.agregar("P = (a, 0)")
+    c.alternarRastro(4)
+    for v in (2, 3):
+        c.fijarParametro("a", v)
+    assert [z["x"][0] for z in c.dibujo["trazas"]][:2] == [1, 2]
+    c.borrarRastros()
+    c.alternarRastro(4)
+    assert c.dibujo["trazas"] == []
+    avisos = []
+    c.aviso.connect(lambda t, k: avisos.append(t))
+    c.agregar('Botón("Malo", "import os")')
+    c.pulsarBoton(5)
+    assert avisos and "no entiende" in avisos[0]
+
+
+def test_punto_sobre_una_figura(c):
+    c.agregar("k = Circunferencia((0, 0), 2)")
+    c.agregar("P = PuntoEn(k, 0)")
+    c.moverPunto(1, 0, 5)                                                      # se queda en la circunferencia
+    p = next(q for q in c.dibujo["puntos"] if q["nombre"] == "P")
+    assert (p["x"], p["y"]) == (pytest.approx(0, abs=1e-3), pytest.approx(2, abs=1e-3))
+
+
+def test_celdas_y_ordenes(c):
+    for n, t in (("A1", "3"), ("A2", "4,5"), ("A3", "=A1 + A2"), ("B1", "Lima"), ("B2", "Suma(A1:A2)")):
+        c.fijarCelda(n, t)
+    v = {q["nombre"]: q["valor"] for q in c.celdas(3, 2)}
+    assert v == {"A1": "3", "A2": "4.5", "A3": "7.5", "B1": "Lima", "B2": "7.5", "B3": ""}
+    c.fijarCelda("A1", "10")
+    assert c.celdas(3, 2)[4]["valor"] == "14.5" and c.celdas(3, 2)[4]["formula"] == "A1 + A2"
+    c.fijarCelda("B1", "")
+    assert c.celdas(1, 2)[1]["valor"] == ""
+    assert c.ordenes("integr")[0].startswith("Integral") and any(q.startswith("Circunferencia") for q in c.ordenes("circle")) and len(c.ordenes("")) > 350
+
+
+def test_espacio_y_azar(c):
+    assert not c.hayEspacio and c.escena == {}
+    c.agregar("s = Esfera((0, 0, 0), 2)")
+    c.agregar("z = x^2 - y^2")
+    c.verEspacio(True)
+    assert c.hayEspacio and len(c.escena["caras"]) > 100
+    c.fijarMedio(3)
+    assert c.escena["medio"] == 3
+    c.agregar("n = AleatorioEntre(1, 1000000)")
+    antes = c.lineas[2]["valor"]
+    c.otraTirada()
+    assert c.lineas[2]["valor"] != antes

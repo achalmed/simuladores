@@ -1,0 +1,97 @@
+{
+ "esquema": 2,
+ "lineas": [
+  {
+   "texto": "A = (0, 0)",
+   "visible": true,
+   "rol": "azul"
+  },
+  {
+   "texto": "B = (0, 7)",
+   "visible": true,
+   "rol": "azul"
+  },
+  {
+   "texto": "C = (16, 0)",
+   "visible": true,
+   "rol": "azul"
+  },
+  {
+   "texto": "t1 = Polígono(A, B, C)",
+   "visible": true,
+   "rol": "rojo"
+  },
+  {
+   "texto": "c = Segmento(A, B)",
+   "visible": true,
+   "rol": "rojo"
+  },
+  {
+   "texto": "a = Segmento(B, C)",
+   "visible": true,
+   "rol": "rojo"
+  },
+  {
+   "texto": "b = Segmento(C, A)",
+   "visible": true,
+   "rol": "rojo"
+  },
+  {
+   "texto": "f = Elemento(Bisectriz(c, b), 1)",
+   "visible": false,
+   "rol": "gris"
+  },
+  {
+   "texto": "g = Elemento(Bisectriz(c, b), 2)",
+   "visible": false,
+   "rol": "gris"
+  },
+  {
+   "texto": "h = Elemento(Bisectriz(a, b), 1)",
+   "visible": false,
+   "rol": "gris"
+  },
+  {
+   "texto": "i = Elemento(Bisectriz(a, b), 2)",
+   "visible": false,
+   "rol": "gris"
+  },
+  {
+   "texto": "j = Elemento(Bisectriz(c, a), 1)",
+   "visible": false,
+   "rol": "gris"
+  },
+  {
+   "texto": "k = Elemento(Bisectriz(c, a), 2)",
+   "visible": false,
+   "rol": "gris"
+  },
+  {
+   "texto": "Incentro_1 = Interseca(k, i)",
+   "visible": true,
+   "rol": "morado"
+  },
+  {
+   "texto": "l = Perpendicular(Incentro_1, a)",
+   "visible": false,
+   "rol": "azul"
+  },
+  {
+   "texto": "D = Interseca(l, a)",
+   "visible": true,
+   "rol": "morado"
+  },
+  {
+   "texto": "d = Circunferencia(Incentro_1, D)",
+   "visible": true,
+   "rol": "morado"
+  }
+ ],
+ "rangos": {},
+ "vista": [
+  -6.3000000000000025,
+  24.31999999999999,
+  -7.550000000000003,
+  12.510000000000005
+ ]
+}

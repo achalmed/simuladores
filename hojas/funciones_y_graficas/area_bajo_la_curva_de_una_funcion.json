@@ -1,0 +1,37 @@
+{
+ "esquema": 2,
+ "lineas": [
+  {
+   "texto": "f(x) = x^(3) - (4 * x^(2)) - (4 * x) + 10",
+   "visible": true,
+   "rol": "rojo"
+  },
+  {
+   "texto": "a = Integral(x^(3) - (4 * x^(2)) - (4 * x) + 10, -2, 4)",
+   "visible": true,
+   "rol": "verde"
+  },
+  {
+   "texto": "texto1 = Texto(\"\\int_{-2}^{4}{\" + (FórmulaTexto(f)) + \" }dx=\" + (FórmulaTexto(a)), (-10.94, 6.94))",
+   "visible": true,
+   "rol": "gris"
+  },
+  {
+   "texto": "botón1 = Botón(\"botón1\", \"Muestra(a)\")",
+   "visible": true,
+   "rol": "rojo"
+  },
+  {
+   "texto": "botón2 = Botón(\"botón2\", \"Oculta(a)\")",
+   "visible": true,
+   "rol": "morado"
+  }
+ ],
+ "rangos": {},
+ "vista": [
+  -15.239999999999997,
+  15.400000000000016,
+  -10.520000000000003,
+  9.540000000000003
+ ]
+}

@@ -7,12 +7,14 @@ pedido y se vuelven a calcular al mover un deslizador, como en GeoGebra. Guardar
 from __future__ import annotations
 
 import math
+import re
 from importlib import import_module
 from pathlib import Path
 
-from gui_comun.qt import QObject, QTimer, Property, Signal, Slot
+from gui_comun.qt import QObject, QStandardPaths, QTimer, Property, Signal, Slot
 
 from sim_app.servicios import calculadora_datos as datos
+from sim_app.servicios import rutas
 
 
 class _AlUsarlo:
@@ -59,6 +61,7 @@ class Calculadora(QObject):
         self._simbolico, self._tabla = {}, {}
         self._historia, self._rehacer = [], []
         self._animado, self._sentido = "", 1
+        self._trazas, self._espacio, self._medio, self._escena = [], False, 5.0, None
         self._reloj = QTimer(self)
         self._reloj.setInterval(50)
         self._reloj.timeout.connect(self._paso)
@@ -79,7 +82,14 @@ class Calculadora(QObject):
     def lineas(self) -> list:
         salida, valores = [], self._hoja.valores()
         for i, (q, o, e) in enumerate(zip(self._hoja.lineas, self._hoja.objetos, self._hoja.errores)):
-            d = {"i": i, "texto": q["texto"], "visible": q["visible"], "rol": q["rol"], "error": e, "clase": o.clase if o else "", "nombre": o.nombre if o else ""}
+            d = {"i": i, "texto": q["texto"], "visible": q["visible"], "rol": q["rol"], "error": e, "clase": o.clase if o else "", "nombre": o.nombre if o else "",
+                 "valor": self._hoja.texto_de(i), "si": q.get("si", ""), "rastro": bool(q.get("rastro")), "nota": q.get("nota", "")}
+            if o and o.clase == "logico":
+                d.update(cierto=bool(o.expr), libre=o.libre)
+            elif o and o.clase == "boton":
+                d["rotulo"] = o.datos["rotulo"]
+            elif o and o.clase == "tabla":
+                d["filas"] = o.datos["filas"]
             if o and o.clase == "parametro":
                 lo, hi, paso = self._hoja.rango(o.nombre)
                 d.update(valor=valores[o.nombre], minimo=lo, maximo=hi, paso=paso)
@@ -197,10 +207,18 @@ class Calculadora(QObject):
 
     @Slot(int, float, float)
     def moverPunto(self, i: int, x: float, y: float) -> None:
-        """Un punto libre arrastrado en el plano: se reescribe su línea."""
+        """Un punto arrastrado en el plano: se reescribe su línea; uno puesto sobre una figura se queda en ella."""
         o = self._hoja.objetos[i] if 0 <= i < len(self._hoja.objetos) else None
         if o and o.libre:
-            self._hoja.lineas[i]["texto"] = (f"{o.nombre} = " if o.nombre else "") + f"({x:.4g}, {y:.4g})"
+            m = re.match(r"^(.*?(?:PuntoEn|PointIn|Punto|Point)\s*\()(.*),\s*[-+\d.eE]+\s*\)\s*$", self._hoja.lineas[i]["texto"])
+            if m:
+                c = self._hoja.contexto()
+                try:
+                    self._hoja.lineas[i]["texto"] = f"{m.group(1)}{m.group(2)}, {calc.fig.fraccion(c, c.valor(m.group(2)), (x, y)):.6g})"
+                except (calc.ErrorHoja, ValueError):
+                    return
+            else:
+                self._hoja.lineas[i]["texto"] = (f"{o.nombre} = " if o.nombre else "") + f"({x:.4g}, {y:.4g})"
             self._hoja.calcular()
             self._pintar()
 
@@ -231,7 +249,7 @@ class Calculadora(QObject):
     def ejemplo(self, nombre: str) -> None:
         if nombre in datos.EJEMPLOS:
             self._recordar()
-            self._hoja, self._pedidos = calc.Hoja(), []
+            self._hoja, self._pedidos, self._trazas = calc.Hoja(), [], []
             for t in datos.EJEMPLOS[nombre]:
                 self._hoja.lineas.append({"texto": t, "visible": True, "rol": datos.ROLES[len(self._hoja.lineas) % len(datos.ROLES)]})
             self._hoja.calcular()
@@ -239,6 +257,179 @@ class Calculadora(QObject):
             tope = 110.0 if grande >= 20 else 11.0
             self._vista = (-0.06 * tope, tope, -0.06 * tope, tope * (1 if grande >= 20 else 0.7)) if "Geometría" not in nombre else VISTA
             self._tras_cambiar()
+
+    # --- casillas, botones, rastro y azar
+    @Slot(int)
+    def alternarLogico(self, i: int) -> None:
+        """Una casilla: `ver = true` pasa a `ver = false`."""
+        o = self._hoja.objetos[i] if 0 <= i < len(self._hoja.objetos) else None
+        if o and o.clase == "logico" and o.libre:
+            def cambio():
+                t = self._hoja.lineas[i]["texto"]
+                self._hoja.lineas[i]["texto"] = re.sub(r"\b(true|verdadero|false|falso)\b", "false" if o.expr else "true", t)
+                self._hoja.calcular()
+            self._con_hoja(cambio)
+
+    @Slot(int)
+    def pulsarBoton(self, i: int) -> None:
+        """Lo que dice el guion de un botón: `a = 3; Muestra(f); Oculta(g); Anima(a); Centra((0, 0))`."""
+        o = self._hoja.objetos[i] if 0 <= i < len(self._hoja.objetos) else None
+        if o is None or o.clase != "boton":
+            return
+        animar = []
+
+        def cambio():
+            for q in filter(None, map(str.strip, o.datos["guion"].split(";"))):
+                m = re.match(r"^(Muestra|Oculta|Anima|Centra|Tira)\((.*)\)$", q)
+                if m and m.group(1) in ("Muestra", "Oculta"):
+                    for s, b in zip(self._hoja.lineas, self._hoja.objetos):
+                        if b and b.nombre == m.group(2).strip():
+                            s["visible"] = m.group(1) == "Muestra"
+                elif m and m.group(1) == "Anima":
+                    animar.append(m.group(2).strip())
+                elif m and m.group(1) == "Tira":
+                    self._hoja.semilla += 1
+                elif m:
+                    x, y = self._hoja.contexto().p(self._hoja.contexto().valor(m.group(2)))[:2]
+                    a, b, c, d = self._vista
+                    self._vista = (x - (b - a) / 2, x + (b - a) / 2, y - (d - c) / 2, y + (d - c) / 2)
+                elif re.match(r"^[^\W\d]\w*\s*=(?!=)", q):
+                    n, v = q.split("=", 1)
+                    c = self._hoja.contexto()
+                    try:                                       # `a = a + 1` usa el valor de ahora
+                        v = calc.cifra(c.n(c.valor(v)), 12)
+                    except (calc.ErrorHoja, calc.Falta, calc.Espera):
+                        pass
+                    self._hoja.fijar(n.strip(), v.strip())
+                    self._hoja.calcular()
+                else:
+                    raise calc.ErrorHoja(f"El botón no entiende «{q}»")
+            self._hoja.calcular()
+        if self._con_hoja(cambio) and animar:
+            self.animar(animar[0])
+
+    @Slot(int)
+    def alternarRastro(self, i: int) -> None:
+        if 0 <= i < len(self._hoja.lineas):
+            q = self._hoja.lineas[i]
+            q["rastro"] = not q.get("rastro")
+            if not q["rastro"]:
+                self._trazas = [z for z in self._trazas if z[0] != i]
+            self._tras_cambiar()
+
+    @Slot()
+    def borrarRastros(self) -> None:
+        self._trazas = []
+        self._pintar()
+
+    @Slot(int, str)
+    def fijarCondicion(self, i: int, texto: str) -> None:
+        """La condición para que una línea se dibuje («a > 2»); vacía, siempre."""
+        if 0 <= i < len(self._hoja.lineas):
+            self._recordar()
+            self._hoja.lineas[i].pop("si", None)
+            if texto.strip():
+                self._hoja.lineas[i]["si"] = texto.strip()
+            self._tras_cambiar()
+
+    @Slot()
+    def otraTirada(self) -> None:
+        """Números al azar nuevos en toda la hoja."""
+        self._recordar()
+        self._hoja.semilla += 1
+        self._hoja.calcular()
+        self._tras_cambiar()
+
+    # --- la hoja de celdas: A1 = 3 es una línea más
+    @Slot(int, int, result="QVariantList")
+    def celdas(self, filas: int, columnas: int) -> list:
+        objetos = {o.nombre: (i, o) for i, o in enumerate(self._hoja.objetos) if o and re.match(r"^[A-Z]{1,2}\d+$", o.nombre)}
+        c, salida = self._hoja.contexto(), []
+        for f in range(1, filas + 1):
+            for k in range(columnas):
+                n = f"{chr(65 + k)}{f}"
+                i, o = objetos.get(n, (-1, None))
+                v = "" if o is None else self._hoja.texto_de(i) or c.escribir(o.expr if o.expr is not None else o)
+                salida.append({"nombre": n, "valor": v, "formula": self._hoja.lineas[i]["texto"].split("=", 1)[1].strip() if o else ""})
+        return salida
+
+    @Slot(str, str)
+    def fijarCelda(self, nombre: str, texto: str) -> None:
+        """Escribe una celda: un número, una fórmula (con o sin =) o un texto; vacía, la quita."""
+        t = texto.strip().lstrip("=").strip()
+
+        def cambio():
+            self._hoja.lineas = [q for q in self._hoja.lineas if not re.match(rf"^{nombre}\s*=", q["texto"])]
+            if t:
+                try:
+                    calc.analizar(t.replace(",", ".") if re.match(r"^-?\d+,\d+$", t) else t)
+                    v = t.replace(",", ".") if re.match(r"^-?\d+,\d+$", t) else t
+                    v = f'"{t}"' if re.match(r"^[^\W\d][\w ]*$", t) and not re.match(r"^[A-Z]{1,2}\d+$", t) and t not in self._hoja._entorno else v
+                except calc.ErrorHoja:
+                    v = '"' + t.replace('"', "'") + '"'
+                self._hoja.lineas.append({"texto": f"{nombre} = {v}", "visible": False, "rol": "azul"})
+            self._hoja.calcular()
+        self._pedidos = []
+        self._con_hoja(cambio)
+
+    # --- la ayuda de órdenes
+    @Slot(str, result="QVariantList")
+    def ordenes(self, busca: str) -> list:
+        """Las órdenes cuyo nombre (en español o en inglés) contiene lo buscado: cómo se escriben."""
+        b = calc.plano(busca)
+        halladas = {n for k, (_f, _a, n) in calc.ORDENES.items() if b in k}
+        return [calc.USOS[n] for n in sorted(halladas, key=lambda n: (not calc.plano(n).startswith(b), calc.plano(n)))]
+
+    # --- el espacio
+    @Property(bool, notify=dibujoCambiado)
+    def hayEspacio(self) -> bool:
+        return self._hoja.hay_espacio()
+
+    @Slot(bool)
+    def verEspacio(self, activo: bool) -> None:
+        """La escena solo se calcula mientras se mira."""
+        self._espacio = activo
+        self._escena = None
+        self.dibujoCambiado.emit()
+
+    @Property("QVariantMap", notify=dibujoCambiado)
+    def escena(self) -> dict:
+        if not self._espacio:
+            return {}
+        if self._escena is None:
+            self._escena = self._hoja.escena(self._medio)
+        return self._escena
+
+    @Slot(float)
+    def fijarMedio(self, medio: float) -> None:
+        if 0.01 < medio < 1e6:
+            self._medio, self._escena = medio, None
+            self.dibujoCambiado.emit()
+
+    # --- las hojas guardadas del laboratorio y los archivos de GeoGebra
+    @Property("QVariantList", notify=cambiada)
+    def hojas(self) -> list:
+        """Las hojas de `hojas/` del repo, por carpeta: [{grupo, nombre, ruta}]."""
+        base = rutas.REPO / "hojas"
+        return [{"grupo": q.parent.name.replace("_", " ") if q.parent != base else "", "nombre": q.stem.replace("_", " ").replace("-", " "), "ruta": str(q)} for q in sorted(base.rglob("*.json"))] if base.is_dir() else []
+
+    @Slot(str)
+    def importarGgb(self, ruta: str) -> None:
+        """Un .ggb como hoja nueva; dice cuánto coincide con lo que GeoGebra guardó y qué no pasó."""
+        from sim_app.servicios.importar_ggb import importar
+        carpeta = Path(QStandardPaths.writableLocation(QStandardPaths.StandardLocation.AppDataLocation) or ".") / "imagenes"
+        try:
+            carpeta.mkdir(parents=True, exist_ok=True)
+            nueva, r = importar(ruta, carpeta)
+        except (calc.ErrorHoja, OSError) as e:
+            self.aviso.emit(str(e), "error")
+            return
+        self._recordar()
+        self._hoja, self._pedidos, self._trazas, self._vista = nueva, [], [], nueva._vista
+        self._tras_cambiar()
+        faltan = len(r["difieren"]) + len(r["errores"])
+        self.aviso.emit(f"{Path(ruta).name}: {len(nueva.lineas)} líneas; {r['iguales']} de {r['comparados']} valores iguales a los de GeoGebra"
+                        + (f"; no pasó: {'; '.join(r['avisos'][:3])}" if r["avisos"] else ""), "aviso" if faltan else "positivo")
 
     @Slot(str, result=str)
     def guardar(self, ruta: str) -> str:
@@ -258,7 +449,8 @@ class Calculadora(QObject):
             self.aviso.emit(str(e) if isinstance(e, calc.ErrorHoja) else "Ese archivo no es una hoja de la calculadora", "error")
             return
         self._recordar()
-        self._hoja, self._pedidos = nueva, []
+        nueva.carpeta = str(Path(ruta).parent)
+        self._hoja, self._pedidos, self._trazas, self._vista = nueva, [], [], nueva._vista
         self._tras_cambiar()
 
     # --- la vista del plano
@@ -295,7 +487,13 @@ class Calculadora(QObject):
 
     def _componer(self) -> dict:
         x0, x1, y0, y1 = self._vista
-        d = self._hoja.dibujo(x0, x1, y0, y1)
+        d, self._escena = self._hoja.dibujo(x0, x1, y0, y1), None
+        self._dejar_rastro(d)
+        for s in d["textos"]:
+            s["texto"], s["imagen"] = self._rotulo(s["texto"])
+        for s in d["imagenes"]:
+            a = Path(s["ruta"]) if Path(s["ruta"]).is_absolute() else Path(self._hoja.carpeta or ".") / s["ruta"]
+            s["ruta"] = a.as_uri() if a.is_file() else ""
         self._medir()
         for m in self._medidas:
             d["puntos"] += [{**p, "nombre": "", "rol": "texto", "linea": -1, "libre": False} for p in m.get("puntos", [])]
@@ -304,6 +502,28 @@ class Calculadora(QObject):
         d["lineas"] += [{"x": x, "y": y, "rol": "rojo", "nombre": "solución", "linea": -1} for x, y in self._trayectorias()]
         d["limites"] = {"xMin": x0, "xMax": x1, "yMin": y0, "yMax": y1}
         return d
+
+    def _dejar_rastro(self, d: dict) -> None:
+        """Las posiciones anteriores de lo que tiene rastro, en tenue; la última se guarda si se movió."""
+        d["trazas"] = [z[1] for z in self._trazas]
+        for i, q in enumerate(self._hoja.lineas):
+            if q.get("rastro"):
+                ps = [{"x": [p["x"]], "y": [p["y"]], "rol": p["rol"]} for p in d["puntos"] if p["linea"] == i]
+                ls = [{"x": s["x"][::4], "y": s["y"][::4], "rol": s["rol"]} for s in d["lineas"] if s["linea"] == i]
+                for z in ps + ls:
+                    if not any(a == i and b == z for a, b in self._trazas[-8:]):
+                        self._trazas = [*self._trazas[-600:], (i, z)]
+
+    def _rotulo(self, t: str) -> tuple[str, str]:
+        """(texto, imagen): si lleva LaTeX, la fórmula dibujada; si no se puede, el texto sin sus marcas."""
+        if "$" in t or "\\" in t:
+            f = re.sub(r"\\textcolor\{\w+\}", "", t.replace("$", "")).replace("\\;", " ").replace("\\ ", "~")
+            f = re.sub(r"\\begin\{(array|\w*matrix)\}(?:\{[^}]*\})?(.*?)\\end\{\1\}", lambda m: re.sub(r"\s*\\\\\s*", r" ;\\ ", m.group(2).strip()).replace("&", r",\ "), f, flags=re.S)
+            f = " ".join(q for q in re.split(r"\\\\\s*\n?|\n", f) if q.strip())
+            imagen = self._dibujar_formula(f.replace("~", r"\ "), 11)
+            if imagen:
+                return t, imagen
+        return re.sub(r"\\(text|mathrm|cdot)\b|[${}]", "", t).replace("\\", ""), ""
 
     # --- animar un parámetro
     @Slot(str)
@@ -384,7 +604,7 @@ class Calculadora(QObject):
         if o is None:
             self._curvas = []
             return []
-        e = o.expr.subs(self._hoja._sustituir())
+        e = o.expr.subs(self._hoja._sustituir()) if o.expr.free_symbols else o.expr
         return [calc.trayectoria(e, x, y, self._vista[0], self._vista[1]) for x, y in self._curvas]
 
     # --- simbólico y tabla
@@ -439,6 +659,14 @@ class Calculadora(QObject):
             nombre = None if q["linea"] < 0 or q["linea"] in vistos else (self._hoja.lineas[q["linea"]]["texto"])
             vistos.add(q["linea"])
             ax.plot(nan(q["x"]), nan(q["y"]), color=color.get(q["rol"], "#333333"), linewidth=1.6, linestyle="--" if q.get("punteada") else "-", label=nombre and nombre.replace("$", ""))
+        for q in d["flechas"]:
+            ax.annotate("", q["q"], q["p"], arrowprops={"arrowstyle": "->", "color": color.get(q["rol"], "#333333"), "lw": 1.6})
+        for q in d["textos"]:
+            if q["x"] is not None:
+                ax.text(q["x"], q["y"], re.sub(r"[$\\{}]", "", q["texto"]), va="top", fontsize=9)
+        for q in d["mapas"]:
+            m = [q["v"][i * q["n"]:(i + 1) * q["n"]] for i in range(q["n"])]
+            ax.imshow(m, extent=(q["x0"], q["x1"], q["y0"], q["y1"]), origin="lower", aspect="auto", cmap="Blues", alpha=0.3 if q["region"] else 0.7, zorder=0)
         for p in d["puntos"]:
             ax.plot(p["x"], p["y"], "o", color=color.get(p["rol"], "#000000"), markersize=5)
             ax.annotate(p["nombre"], (p["x"], p["y"]), xytext=(5, 5), textcoords="offset points")

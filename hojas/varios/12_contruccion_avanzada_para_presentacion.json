@@ -1,0 +1,117 @@
+{
+ "esquema": 2,
+ "lineas": [
+  {
+   "texto": "A = PuntoEn(xAxis, 5.90937993282)",
+   "visible": true,
+   "rol": "azul"
+  },
+  {
+   "texto": "B = PuntoEn(xAxis, 11.1237161454)",
+   "visible": true,
+   "rol": "azul"
+  },
+  {
+   "texto": "f(x) = sin((0.5 * x)) + 4",
+   "visible": true,
+   "rol": "verde"
+  },
+  {
+   "texto": "a = x(A)",
+   "visible": true,
+   "rol": "gris"
+  },
+  {
+   "texto": "b = x(B)",
+   "visible": true,
+   "rol": "gris"
+  },
+  {
+   "texto": "dif = b - a",
+   "visible": true,
+   "rol": "gris"
+  },
+  {
+   "texto": "integral_1 = Integral(f, a, b)",
+   "visible": true,
+   "rol": "azul"
+  },
+  {
+   "texto": "h = integral_1 / dif",
+   "visible": true,
+   "rol": "gris"
+  },
+  {
+   "texto": "g(x) = h",
+   "visible": true,
+   "rol": "gris"
+  },
+  {
+   "texto": "C_1 = Elemento(Interseca(f, g, a, b), 1)",
+   "visible": true,
+   "rol": "gris"
+  },
+  {
+   "texto": "C = Elemento(Interseca(f, g, a, b), 1)",
+   "visible": true,
+   "rol": "gris"
+  },
+  {
+   "texto": "c = x(C)",
+   "visible": true,
+   "rol": "gris"
+  },
+  {
+   "texto": "i = Poligonal(A, B, (b, h), (a, h))",
+   "visible": true,
+   "rol": "morado"
+  },
+  {
+   "texto": "texto1 = Texto(\"Teorema del valor medio\", (-11.783, 7.6374))",
+   "visible": true,
+   "rol": "gris"
+  },
+  {
+   "texto": "texto2 = Texto(\"Sea una función f(x) continua en un intervalo [a,b]\nentonces existe un número c dentro de (a,,b) que\ncumple:\", (-11.8609, 6.5219))",
+   "visible": true,
+   "rol": "gris"
+  },
+  {
+   "texto": "texto3 = Texto(\"\\int_{a}^{b}{f(x)dx}=f(c)\\cdot(b-a)\", (-11.783, 4.7319))",
+   "visible": true,
+   "rol": "azul"
+  },
+  {
+   "texto": "texto4 = Texto(\"a=\" + (FórmulaTexto(a)), (-11.783, 2.13771))",
+   "visible": true,
+   "rol": "gris"
+  },
+  {
+   "texto": "texto5 = Texto(\"b=\" + (FórmulaTexto(b)), (-9.18885, 2.13771))",
+   "visible": true,
+   "rol": "gris"
+  },
+  {
+   "texto": "texto6 = Texto(\"c=\" + (FórmulaTexto(c)), (-5.47915, 2.05988))",
+   "visible": true,
+   "rol": "gris"
+  },
+  {
+   "texto": "texto7 = Texto(\"\\int_{\" + (FórmulaTexto(a)) + \"}^{\" + (FórmulaTexto(b)) + \"}{(\" + (FórmulaTexto(f)) + \")dx}=\" + (FórmulaTexto(integral_1)), (-11.9646, 0.840607))",
+   "visible": true,
+   "rol": "gris"
+  },
+  {
+   "texto": "texto8 = Texto(\"f(\" + (FórmulaTexto(c)) + \")\\cdot(\" + (FórmulaTexto(b)) + \"-\" + (FórmulaTexto(a)) + \")=\" + (FórmulaTexto((f(c) * (b - a)))), (-11.9646, -2.09084))",
+   "visible": true,
+   "rol": "gris"
+  }
+ ],
+ "rangos": {},
+ "vista": [
+  -12.275941883345702,
+  16.623414041349776,
+  -10.755454464914926,
+  10.024064471962141
+ ]
+}

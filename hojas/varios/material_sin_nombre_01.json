@@ -1,0 +1,439 @@
+{
+ "esquema": 2,
+ "lineas": [
+  {
+   "texto": "UnaVuelta = true",
+   "visible": true,
+   "rol": "gris",
+   "si": "verOpciones ∧ f"
+  },
+  {
+   "texto": "A = (0.9, 0.3)",
+   "visible": true,
+   "rol": "azul"
+  },
+  {
+   "texto": "posicionesUnidad = Semirrecta(A, A + (1, 0))",
+   "visible": false,
+   "rol": "gris"
+  },
+  {
+   "texto": "B = PuntoEn(posicionesUnidad, 2.26)",
+   "visible": true,
+   "rol": "rojo"
+  },
+  {
+   "texto": "escala = Distancia(A, B)",
+   "visible": true,
+   "rol": "gris"
+  },
+  {
+   "texto": "EjeyUnidad = Rota(B, 90*°, A)",
+   "visible": true,
+   "rol": "rojo"
+  },
+  {
+   "texto": "listaAngulos = Secuencia(Rota(B, θ, A), θ, 1*°, 360*°, 1*°)",
+   "visible": false,
+   "rol": "verde"
+  },
+  {
+   "texto": "ptoAngulo = PuntoEn(listaAngulos, 0.1643454039)",
+   "visible": true,
+   "rol": "azul"
+  },
+  {
+   "texto": "ejeVertical = Recta(A, A + (0, 1))",
+   "visible": true,
+   "rol": "dorado"
+  },
+  {
+   "texto": "ptoSeno = Interseca(ejeVertical, Recta(ptoAngulo, ptoAngulo + (1, 0)))",
+   "visible": true,
+   "rol": "gris",
+   "si": "b"
+  },
+  {
+   "texto": "valorSeno = RazónSimple(A, Rota(B, 90*°, A), ptoSeno)",
+   "visible": true,
+   "rol": "gris"
+  },
+  {
+   "texto": "ejeHorizontal = Recta(A, B)",
+   "visible": true,
+   "rol": "dorado"
+  },
+  {
+   "texto": "ptoCoseno = Interseca(ejeHorizontal, Recta(ptoAngulo, ptoAngulo + (0, 1)))",
+   "visible": true,
+   "rol": "gris",
+   "si": "e_1"
+  },
+  {
+   "texto": "valorCoseno = RazónSimple(A, B, ptoCoseno)",
+   "visible": true,
+   "rol": "gris"
+  },
+  {
+   "texto": "g = false",
+   "visible": true,
+   "rol": "gris",
+   "si": "verOpciones"
+  },
+  {
+   "texto": "c = Circunferencia(A, B)",
+   "visible": true,
+   "rol": "morado",
+   "si": "h"
+  },
+  {
+   "texto": "anguloElegido = Ángulo(B, A, ptoAngulo)",
+   "visible": false,
+   "rol": "verde"
+  },
+  {
+   "texto": "d = SectorCircular(A, B, ptoAngulo)",
+   "visible": true,
+   "rol": "dorado"
+  },
+  {
+   "texto": "enRadianes = Texto(anguloElegido + \"=\" + (Ángulo(B, A, ptoAngulo) / °), (3.31, 0.73))",
+   "visible": false,
+   "rol": "gris"
+  },
+  {
+   "texto": "numRadianes = anguloElegido / ° / 180",
+   "visible": true,
+   "rol": "gris"
+  },
+  {
+   "texto": "fraccionRadianes = Texto(TextoFracción(numRadianes) + \"  π \", (2.23, 0.73))",
+   "visible": false,
+   "rol": "gris"
+  },
+  {
+   "texto": "txtAngulo = Texto(\"\\alpha: \" + (FórmulaTexto(anguloElegido)) + \"=\" + (FórmulaTexto(fraccionRadianes)), ptoAngulo)",
+   "visible": true,
+   "rol": "gris"
+  },
+  {
+   "texto": "txtCoseno = Texto(\"cos(α)=\" + valorCoseno, ptoCoseno + (0, 0.1))",
+   "visible": true,
+   "rol": "gris",
+   "si": "e_1"
+  },
+  {
+   "texto": "txtSeno = Texto(\"sen(α)=\" + valorSeno, ptoAngulo + (0.15, 0.1))",
+   "visible": true,
+   "rol": "gris",
+   "si": "b"
+  },
+  {
+   "texto": "b = true",
+   "visible": true,
+   "rol": "gris",
+   "si": "verOpciones"
+  },
+  {
+   "texto": "e_1 = false",
+   "visible": true,
+   "rol": "gris",
+   "si": "verOpciones"
+  },
+  {
+   "texto": "segSeno_1 = Segmento(ptoAngulo, ptoCoseno)",
+   "visible": true,
+   "rol": "gris",
+   "si": "e_1"
+  },
+  {
+   "texto": "h = true",
+   "visible": true,
+   "rol": "gris",
+   "si": "verOpciones"
+  },
+  {
+   "texto": "verGradaciones = false",
+   "visible": true,
+   "rol": "gris",
+   "si": "verOpciones"
+  },
+  {
+   "texto": "verOpciones = true",
+   "visible": true,
+   "rol": "gris"
+  },
+  {
+   "texto": "segMedirSeno = Segmento(ptoAngulo, ptoCoseno)",
+   "visible": true,
+   "rol": "rojo",
+   "si": "b"
+  },
+  {
+   "texto": "B_p = Refleja(B, A)",
+   "visible": true,
+   "rol": "rojo"
+  },
+  {
+   "texto": "EjeyUnidNeg = Rota(B, -90*°, A)",
+   "visible": true,
+   "rol": "rojo"
+  },
+  {
+   "texto": "xmin = si(UnaVuelta, 0, floor((x(Vértices(1)) - x(A)) / escala))",
+   "visible": true,
+   "rol": "gris"
+  },
+  {
+   "texto": "ymin = floor((y(Vértices(1)) - y(A)) / escala)",
+   "visible": true,
+   "rol": "gris"
+  },
+  {
+   "texto": "xmax = si(UnaVuelta, 6.283185307179586, ceil((x(Vértices(3)) - x(A)) / escala))",
+   "visible": true,
+   "rol": "gris"
+  },
+  {
+   "texto": "ymax = ceil((y(Vértices(3)) - y(A)) / escala)",
+   "visible": true,
+   "rol": "gris"
+  },
+  {
+   "texto": "UnidadesEjex = Secuencia(Traslada(A, Vector((t * Vector(A, B)))), t, xmin, xmax)",
+   "visible": true,
+   "rol": "dorado"
+  },
+  {
+   "texto": "UnidadesEjey = Secuencia(Traslada(A, Vector((t * Rota(Vector(A, B), 90*°)))), t, ymin, ymax)",
+   "visible": true,
+   "rol": "dorado"
+  },
+  {
+   "texto": "ejex = Secuencia(Traslada(A, Vector((t / 10 * Vector(A, B)))), t, (10 * xmin), (10 * xmax))",
+   "visible": true,
+   "rol": "morado",
+   "si": "verGradaciones"
+  },
+  {
+   "texto": "ejey = Secuencia(Traslada(A, Vector((t / 10 * Rota(Vector(A, B), 90*°)))), t, (10 * ymin), (10 * ymax))",
+   "visible": true,
+   "rol": "morado",
+   "si": "verGradaciones"
+  },
+  {
+   "texto": "ValorRadianes = (numRadianes * π)",
+   "visible": true,
+   "rol": "gris"
+  },
+  {
+   "texto": "xPunto = (ValorRadianes * escala) + x(A)",
+   "visible": true,
+   "rol": "gris"
+  },
+  {
+   "texto": "PSeno = (xPunto, y(ptoSeno))",
+   "visible": true,
+   "rol": "verde",
+   "si": "b"
+  },
+  {
+   "texto": "a = Segmento(ptoAngulo, PSeno)",
+   "visible": true,
+   "rol": "gris",
+   "si": "b"
+  },
+  {
+   "texto": "ExtremoPto = (xPunto, y(A))",
+   "visible": false,
+   "rol": "gris"
+  },
+  {
+   "texto": "vectorPunto = Vector(A, ExtremoPto)",
+   "visible": true,
+   "rol": "azul"
+  },
+  {
+   "texto": "i = Segmento(ExtremoPto, PSeno)",
+   "visible": true,
+   "rol": "rojo",
+   "si": "b"
+  },
+  {
+   "texto": "graficaSeno(x) = If(xmin ≤ (x - x(A)) / escala ≤ xmax,(sin((x - x(A)) / escala) * escala) + y(A))",
+   "visible": true,
+   "rol": "verde",
+   "si": "b ∧ f"
+  },
+  {
+   "texto": "graficaCoseno(x) = If(xmin ≤ (x - x(A)) / escala ≤ xmax,(cos((x - x(A)) / escala) * escala) + y(A))",
+   "visible": true,
+   "rol": "rojo",
+   "si": "e_1 ∧ f"
+  },
+  {
+   "texto": "graficaTangente(x) = If(xmin ≤ (x - x(A)) / escala ≤ xmax,(tan((x - x(A)) / escala) * escala) + y(A))",
+   "visible": true,
+   "rol": "morado",
+   "si": "g ∧ f"
+  },
+  {
+   "texto": "ptoCoseno_p = Rota(ptoCoseno, 90*°, A)",
+   "visible": true,
+   "rol": "gris",
+   "si": "e_1"
+  },
+  {
+   "texto": "p = SectorCircular(A, ptoCoseno, ptoCoseno_p)",
+   "visible": true,
+   "rol": "rojo",
+   "si": "e_1"
+  },
+  {
+   "texto": "PCoseno = (xPunto, y(ptoCoseno_p))",
+   "visible": true,
+   "rol": "rojo",
+   "si": "e_1"
+  },
+  {
+   "texto": "j = Segmento(ptoCoseno_p, PCoseno)",
+   "visible": true,
+   "rol": "gris",
+   "si": "e_1"
+  },
+  {
+   "texto": "segCoseno = Segmento(ExtremoPto, PCoseno)",
+   "visible": true,
+   "rol": "rojo",
+   "si": "e_1"
+  },
+  {
+   "texto": "n = Segmento(ptoCoseno, A)",
+   "visible": true,
+   "rol": "rojo",
+   "si": "e_1"
+  },
+  {
+   "texto": "arcoAngulo = ArcoCircunferencia(A, B, ptoAngulo)",
+   "visible": true,
+   "rol": "azul"
+  },
+  {
+   "texto": "asintotasTan = si(UnaVuelta, {x = (π / 2 * escala) + x(A), x = ((3 * π / 2) * escala) + x(A)}, Secuencia(x = ((π / 2 + (t * π)) * escala) + x(A), t, xmin, xmax - 1))",
+   "visible": true,
+   "rol": "gris",
+   "si": "g ∧ (f ∨ k)"
+  },
+  {
+   "texto": "f = true",
+   "visible": true,
+   "rol": "gris",
+   "si": "verOpciones"
+  },
+  {
+   "texto": "k = false",
+   "visible": true,
+   "rol": "gris",
+   "si": "verOpciones"
+  },
+  {
+   "texto": "PSenoPintar = PSeno",
+   "visible": true,
+   "rol": "verde",
+   "si": "b ∧ k",
+   "rastro": true
+  },
+  {
+   "texto": "PCosenoPintar = PCoseno",
+   "visible": true,
+   "rol": "rojo",
+   "si": "e_1 ∧ k",
+   "rastro": true
+  },
+  {
+   "texto": "ptoTgte = Interseca(Recta(B, B + (0, 1)), Recta(A, ptoAngulo))",
+   "visible": true,
+   "rol": "rojo",
+   "si": "g"
+  },
+  {
+   "texto": "trianguloTgte = Polígono(ptoTgte, A, B)",
+   "visible": true,
+   "rol": "verde",
+   "si": "g"
+  },
+  {
+   "texto": "b_1 = Segmento(ptoTgte, A)",
+   "visible": true,
+   "rol": "verde",
+   "si": "g"
+  },
+  {
+   "texto": "ptotgte = Segmento(A, B)",
+   "visible": true,
+   "rol": "verde",
+   "si": "g"
+  },
+  {
+   "texto": "a_1 = Segmento(B, ptoTgte)",
+   "visible": true,
+   "rol": "rojo",
+   "si": "g"
+  },
+  {
+   "texto": "ejeTgte = Interseca(ejeVertical, Recta(ptoTgte, ptoTgte + (1, 0)))",
+   "visible": true,
+   "rol": "gris",
+   "si": "g"
+  },
+  {
+   "texto": "PTangente = (xPunto, y(ptoTgte))",
+   "visible": true,
+   "rol": "morado",
+   "si": "g"
+  },
+  {
+   "texto": "PTangentePintar = PTangente",
+   "visible": true,
+   "rol": "morado",
+   "si": "g ∧ k",
+   "rastro": true
+  },
+  {
+   "texto": "segTangente = Segmento(ExtremoPto, PTangente)",
+   "visible": true,
+   "rol": "morado",
+   "si": "g"
+  },
+  {
+   "texto": "segTgte = Segmento(ejeTgte, PTangente)",
+   "visible": true,
+   "rol": "gris",
+   "si": "g"
+  },
+  {
+   "texto": "valorTgte = RazónSimple(B, Rota(A, -90*°, B), ptoTgte)",
+   "visible": true,
+   "rol": "gris"
+  },
+  {
+   "texto": "txtTan = Texto(\"tan(α)=\" + valorTgte, ptoTgte + (0.15, (-0.2)))",
+   "visible": true,
+   "rol": "gris",
+   "si": "g"
+  },
+  {
+   "texto": "l = Segmento(ptoSeno, PSeno)",
+   "visible": true,
+   "rol": "gris",
+   "si": "b"
+  }
+ ],
+ "rangos": {},
+ "vista": [
+  -4.300000000000001,
+  16.880000000000006,
+  -6.220000000000006,
+  6.299999999999999
+ ]
+}

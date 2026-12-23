@@ -1,0 +1,39 @@
+{
+ "esquema": 2,
+ "lineas": [
+  {
+   "texto": "m = 2",
+   "visible": true,
+   "rol": "gris"
+  },
+  {
+   "texto": "b = 3.2",
+   "visible": true,
+   "rol": "gris"
+  },
+  {
+   "texto": "f: y = (m * x) - b",
+   "visible": true,
+   "rol": "gris",
+   "rastro": true
+  }
+ ],
+ "rangos": {
+  "m": [
+   -10.0,
+   10.0,
+   0.2
+  ],
+  "b": [
+   -10.0,
+   10.0,
+   0.2
+  ]
+ },
+ "vista": [
+  -3.4059912034409003,
+  11.035137001687293,
+  -3.6059082032430587,
+  5.261248194861193
+ ]
+}

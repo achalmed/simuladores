@@ -1,0 +1,89 @@
+{
+ "esquema": 2,
+ "lineas": [
+  {
+   "texto": "b = 2",
+   "visible": true,
+   "rol": "gris"
+  },
+  {
+   "texto": "m = -0.4",
+   "visible": true,
+   "rol": "gris"
+  },
+  {
+   "texto": "f: y = (m * x) + b",
+   "visible": true,
+   "rol": "rojo",
+   "rastro": true
+  },
+  {
+   "texto": "FactoresPrimos(480)",
+   "visible": true,
+   "rol": "azul"
+  },
+  {
+   "texto": "Factoriza(480)",
+   "visible": true,
+   "rol": "azul"
+  },
+  {
+   "texto": "2x^(2)+10x-6",
+   "visible": true,
+   "rol": "azul"
+  },
+  {
+   "texto": "2 * 4^(2) + 10 * 4 - 6",
+   "visible": true,
+   "rol": "azul"
+  },
+  {
+   "texto": "(2 * 4^(2) + 10 * 4 - 6)",
+   "visible": true,
+   "rol": "azul"
+  },
+  {
+   "texto": "4x+6=25",
+   "visible": true,
+   "rol": "azul"
+  },
+  {
+   "texto": "2x^(2) + 10x - 6",
+   "visible": true,
+   "rol": "azul"
+  },
+  {
+   "texto": "4x + 10",
+   "visible": true,
+   "rol": "azul"
+  },
+  {
+   "texto": "c_1 = 0",
+   "visible": false,
+   "rol": "gris"
+  }
+ ],
+ "rangos": {
+  "b": [
+   -10.0,
+   10.0,
+   0.2
+  ],
+  "m": [
+   -10.0,
+   10.0,
+   0.2
+  ],
+  "c_1": [
+   -5.0,
+   5.0,
+   0.05
+  ]
+ },
+ "vista": [
+  -8.340000000000002,
+  15.360000000000015,
+  -5.580000000000003,
+  14.480000000000006
+ ]
+}

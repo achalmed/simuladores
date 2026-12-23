@@ -1,0 +1,178 @@
+{
+ "esquema": 2,
+ "lineas": [
+  {
+   "texto": "A = (-12.696, -7.682)",
+   "visible": true,
+   "rol": "azul"
+  },
+  {
+   "texto": "B = (-0.616, -7.682)",
+   "visible": true,
+   "rol": "azul"
+  },
+  {
+   "texto": "imagen1 = Imagen(\"etiqueta_de_imagenes-Screenshot_20230923_132059.png\", A, B)",
+   "visible": true,
+   "rol": "azul",
+   "si": "f"
+  },
+  {
+   "texto": "C = (-7.28, 0.63)",
+   "visible": true,
+   "rol": "azul"
+  },
+  {
+   "texto": "D = (-7.32, -0.75)",
+   "visible": true,
+   "rol": "azul"
+  },
+  {
+   "texto": "u = Vector(C, D)",
+   "visible": true,
+   "rol": "gris"
+  },
+  {
+   "texto": "E = (-3.88, 3.15)",
+   "visible": true,
+   "rol": "azul"
+  },
+  {
+   "texto": "F = (-4.94, 2.25)",
+   "visible": true,
+   "rol": "azul"
+  },
+  {
+   "texto": "v = Vector(E, F)",
+   "visible": true,
+   "rol": "gris"
+  },
+  {
+   "texto": "G = (-3.64, 1.03)",
+   "visible": true,
+   "rol": "azul"
+  },
+  {
+   "texto": "H = (-5.06, 0.71)",
+   "visible": true,
+   "rol": "azul"
+  },
+  {
+   "texto": "w = Vector(G, H)",
+   "visible": true,
+   "rol": "azul"
+  },
+  {
+   "texto": "I = (-3.76, -1.81)",
+   "visible": true,
+   "rol": "azul"
+  },
+  {
+   "texto": "J = (-4, -3)",
+   "visible": true,
+   "rol": "azul"
+  },
+  {
+   "texto": "a = Vector(I, J)",
+   "visible": true,
+   "rol": "gris"
+  },
+  {
+   "texto": "K = (-5, -5)",
+   "visible": true,
+   "rol": "azul"
+  },
+  {
+   "texto": "L = (-5.22, -4.29)",
+   "visible": true,
+   "rol": "azul"
+  },
+  {
+   "texto": "b = Vector(K, L)",
+   "visible": true,
+   "rol": "gris"
+  },
+  {
+   "texto": "M = (-6.74, -5.23)",
+   "visible": true,
+   "rol": "azul"
+  },
+  {
+   "texto": "N = (-7.06, -4.35)",
+   "visible": true,
+   "rol": "azul"
+  },
+  {
+   "texto": "c = Vector(M, N)",
+   "visible": true,
+   "rol": "gris"
+  },
+  {
+   "texto": "O = (-2.58, -7.29)",
+   "visible": true,
+   "rol": "azul"
+  },
+  {
+   "texto": "P = (-2.08, -6.79)",
+   "visible": true,
+   "rol": "azul"
+  },
+  {
+   "texto": "d = Vector(O, P)",
+   "visible": true,
+   "rol": "gris"
+  },
+  {
+   "texto": "Q = (-9.08, 2.43)",
+   "visible": true,
+   "rol": "azul"
+  },
+  {
+   "texto": "R = (-8.72, 0.95)",
+   "visible": true,
+   "rol": "azul"
+  },
+  {
+   "texto": "Punto_1 = Vector(Q, R)",
+   "visible": true,
+   "rol": "gris"
+  },
+  {
+   "texto": "texto1 = Texto(\"pUNTO E\", (-3.02, 3.23))",
+   "visible": true,
+   "rol": "gris"
+  },
+  {
+   "texto": "texto2 = Texto(\"Equilibrio\", (-7.32, 1.49))",
+   "visible": true,
+   "rol": "gris"
+  },
+  {
+   "texto": "n2 = true",
+   "visible": true,
+   "rol": "gris"
+  },
+  {
+   "texto": "e_1 = true",
+   "visible": true,
+   "rol": "gris"
+  },
+  {
+   "texto": "n4 = true",
+   "visible": true,
+   "rol": "gris"
+  },
+  {
+   "texto": "f = true",
+   "visible": true,
+   "rol": "gris"
+  }
+ ],
+ "rangos": {},
+ "vista": [
+  -15.319999999999997,
+  5.620000000000012,
+  -12.310000000000004,
+  7.750000000000002
+ ]
+}

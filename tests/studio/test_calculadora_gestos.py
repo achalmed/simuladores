@@ -60,7 +60,9 @@ r["modelo_zoom"] = lim()["xMax"] - lim()["xMin"]
 antes = lim()["xMin"]; arrastrar(punto(g, .5, .4), punto(g, .6, .4)); r["modelo_corrido"] = lim()["xMin"] - antes
 rueda(punto(g, .5, .4), -8); l = lim(); r["modelo_entero"] = l is None or l == plenos
 piezas["medidas"].medir("cruces", 0, 1, "", ""); piezas["medidas"].fijarRastro(True)
-piezas["medidas"].animar("a"); esperar(1500); piezas["medidas"].animar("a")
+piezas["medidas"].animar("a"); fin = time.monotonic() + 20          # hasta que deje rastro: con la máquina cargada, un plazo fijo no alcanza
+while len(piezas["medidas"].capa["tramos"]) < 2 and time.monotonic() < fin: esperar(100)
+piezas["medidas"].animar("a")
 r["animo"] = m.valores["a"]; r["cruce"] = piezas["medidas"].resultados[0]; r["rastro"] = len(piezas["medidas"].capa["tramos"])
 r["errores"] = [x for x in errores if "gui_comun" not in x]
 print("RES" + json.dumps(r)); app.cerrar()

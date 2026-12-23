@@ -1,0 +1,32 @@
+{
+ "esquema": 2,
+ "lineas": [
+  {
+   "texto": "f(x) = If(-2 ≤ x ≤ 3, x^(2) + 2)",
+   "visible": true,
+   "rol": "azul"
+  },
+  {
+   "texto": "g(x) = If(3 ≤ x ≤ Infinity, (-x) - 2)",
+   "visible": true,
+   "rol": "rojo"
+  },
+  {
+   "texto": "h(x) = If(-3 < x < 2, x^(2) - 3, x + 1)",
+   "visible": true,
+   "rol": "rojo"
+  },
+  {
+   "texto": "p(x) = If(-3 < x < 2, x^(2) - 5, If(x > 2, x + 2))",
+   "visible": true,
+   "rol": "morado"
+  }
+ ],
+ "rangos": {},
+ "vista": [
+  -6.579999999999998,
+  24.060000000000016,
+  -10.880000000000003,
+  9.180000000000001
+ ]
+}

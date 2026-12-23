@@ -1,0 +1,63 @@
+{
+ "esquema": 2,
+ "lineas": [
+  {
+   "texto": "((1)/(2))+((5)/(3))",
+   "visible": true,
+   "rol": "azul"
+  },
+  {
+   "texto": "360",
+   "visible": true,
+   "rol": "azul"
+  },
+  {
+   "texto": "FactoresPrimos(360)",
+   "visible": true,
+   "rol": "azul"
+  },
+  {
+   "texto": "Factoriza(360)",
+   "visible": true,
+   "rol": "azul"
+  },
+  {
+   "texto": "-3(x-2y)+2(-4(-2x-3(x+y)))-(-(-(x+y)2))",
+   "visible": true,
+   "rol": "azul"
+  },
+  {
+   "texto": "5x^(2)+14x-9",
+   "visible": true,
+   "rol": "azul"
+  },
+  {
+   "texto": "3x+2=15",
+   "visible": true,
+   "rol": "azul"
+  },
+  {
+   "texto": "3x^(2)",
+   "visible": true,
+   "rol": "azul"
+  },
+  {
+   "texto": "c_1 = 0",
+   "visible": false,
+   "rol": "gris"
+  }
+ ],
+ "rangos": {
+  "c_1": [
+   -5.0,
+   5.0,
+   0.05
+  ]
+ },
+ "vista": [
+  -13.64,
+  6.4800000000000075,
+  -10.6,
+  6.18
+ ]
+}

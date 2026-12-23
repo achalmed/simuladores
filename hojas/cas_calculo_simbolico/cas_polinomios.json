@@ -1,0 +1,107 @@
+{
+ "esquema": 2,
+ "lineas": [
+  {
+   "texto": "Poli1= 6x^(2)-5x-3",
+   "visible": true,
+   "rol": "azul"
+  },
+  {
+   "texto": "Poli2=3x-4x^(2)-5",
+   "visible": true,
+   "rol": "azul"
+  },
+  {
+   "texto": "Poli3=x+2",
+   "visible": true,
+   "rol": "azul"
+  },
+  {
+   "texto": "Poli1+Poli2",
+   "visible": true,
+   "rol": "azul"
+  },
+  {
+   "texto": "(6x^(2) - 5x - 3)+(-4 x^(2) + 3x - 5)",
+   "visible": true,
+   "rol": "azul"
+  },
+  {
+   "texto": "Pol2 = 1",
+   "visible": true,
+   "rol": "gris"
+  },
+  {
+   "texto": "Poli1-Pol2",
+   "visible": true,
+   "rol": "azul"
+  },
+  {
+   "texto": "(6x^(2) - 5x - 3)-(-4 x^(2) + 3x - 5)",
+   "visible": true,
+   "rol": "azul"
+  },
+  {
+   "texto": "Poli1*Poli3",
+   "visible": true,
+   "rol": "azul"
+  },
+  {
+   "texto": "(6x^(2) - 5x - 3)*(x + 2)",
+   "visible": true,
+   "rol": "azul"
+  },
+  {
+   "texto": "((Poli1)/(Poli3))",
+   "visible": true,
+   "rol": "azul"
+  },
+  {
+   "texto": "División(Poli1,Poli3)",
+   "visible": true,
+   "rol": "azul"
+  },
+  {
+   "texto": "División(6x^(2) - 5x - 3,x + 2)",
+   "visible": true,
+   "rol": "azul"
+  },
+  {
+   "texto": "0 = Poli1",
+   "visible": true,
+   "rol": "azul"
+  },
+  {
+   "texto": "6x^(2) - 5x - 3 = 0",
+   "visible": true,
+   "rol": "azul"
+  },
+  {
+   "texto": "Resuelve(Poli1=0)",
+   "visible": true,
+   "rol": "azul"
+  },
+  {
+   "texto": "Poli4=-7x^(2)+3x-13",
+   "visible": true,
+   "rol": "azul"
+  },
+  {
+   "texto": "Resuelve(Poli4=0)",
+   "visible": true,
+   "rol": "azul"
+  },
+  {
+   "texto": "ResoluciónC(Poli4=0)",
+   "visible": true,
+   "rol": "azul"
+  }
+ ],
+ "rangos": {},
+ "vista": [
+  -15.239999999999997,
+  3.0800000000000103,
+  -10.520000000000003,
+  9.540000000000003
+ ]
+}

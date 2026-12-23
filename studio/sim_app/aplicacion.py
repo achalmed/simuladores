@@ -145,6 +145,12 @@ def construir(app: Aplicacion, cache: Path | None = None, datos: Path | None = N
                        descripcion="Derivar, integrar, resolver, límites, Taylor, factorizar y elasticidad, con fórmula exacta")
     acciones.registrar("calc.probabilidad", "&Probabilidad", "office-chart-area", None, "Calculadora", al_disparar=pedir("calculadora", pestana="probabilidad"),
                        descripcion="P(a ≤ X ≤ b) y cuantiles de quince distribuciones, con el área sombreada")
+    acciones.registrar("calc.celdas", "Hoja de &celdas", "table", None, "Calculadora", al_disparar=pedir("calculadora", pestana="celdas"),
+                       descripcion="A1, B2…: números, fórmulas y textos que se usan en cualquier línea")
+    acciones.registrar("calc.ordenes", "&Órdenes de la calculadora", "help-contents", None, "Calculadora", al_disparar=pedir("calculadora", pestana="ordenes"),
+                       descripcion="Las casi cuatrocientas órdenes, con su ejemplo; se buscan en español o en inglés")
+    acciones.registrar("calc.geogebra", "&Importar un archivo de GeoGebra…", "document-import", None, "Calculadora", al_disparar=pedir("calculadora", pestana="medir", importar=True),
+                       descripcion="Un .ggb como hoja, comparado con los valores que GeoGebra guardó")
     for nombre in calculadora.ejemplos:
         acciones.registrar(f"calc.ejemplo.{nombre}", nombre, "office-chart-line", None, "Calculadora › Ejemplos",
                            al_disparar=lambda *_, n=nombre: (calculadora.ejemplo(n), interfaz.pedir.emit("calculadora", {"pestana": "medir"})))
@@ -170,7 +176,7 @@ def construir(app: Aplicacion, cache: Path | None = None, datos: Path | None = N
                     + [f"op.{o.id}" for o in ops.de_grupo("modelo")] + ["|", "modelo.recorrido"]),
         ("&Disciplina", [f"op.{o.id}" for o in ops.de_grupo("disciplina")]),
         ("&Laboratorio", [f"op.{o.id}" for o in ops.de_grupo("laboratorio")] + ["|", "op.simular", "op.aplicar", "op.cancelar"]),
-        ("&Calculadora", ["calc.abrir", "calc.simbolico", "calc.probabilidad", "|", ("&Ejemplos", [f"calc.ejemplo.{n}" for n in calculadora.ejemplos])]),
+        ("&Calculadora", ["calc.abrir", "calc.simbolico", "calc.probabilidad", "calc.celdas", "|", "calc.ordenes", "calc.geogebra", "|", ("&Ejemplos", [f"calc.ejemplo.{n}" for n in calculadora.ejemplos])]),
         ("&Herramientas", ["herr.lanzador", "herr.venv", "|", "ventana.paleta"]),
         ("A&justes", ["app.ajustes"]),
         ("Ay&uda", ["ayuda.manual", "ayuda.disciplina", "app.acerca"]),
