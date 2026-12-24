@@ -94,7 +94,7 @@ def test_modelos_escenario_corrida_y_verificacion(piezas):
     assert m.registro.startswith("# ") and "Q* (cantidad): base 20.0 → 27.5" in m.registro
     assert m.fechaCorrida and (c / "corridas" / "demo-d01.json").is_file()
     fila = m.resultadosModelo.fila(0)
-    assert fila["magnitud"] == "Q* (cantidad)" and fila["nivel"] == "positivo"
+    assert fila["magnitud"] == "Q* (cantidad)" and fila["nivel"] == "" and fila["signo"] == "↑"     # subir no es «bien»: sin color de estado
     assert m.verificar() and m.nVerificaciones == 3 and m.nFallos == 0 and m.estado == "verificado"
     assert m.resumenVerificacion.startswith("3 de 3 verificaciones superadas")
     assert m.contadores["verificado"] == 1 and m.filasEstados[0]["contador"] == 1

@@ -219,7 +219,7 @@ VentanaBase {
                         anchors.fill: parent
                         visible: modelos.hayActual || ventana.vista === 5 || ventana.vista === 7
                         currentIndex: ventana.vista
-                        EspacioSimulacion {}
+                        EspacioSimulacion { onVerVerificaciones: ventana.irAVista(4) }
                         Comparacion {}
                         Sensibilidad {}
                         Ficha {}
@@ -254,8 +254,9 @@ VentanaBase {
                 id: pie
                 objectName: "bandaVerificaciones"
                 visible: ventana.mostrarVerificaciones && modelos.cargado && ventana.vista <= 2
-                QQC2.SplitView.preferredHeight: Kirigami.Units.gridUnit * 7
-                QQC2.SplitView.minimumHeight: Kirigami.Units.gridUnit * 4
+                // en una ventana baja se recoge a su línea de resumen: el gráfico manda (el divisor la vuelve a abrir)
+                QQC2.SplitView.preferredHeight: Kirigami.Units.gridUnit * (ventana.height < Kirigami.Units.gridUnit * 40 ? 2.4 : 7)
+                QQC2.SplitView.minimumHeight: Kirigami.Units.gridUnit * 2.4
                 onVerDetalle: irAVista(4)
             }
         }

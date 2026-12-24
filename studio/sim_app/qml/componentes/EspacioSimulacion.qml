@@ -1,23 +1,30 @@
-// EspacioSimulacion — la vista principal (reingeniería L2, L7, L8; forma del laboratorio, 2026-11-18): las curvas del
-// escenario (sólidas) sobre las de la base (punteadas), que se mueven al arrastrar los parámetros; el equilibrio, marcado
-// en el gráfico y dicho con sus cifras arriba, frente al de la base; «Evolución temporal» cuando el eje x es el tiempo;
-// debajo, los resultados numéricos frente a la base. Si la corrida no puede presentarse como válida (verificaciones
-// fallidas, sin verificar, números no finitos), el gráfico lleva la marca, la tabla se atenúa y el motivo va arriba, en
-// una línea con el color de estado del tema (es un estado, no un aviso: no va a Mensajes).
+// EspacioSimulacion — la vista principal (reingeniería L2, L7, L8; forma del laboratorio, 2026-11-18; modernización del
+// 2026-12-24): arriba, las cifras del modelo dichas una vez en una tira (el equilibrio E o sus dos primeras magnitudes
+// con su variación frente a la base, las verificaciones y el tiempo de cálculo); debajo, el protagonista: las curvas del
+// escenario (sólidas) sobre las de la base (punteadas), que se mueven al arrastrar los parámetros, con el equilibrio
+// marcado; «Evolución temporal» cuando el eje x es el tiempo; al pie, los resultados numéricos frente a la base. Si la
+// corrida no puede presentarse como válida (verificaciones fallidas, sin verificar, números no finitos), el gráfico
+// lleva la marca, la tabla se atenúa y el motivo va arriba, en una línea con el color de estado del tema (es un estado,
+// no un aviso: no va a Mensajes). El gráfico se maneja también con el teclado: + y − acercan, las flechas mueven y 0
+// vuelve a la vista entera.
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls as QQC2
 import org.kde.kirigami as Kirigami
 import GuiComun
+import GuiComun.Diseno
 
 ColumnLayout {
     id: raiz
+    objectName: "espacioSimulacion"
+    signal verVerificaciones()
     readonly property var m: studio.modelos
     readonly property var v: m.validez
     readonly property bool valido: v.valido === true
     readonly property bool figura: studio.ajustes.figuraAcademica && m.figura !== ""
-    readonly property var eq: m.hayCorrida && m.grafico ? (m.grafico.equilibrio || null) : null
-    readonly property var eqBase: m.escenario !== "base" && m.graficoBase ? (m.graficoBase.equilibrio || null) : null
+    // en una ventana pequeña el gráfico manda: la tira se queda con lo esencial en un renglón y la tabla, en su cabecera
+    readonly property bool estrecho: width < Kirigami.Units.gridUnit * 30
+    readonly property bool bajo: height < Kirigami.Units.gridUnit * 28
     readonly property color colorNivel: v.nivel === "negativo" ? Kirigami.Theme.negativeTextColor : Kirigami.Theme.neutralTextColor
     spacing: 0
 
@@ -25,12 +32,6 @@ ColumnLayout {
     property var vista: null
     readonly property var limitesPlenos: m.escenario !== "base" && m.limitesComunes && m.limitesComunes.xMax !== undefined ? m.limitesComunes : (m.grafico ? m.grafico.limites : null)
     Connections { target: raiz.m; function onActualCambiado() { raiz.vista = null } }
-
-    // una cifra del equilibrio, con los decimales que su tamaño pide
-    function cifra(x) {
-        const a = Math.abs(x)
-        return Number(x).toLocaleString(Qt.locale(), "f", a >= 1000 ? 0 : (a >= 10 ? 1 : (a >= 1 ? 2 : 3)))
-    }
 
     // el motivo, como línea de estado con el color del tema (decisiones 2026-11-18: es un estado, no un aviso; el gráfico
     // lleva además su etiqueta de esquina, gui-comun 4.2)
@@ -61,48 +62,35 @@ ColumnLayout {
 
         ColumnLayout {
             QQC2.SplitView.fillHeight: true
-            QQC2.SplitView.minimumHeight: Kirigami.Units.gridUnit * 18
+            QQC2.SplitView.minimumHeight: Kirigami.Units.gridUnit * 14
             spacing: 0
-            RowLayout {
+            // las cifras del modelo, una vez: el equilibrio que marca el gráfico (o sus dos primeras magnitudes) con su
+            // variación frente a la base, las verificaciones (lleva a su vista) y el tiempo de cálculo
+            TiraIndicadores {
+                objectName: "tiraModelo"
                 Layout.fillWidth: true
-                Layout.leftMargin: Kirigami.Units.largeSpacing
-                Layout.rightMargin: Kirigami.Units.largeSpacing
-                Layout.topMargin: Kirigami.Units.smallSpacing
-                Kirigami.Heading {
-                    level: 4
-                    type: Kirigami.Heading.Type.Primary
-                    text: raiz.m.temporal ? "Evolución temporal" : "Simulación"
+                Layout.leftMargin: Diseno.separacion
+                Layout.rightMargin: Diseno.separacion
+                Layout.topMargin: Diseno.ajustado
+                visible: raiz.m.hayCorrida && cuantos > 0
+                indicadores: raiz.m.indicadores
+                // estrecha: sin el tiempo y con el detalle corto (solo la variación), para que quepa en un renglón
+                Binding on indicadores {
+                    when: raiz.estrecho
+                    value: raiz.m.indicadores.filter(i => i.clave !== "tiempo").map(i => Object.assign({}, i, { detalle: i.detalleCorto }))
                 }
-                QQC2.Label {
-                    Layout.fillWidth: true
-                    text: raiz.m.hayCorrida ? "escenario «" + raiz.m.escenario + "»" + (raiz.m.escenario !== "base" ? " sobre la base (punteada)" : "")
-                                              + (raiz.figura ? " · figura académica (matplotlib)" : "") : ""
-                    color: Kirigami.Theme.disabledTextColor
-                    elide: Text.ElideRight
-                }
+                anchoMinimo: Kirigami.Units.gridUnit * (raiz.estrecho ? 6 : 9)
+                onPulsado: clave => { if (clave === "verificaciones") raiz.verVerificaciones() }
             }
-            // el equilibrio con sus cifras: el mismo punto que marca el gráfico, y el de la base
-            RowLayout {
+            QQC2.Label {          // solo cuando lo que se ve no es el gráfico en vivo
                 Layout.fillWidth: true
                 Layout.leftMargin: Kirigami.Units.largeSpacing
                 Layout.rightMargin: Kirigami.Units.largeSpacing
-                visible: raiz.eq !== null && !raiz.figura
-                spacing: Kirigami.Units.smallSpacing
-                QQC2.Label { text: "●"; color: Kirigami.Theme.textColor; Accessible.ignored: true }     // el punto del gráfico (gui-comun 4.2: neutro)
-                QQC2.Label {
-                    text: raiz.eq ? "Equilibrio E: " + (raiz.m.grafico.etiquetaX || "x") + " = " + raiz.cifra(raiz.eq.x)
-                                    + " · " + (raiz.m.grafico.etiquetaY || "y") + " = " + raiz.cifra(raiz.eq.y) : ""
-                    font.weight: Font.DemiBold
-                    elide: Text.ElideRight
-                    Layout.maximumWidth: raiz.width * 0.7
-                }
-                QQC2.Label {
-                    Layout.fillWidth: true
-                    visible: raiz.eqBase !== null
-                    text: raiz.eqBase ? "base: " + raiz.cifra(raiz.eqBase.x) + " · " + raiz.cifra(raiz.eqBase.y) : ""
-                    color: Kirigami.Theme.disabledTextColor
-                    elide: Text.ElideRight
-                }
+                visible: raiz.figura
+                text: "Figura académica (matplotlib) del escenario «" + raiz.m.escenario + "»: Ctrl+G vuelve al gráfico en vivo"
+                font: Kirigami.Theme.smallFont
+                color: Kirigami.Theme.disabledTextColor
+                elide: Text.ElideRight
             }
             // parámetros → ecuaciones → curvas: las ecuaciones del modelo con los valores vigentes
             Flow {
@@ -158,6 +146,38 @@ ColumnLayout {
                     const p = raiz.limitesPlenos
                     raiz.vista = n.xMax - n.xMin >= p.xMax - p.xMin ? null : n        // al alejar del todo vuelve la vista del modelo
                 }
+                // el teclado (Tab llega al gráfico): + y − acercan desde el centro, las flechas mueven lo acercado y 0 (o
+                // Inicio) vuelve a la vista entera; lo mismo que la rueda, el arrastre y «Vista entera»
+                activeFocusOnTab: true
+                Accessible.description: "Con el foco: más y menos acercan y alejan, las flechas mueven la vista acercada y cero vuelve a la vista entera"
+                function acercarAlCentro(f) { const z = lienzoPropio; if (z) acercar(z.mIzq + z.anchoUtil / 2, z.mSup + z.altoUtil / 2, f) }
+                function desplazar(fx, fy) {
+                    const l = raiz.vista
+                    if (!l) return
+                    const dx = fx * (l.xMax - l.xMin), dy = fy * (l.yMax - l.yMin)
+                    raiz.vista = { xMin: l.xMin + dx, xMax: l.xMax + dx, yMin: l.yMin + dy, yMax: l.yMax + dy }
+                }
+                Keys.onPressed: e => {
+                    if (e.key === Qt.Key_Plus || e.key === Qt.Key_Equal) acercarAlCentro(0.8)
+                    else if (e.key === Qt.Key_Minus) acercarAlCentro(1.25)
+                    else if (e.key === Qt.Key_0 || e.key === Qt.Key_Home) raiz.vista = null
+                    else if (e.key === Qt.Key_Left) desplazar(-0.1, 0)
+                    else if (e.key === Qt.Key_Right) desplazar(0.1, 0)
+                    else if (e.key === Qt.Key_Up) desplazar(0, 0.1)
+                    else if (e.key === Qt.Key_Down) desplazar(0, -0.1)
+                    else return
+                    e.accepted = true
+                }
+                TapHandler { onTapped: grafico.forceActiveFocus() }
+                Rectangle {          // el foco de teclado, a la vista (sobre el lienzo: el gráfico es una columna y no admite anclas)
+                    parent: grafico.lienzoPropio
+                    anchors.fill: parent ? parent : undefined
+                    z: 10
+                    visible: grafico.activeFocus && parent !== null
+                    color: "transparent"
+                    border.width: Diseno.trazoGrueso
+                    border.color: Kirigami.Theme.focusColor
+                }
                 WheelHandler { onWheel: e => { const q = grafico.mapToItem(grafico.lienzoPropio, e.x, e.y); grafico.acercar(q.x, q.y, Math.pow(0.85, e.angleDelta.y / 120)) } }
                 DragHandler {
                     id: mover
@@ -177,7 +197,8 @@ ColumnLayout {
                               : (!raiz.m.cargado ? "No se pudo importar el modelo: " + raiz.m.motivoNoCargado : "Sin corrida: córrelo (F5)")
                 nombreAccesible: "Gráfico de " + (raiz.m.id || "ningún modelo")
             }
-            NotaGrafico { datos: raiz.figura ? null : raiz.m.grafico }
+            // la nota del modelo, salvo que solo repita el equilibrio que ya dice la tira
+            NotaGrafico { datos: raiz.figura || raiz.m.notaRepiteEquilibrio ? null : raiz.m.grafico }
             Image {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
@@ -191,8 +212,9 @@ ColumnLayout {
         }
         ColumnLayout {
             // la tabla con sus filas enteras (hasta seis): antes se cortaba a media fila
-            QQC2.SplitView.preferredHeight: Kirigami.Units.gridUnit * (3.5 + 1.75 * Math.min(6, Math.max(3, raiz.m.resultadosModelo ? raiz.m.resultadosModelo.filas : 3)))
-            QQC2.SplitView.minimumHeight: Kirigami.Units.gridUnit * 4
+            // baja: solo su cabecera (las cifras principales ya están en la tira); el divisor la abre
+            QQC2.SplitView.preferredHeight: Kirigami.Units.gridUnit * (raiz.bajo ? 2 : 3.5 + 1.75 * Math.min(6, Math.max(3, raiz.m.resultadosModelo ? raiz.m.resultadosModelo.filas : 3)))
+            QQC2.SplitView.minimumHeight: Kirigami.Units.gridUnit * 2
             spacing: 0
             Kirigami.Separator { Layout.fillWidth: true }
             RowLayout {

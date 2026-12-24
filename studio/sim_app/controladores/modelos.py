@@ -718,7 +718,9 @@ class Modelos(QObject):
         self._corrida["base"] = base.get("resultados", [])
         self._grafico = self._armar_grafico()
         filas = corridas.comparar(base.get("resultados", []), corrida.get("resultados", []))
-        self._resultados.poner([dict(f, nivel={"↑": "positivo", "↓": "negativo"}.get(f["signo"], ""), habilitado=True) for f in filas])
+        # sin nivel: que una magnitud suba no es «bien» ni baje «mal» (un costo que sube salía en verde); el sentido lo dicen
+        # el signo de Δ y de Δ %, y el color de estado queda para la validez y las verificaciones
+        self._resultados.poner([dict(f, nivel="", habilitado=True) for f in filas])
         lineas = [f"# {time.strftime('%Y-%m-%d %H:%M:%S')} · correr · {self._actual} · escenario {self._escenario} · {segundos * 1000:.0f} ms",
                   "valores: " + ", ".join(f"{k} = {v:g}" for k, v in corrida.get("valores", {}).items()), ""]
         curvas = corrida.get("curvas", {})
@@ -787,6 +789,19 @@ class Modelos(QObject):
     def validez(self) -> dict:
         r = self.estados.registro(self._actual) if self._actual else {}
         return sim.validez(self.estado, list(r.get("fallos", [])), self._corrida, int(self._grafico.get("noFinitos", 0)) if self._grafico else 0)
+
+    @Property("QVariantList", notify=corridaCambiada)
+    def indicadores(self) -> list:
+        """Las cifras de la cabecera del modelo (TiraIndicadores): equilibrio o magnitudes frente a la base, verificaciones, tiempo."""
+        if not self._corrida:
+            return []
+        return sim.indicadores(self._grafico, self._grafico_base, self._escenario, self._resultados.todas(), self.validez, self._verificaciones.filas,
+                               self.nFallos, self.estado, self._ms or None)   # 0: la corrida viene de la caché, no se midió
+
+    @Property(bool, notify=corridaCambiada)
+    def notaRepiteEquilibrio(self) -> bool:
+        """La nota del gráfico solo repite el equilibrio que ya dice la tira: no se vuelve a escribir bajo el gráfico."""
+        return sim.nota_repite_equilibrio(str(self._grafico.get("anotacion", "")), self._grafico.get("equilibrio")) if self._grafico else False
 
     def _vivo_get(self) -> bool:
         return self._vivo

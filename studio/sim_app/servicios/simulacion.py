@@ -17,7 +17,7 @@ import math
 import re
 
 from gui_comun import paleta                      # gui-comun 3.1 (antes, la copia propia)
-from sim_app.servicios.corridas import sin_mathtext
+from sim_app.servicios.corridas import _etiqueta_numero as _cifra, sin_mathtext
 
 MAX_PUNTOS = 600
 CASI_TODO = 0.75           # una recta que ocupa esta fracción del gráfico se dibuja de lado a lado
@@ -277,3 +277,67 @@ def validez(estado: str, fallos: list[str], corrida: dict | None, no_finitos: in
         return {"valido": False, "nivel": "neutro", "titulo": "SIN VERIFICAR",
                 "texto": "El modelo no está verificado con su archivo actual: verifica (Ctrl+T) antes de leer estos resultados como válidos."}
     return {"valido": True, "nivel": "positivo", "titulo": "", "texto": "Verificado: todas las verificaciones del modelo pasan."}
+
+
+# ------------------------------------------------------------------ la cabecera del modelo: sus cifras, dichas una vez
+_NUMERO = re.compile(r"[-+]?\d+(?:[.,]\d+)?")
+
+
+def _variacion(base: float, valor: float) -> str:
+    """«↑ +7.5 (+37.5 %)»: la variación frente a la base, con su flecha (el sentido no se dice solo con el color)."""
+    d = valor - base
+    if abs(d) <= 1e-12:
+        return "= sin cambio"
+    pct = f" ({100 * d / abs(base):+.1f} %)" if abs(base) > 1e-12 else ""
+    return ("↑ " if d > 0 else "↓ ") + f"{d:+,.4g}".replace(",", " ") + pct
+
+
+def nota_repite_equilibrio(anotacion: str, equilibrio: dict | None) -> bool:
+    """¿La nota del gráfico solo vuelve a decir el equilibrio? (todas sus cifras son las del punto marcado). Entonces
+    sobra junto a la tira de indicadores, que ya lo dice; una nota con cualquier otra cifra, o sin cifras, se conserva."""
+    if not equilibrio or not anotacion:
+        return False
+    cifras = [float(c.replace(",", ".")) for c in _NUMERO.findall(anotacion)]
+    if not cifras:
+        return False
+    del_punto = (float(equilibrio["x"]), float(equilibrio["y"]))
+    return all(any(abs(c - v) <= 0.006 * max(1.0, abs(v)) for v in del_punto) for c in cifras)
+
+
+def indicadores(grafico_: dict, base: dict, escenario: str, filas: list, validez_: dict, verificadas: int, fallos: int, estado: str,
+                ms: float | None) -> list[dict]:
+    """Las cifras de la cabecera del modelo, para `TiraIndicadores` (gui-comun 4.6): el equilibrio (o, si el modelo no
+    marca uno, sus dos primeras magnitudes) con su variación frente a la base, las verificaciones y el tiempo de cálculo.
+    Como mucho cinco. La variación no lleva nivel: que una magnitud suba no es «bien» ni «mal»; el nivel se reserva a
+    las verificaciones, que sí dicen si el resultado vale. `detalleCorto` es el detalle para una ventana estrecha (solo la
+    variación). `[{clave, valor, rotulo, detalle, detalleCorto, nivel, interactiva, ayuda}]`."""
+    salida: list[dict] = []
+    if not grafico_:
+        return salida
+    con_base = escenario != "base"
+    eq, eq_base = grafico_.get("equilibrio"), (base or {}).get("equilibrio") if con_base else None
+    if eq:
+        for eje, etiqueta in (("x", grafico_.get("etiquetaX") or "x"), ("y", grafico_.get("etiquetaY") or "y")):
+            corto = _variacion(eq_base[eje], eq[eje]) if eq_base else ("es la base" if not con_base else "")
+            detalle = f"base {_cifra(eq_base[eje])} · {corto}" if eq_base else corto
+            salida.append({"clave": f"equilibrio_{eje}", "valor": _cifra(eq[eje]), "rotulo": f"{etiqueta} · equilibrio E", "detalle": detalle, "detalleCorto": corto, "nivel": "",
+                           "interactiva": False, "ayuda": "El punto E que marca el gráfico"})
+    else:
+        for f in [f for f in filas if f.get("signo")][:2]:
+            flecha = {"↑": "↑ ", "↓": "↓ "}.get(f["signo"], "")
+            corto = (f"{flecha}{f['delta']} ({f['pct']})" if f["signo"] != "=" else "= sin cambio") if con_base else "es la base"
+            detalle = f"base {f['base']} · {corto}" if con_base and f["signo"] != "=" else corto
+            salida.append({"clave": "magnitud_" + f["magnitud"], "valor": f["escenario"], "rotulo": f["magnitud"], "detalle": detalle, "detalleCorto": corto, "nivel": "",
+                           "interactiva": False, "ayuda": ""})
+    if verificadas:
+        texto = "todas pasan" if fallos == 0 and estado == "verificado" else (f"{fallos} no pasan" if fallos else "el modelo cambió: vuelve a verificar")
+        nivel = "positivo" if fallos == 0 and estado == "verificado" else ("negativo" if fallos else "neutro")
+        salida.append({"clave": "verificaciones", "valor": f"{verificadas - fallos} de {verificadas}", "rotulo": "Verificaciones contra la teoría", "detalle": texto,
+                       "detalleCorto": texto, "nivel": nivel, "interactiva": True, "ayuda": (validez_ or {}).get("texto", "") or "Ver cada verificación"})
+    else:
+        salida.append({"clave": "verificaciones", "valor": "—", "rotulo": "Verificaciones contra la teoría", "detalle": "sin verificar (Ctrl+T)", "detalleCorto": "sin verificar", "nivel": "neutro",
+                       "interactiva": True, "ayuda": "El resultado no se da por válido hasta verificar el modelo"})
+    if ms is not None:
+        salida.append({"clave": "tiempo", "valor": f"{ms:,.0f} ms".replace(",", " "), "rotulo": "Tiempo de cálculo", "detalle": "", "detalleCorto": "", "nivel": "",
+                       "interactiva": False, "ayuda": "Lo que tardó la última corrida; sobre 400 ms el recálculo en vivo pasa a un hilo aparte"})
+    return salida[:5]
