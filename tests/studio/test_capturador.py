@@ -22,3 +22,9 @@ def test_el_capturador_usa_el_entorno_comun_y_caches_estables(tmp_path, monkeypa
     caches = capturar.caches_estables()
     assert caches == {"MPLCONFIGDIR": str(tmp_path / "cache" / "matplotlib"), "QML_DISK_CACHE_PATH": str(tmp_path / "cache" / "qml")}
     assert all(Path(v).is_dir() for v in caches.values())
+
+
+def test_el_cambio_en_vivo_pide_el_tema_de_plataforma_de_kde_y_falla_si_no_llega():
+    codigo = (STUDIO / "capturar.py").read_text(encoding="utf-8")
+    assert '("kde" if args.vivo else "generic")' in codigo            # solo el tema de KDE oye notifyChange
+    assert "if modelos._color_texto == antes:" in codigo and "app.app.exit(3)" in codigo   # dos capturas iguales no pasan por buenas

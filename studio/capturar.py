@@ -94,7 +94,10 @@ def main() -> int:
         env.update({k: v for k, v in m.entorno.items() if not k.startswith("XDG_")})      # la raíz de muestra y la casa temporal
         env.update(caches_estables())
         env.update({"SIMULADORES_STUDIO_CAPTURA": str(carpeta), "GUI_COMUN_TRANSLUCIDA": "0"})
-        env["QT_QPA_PLATFORMTHEME"] = os.environ.get("QT_QPA_PLATFORMTHEME") or "generic"    # con «kde» el offscreen se cae desde Qt 6.10 al pintar un gráfico (2026-11-23)
+        # con «kde» el offscreen se caía desde Qt 6.10 al pintar un gráfico (2026-11-23): por omisión, «generic». Pero solo
+        # el tema de plataforma de KDE oye `notifyChange`: con «generic» el cambio en vivo no llegaba y las dos capturas
+        # de `--vivo` salían iguales (2026-12-24)
+        env["QT_QPA_PLATFORMTHEME"] = os.environ.get("QT_QPA_PLATFORMTHEME") or ("kde" if args.vivo else "generic")
         if args.crono:
             env["SIMULADORES_STUDIO_CRONO"] = str(CRONO)
         orden = [sys.executable, str(AQUI / "capturar.py")] + [a for a in sys.argv[1:] if not a.startswith("--esquema") and a != args.esquema]
@@ -199,9 +202,15 @@ def main() -> int:
             return
         segunda = str(Path(args.salida).with_name(Path(args.salida).stem + "-vivo.png"))
 
+        antes = modelos._color_texto
+
         def segunda_captura():
             raiz.grabWindow().save(segunda)
             print("CAPTURA", segunda, "· texto", modelos._color_texto)
+            if modelos._color_texto == antes:          # el esquema no llegó a la ventana: que no pase por bueno
+                print("el cambio en vivo no llegó a la ventana (¿QT_QPA_PLATFORMTHEME distinto de «kde»?)", file=sys.stderr)
+                app.app.exit(3)
+                return
             app.app.quit()
         QTimer.singleShot(3500, segunda_captura)
 
