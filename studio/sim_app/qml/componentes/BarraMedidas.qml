@@ -22,7 +22,7 @@ ColumnLayout {
             OpcionColor { text: "Medir"; icon.name: "measure"; elegida: raiz.abierta; onClicked: raiz.abierta = !raiz.abierta; descripcion: "Cruces, extremos, cortes, pendiente, elasticidad y área de las curvas" }
             OpcionColor { text: "Rastro"; icon.name: "draw-path"; elegida: raiz.h.rastro; onClicked: raiz.h.fijarRastro(!raiz.h.rastro); descripcion: "Deja en gris las curvas por donde pasó el escenario al mover un parámetro" }
             OpcionColor { text: "Tabla"; icon.name: "table"; onClicked: { dialogo.t = raiz.h.tabla(21); dialogo.open() } descripcion: "Los valores de cada curva, para copiarlos" }
-            OpcionColor { text: "Vista entera"; icon.name: "zoom-original"; visible: raiz.ampliada; onClicked: raiz.vistaEntera(); descripcion: "Deshace el acercamiento (la rueda acerca; arrastrar mueve)" }
+            OpcionColor { text: "Vista entera"; icon.name: "zoom-original"; visible: raiz.ampliada; onClicked: raiz.vistaEntera(); descripcion: "Deshace el acercamiento (la rueda o + y − acercan; arrastrar o las flechas mueven; 0 vuelve)" }
         }
     }
     RowLayout {

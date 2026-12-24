@@ -1,10 +1,12 @@
 // PlanoXY — el plano de la calculadora: ejes por el origen, rejilla, curvas con cortes (null), campo de direcciones, rellenos, barras y
 // puntos; se arrastra para mover la vista, la rueda acerca hacia el cursor (Mayús: solo el eje x; Ctrl: solo el y), un punto libre se
-// arrastra y el cursor dice sus coordenadas. No calcula: avisa con señales y recibe el dibujo hecho. Colores: PaletaCategorica.
+// arrastra y el cursor dice sus coordenadas. Con el teclado (Tab llega al plano): las flechas mueven la vista, + y − acercan y alejan
+// (Mayús: solo el eje x; Ctrl: solo el y). No calcula: avisa con señales y recibe el dibujo hecho. Colores: PaletaCategorica.
 import QtQuick
 import QtQuick.Controls as QQC2
 import org.kde.kirigami as Kirigami
 import GuiComun
+import GuiComun.Diseno
 
 Item {
     id: raiz
@@ -17,7 +19,38 @@ Item {
     signal puntoSoltado()
     signal pulsado(real x, real y)
     Accessible.name: nombreAccesible
+    Accessible.description: "Con el foco: las flechas mueven la vista, más y menos acercan y alejan"
     clip: true
+    // el teclado: lo mismo que el arrastre y la rueda
+    activeFocusOnTab: true
+    function desplazar(fx, fy) {
+        const dx = fx * (l.xMax - l.xMin), dy = fy * (l.yMax - l.yMin)
+        vistaPedida(l.xMin + dx, l.xMax + dx, l.yMin + dy, l.yMax + dy)
+    }
+    function escalar(f, mods) {
+        const fx = mods & Qt.ControlModifier ? 1 : f, fy = mods & Qt.ShiftModifier ? 1 : f, x = (l.xMin + l.xMax) / 2, y = (l.yMin + l.yMax) / 2
+        vistaPedida(x + (l.xMin - x) * fx, x + (l.xMax - x) * fx, y + (l.yMin - y) * fy, y + (l.yMax - y) * fy)
+    }
+    Keys.onPressed: e => {
+        if (!raiz.movible) return
+        if (e.key === Qt.Key_Left) desplazar(-0.1, 0)
+        else if (e.key === Qt.Key_Right) desplazar(0.1, 0)
+        else if (e.key === Qt.Key_Up) desplazar(0, 0.1)
+        else if (e.key === Qt.Key_Down) desplazar(0, -0.1)
+        else if (e.key === Qt.Key_Plus || e.key === Qt.Key_Equal) escalar(0.85, e.modifiers)
+        else if (e.key === Qt.Key_Minus) escalar(1 / 0.85, e.modifiers)
+        else return
+        e.accepted = true
+    }
+    // el foco de teclado, a la vista (un marco del color de foco del tema)
+    Rectangle {
+        anchors.fill: parent
+        z: 10
+        visible: raiz.activeFocus
+        color: "transparent"
+        border.width: Diseno.trazoGrueso
+        border.color: Kirigami.Theme.focusColor
+    }
 
     function px(x) { return (x - l.xMin) / (l.xMax - l.xMin) * width }
     function py(y) { return (l.yMax - y) / (l.yMax - l.yMin) * height }
@@ -178,7 +211,7 @@ Item {
             for (const p of (raiz.dibujo.puntos || [])) if (p.libre && Math.hypot(raiz.px(p.x) - x, raiz.py(p.y) - y) < 12) return p.linea
             return -1
         }
-        onPressed: m => { punto = cerca(m.x, m.y); movio = false; origen = { x: m.x, y: m.y, l: Object.assign({}, raiz.l) } }
+        onPressed: m => { raiz.forceActiveFocus(); punto = cerca(m.x, m.y); movio = false; origen = { x: m.x, y: m.y, l: Object.assign({}, raiz.l) } }
         onPositionChanged: m => {
             if (!pressed || !raiz.movible) return
             if (Math.hypot(m.x - origen.x, m.y - origen.y) > 3) movio = true

@@ -1,10 +1,11 @@
 // Espacio3D — la vista en tres dimensiones de la calculadora: superficies, cuerpos, planos, curvas y puntos dentro de un cubo. Arrastrar gira, la rueda
-// acerca (cambia el tamaño del cubo). Dibujo propio con Canvas y el algoritmo del pintor: las caras, de la más lejana a la más cercana, con una luz
+// acerca (cambia el tamaño del cubo); con el teclado, las flechas giran y + y − acercan y alejan. Dibujo propio con Canvas y el algoritmo del pintor: las caras, de la más lejana a la más cercana, con una luz
 // fija; dos superficies que se cruzan se ordenan cara a cara, no por píxel. No calcula: recibe la escena de studio.calculadora.
 import QtQuick
 import QtQuick.Controls as QQC2
 import org.kde.kirigami as Kirigami
 import GuiComun
+import GuiComun.Diseno
 
 Item {
     id: raiz
@@ -15,6 +16,28 @@ Item {
     signal medioPedido(real medio)
     clip: true
     Accessible.name: "Vista en tres dimensiones"
+    Accessible.description: "Con el foco: las flechas giran la vista, más y menos acercan y alejan"
+    // el teclado: lo mismo que el arrastre y la rueda
+    activeFocusOnTab: true
+    Keys.onPressed: e => {
+        if (e.key === Qt.Key_Left) raiz.giro -= 0.1
+        else if (e.key === Qt.Key_Right) raiz.giro += 0.1
+        else if (e.key === Qt.Key_Up) raiz.alza = Math.max(-1.55, raiz.alza - 0.1)
+        else if (e.key === Qt.Key_Down) raiz.alza = Math.min(1.55, raiz.alza + 0.1)
+        else if (e.key === Qt.Key_Plus || e.key === Qt.Key_Equal) raiz.medioPedido(raiz.m * 0.85)
+        else if (e.key === Qt.Key_Minus) raiz.medioPedido(raiz.m / 0.85)
+        else return
+        e.accepted = true
+    }
+    // el foco de teclado, a la vista (un marco del color de foco del tema)
+    Rectangle {
+        anchors.fill: parent
+        z: 10
+        visible: raiz.activeFocus
+        color: "transparent"
+        border.width: Diseno.trazoGrueso
+        border.color: Kirigami.Theme.focusColor
+    }
     onEscenaChanged: lienzo.requestPaint()
     onGiroChanged: lienzo.requestPaint()
     onAlzaChanged: lienzo.requestPaint()
@@ -88,7 +111,7 @@ Item {
         anchors.fill: parent
         property point antes
         cursorShape: pressed ? Qt.ClosedHandCursor : Qt.OpenHandCursor
-        onPressed: q => antes = Qt.point(q.x, q.y)
+        onPressed: q => { raiz.forceActiveFocus(); antes = Qt.point(q.x, q.y) }
         onPositionChanged: q => { raiz.giro += (q.x - antes.x) * 0.01; raiz.alza = Math.max(-1.55, Math.min(1.55, raiz.alza + (q.y - antes.y) * 0.01)); antes = Qt.point(q.x, q.y) }
         onWheel: w => raiz.medioPedido(raiz.m * Math.pow(0.85, w.angleDelta.y / 120))
     }

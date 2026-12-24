@@ -222,3 +222,12 @@ def test_la_ventana_modernizada(tmp_path, muestra):
     # Ctrl+1 es la primera vista a la vista
     assert d["atajos"]["recorrido"] == "Ctrl+1" and d["atajos"]["simulacion"] == "Ctrl+2" and d["atajos"]["calculadora"] == "Ctrl+8"
     assert d["conflictos"] in ({}, [])
+
+
+def test_los_lienzos_se_manejan_con_el_teclado():
+    for nombre in ("PlanoXY.qml", "Espacio3D.qml", "EspacioSimulacion.qml"):
+        codigo = (QML / "componentes" / nombre).read_text(encoding="utf-8")
+        assert "activeFocusOnTab: true" in codigo and "Keys.onPressed" in codigo, nombre
+        assert "Kirigami.Theme.focusColor" in codigo, nombre                      # el foco se ve (R13)
+    recorrido = (QML / "componentes" / "Recorrido.qml").read_text(encoding="utf-8")
+    assert "foco.cursorPosition !== undefined" in recorrido                       # ← → no se le quitan a un campo de texto
