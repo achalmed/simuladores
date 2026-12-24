@@ -1,13 +1,17 @@
 // Ficha — la ficha pedagógica del modelo actual en bloques (servicios/fichas.py, `bloques`): la pregunta, el fundamento, cada
 // ecuación en su tarjeta con su origen, la derivación numerada, las variables y los parámetros en tabla, los supuestos y
-// los límites, la lectura de cada escenario y las obras. Una columna de lectura; colores del tema.
+// los límites, la lectura de cada escenario y las obras. Una columna de lectura; colores del tema. Divulgación progresiva
+// (2026-12-24): se abre con la pregunta, el fundamento y las ecuaciones; lo demás va plegado bajo su título y se despliega
+// con un clic, Intro o Espacio. Nada se quita: el texto largo es contenido del modelo.
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls as QQC2
 import org.kde.kirigami as Kirigami
+import GuiComun.Diseno
 
 QQC2.Control {
     id: raiz
+    objectName: "fichaModelo"
     readonly property var m: studio.modelos
     readonly property var bloques: visible ? m.fichaBloques : []
     padding: 0
@@ -16,14 +20,44 @@ QQC2.Control {
     background: Rectangle { color: Kirigami.Theme.backgroundColor }
     Accessible.name: "Ficha de " + (m.id || "ningún modelo")
     onBloquesChanged: rollo.QQC2.ScrollBar.vertical.position = 0
+    // lo que el lector abrió o plegó, por título: vale para el modelo siguiente (quien abre «Derivación» la quiere ver)
+    property var elegido: ({})
+    readonly property var plegables: bloques.filter(b => b.titulo !== "")
+    readonly property bool todoAbierto: plegables.length > 0 && plegables.every(b => raiz.estaAbierto(b))
+    function estaAbierto(b) { return b.titulo === "" || (elegido[b.titulo] !== undefined ? elegido[b.titulo] : b.abierto === true) }
+    function fijar(titulo, abierto) { const e = Object.assign({}, elegido); e[titulo] = abierto; elegido = e }
+    function fijarTodos(abierto) { const e = {}; plegables.forEach(b => e[b.titulo] = abierto); elegido = e }
 
-    component Titulo: RowLayout {
+    component Titulo: QQC2.AbstractButton {
         id: rotulo
         property string texto: ""
+        property bool abierto: true
+        property int cuenta: 0
         visible: texto !== ""
-        spacing: Kirigami.Units.largeSpacing
-        Rectangle { implicitWidth: 4; Layout.fillHeight: true; color: Kirigami.Theme.highlightColor }
-        Kirigami.Heading { Layout.fillWidth: true; level: 2; text: rotulo.texto; wrapMode: Text.WordWrap }
+        text: texto
+        activeFocusOnTab: true
+        Accessible.role: Accessible.Button
+        Accessible.name: texto + (abierto ? ", desplegado" : ", plegado")
+        Accessible.onPressAction: clicked()
+        Keys.onReturnPressed: clicked()
+        Keys.onEnterPressed: clicked()
+        padding: Kirigami.Units.smallSpacing
+        background: Rectangle {
+            color: rotulo.hovered ? Diseno.capa(0.06) : "transparent"
+            border.width: rotulo.visualFocus ? Diseno.trazoGrueso : 0
+            border.color: Kirigami.Theme.focusColor
+        }
+        contentItem: RowLayout {
+            spacing: Kirigami.Units.smallSpacing
+            Kirigami.Icon {
+                source: rotulo.abierto ? "arrow-down" : "arrow-right"
+                implicitWidth: Kirigami.Units.iconSizes.small
+                implicitHeight: implicitWidth
+                Accessible.ignored: true
+            }
+            Kirigami.Heading { Layout.fillWidth: true; level: 3; text: rotulo.texto; elide: Text.ElideRight }
+            QQC2.Label { text: rotulo.cuenta; visible: rotulo.cuenta > 1 && !rotulo.abierto; color: Kirigami.Theme.disabledTextColor; Accessible.ignored: true }
+        }
     }
     component Parrafo: QQC2.Label {
         Layout.fillWidth: true
@@ -61,17 +95,29 @@ QQC2.Control {
                 anchors.horizontalCenter: parent.horizontalCenter
                 y: Kirigami.Units.gridUnit * 1.5
                 width: Math.min(parent.width - Kirigami.Units.gridUnit * 3, Kirigami.Units.gridUnit * 52)
-                spacing: Kirigami.Units.gridUnit * 1.4
+                spacing: Kirigami.Units.largeSpacing
                 Repeater {
                     model: raiz.bloques
                     delegate: ColumnLayout {
                         id: bloque
                         required property var modelData
+                        readonly property bool abierto: raiz.estaAbierto(modelData)
+                        objectName: "bloqueFicha"
                         Layout.fillWidth: true
+                        Layout.bottomMargin: abierto ? Kirigami.Units.gridUnit : 0
                         spacing: Kirigami.Units.largeSpacing
-                        Titulo { Layout.fillWidth: true; texto: bloque.modelData.titulo || "" }
+                        Titulo {
+                            Layout.fillWidth: true
+                            texto: bloque.modelData.titulo || ""
+                            abierto: bloque.abierto
+                            cuenta: bloque.modelData.cuenta || 0
+                            onClicked: raiz.fijar(bloque.modelData.titulo, !bloque.abierto)
+                        }
                         Loader {
                             Layout.fillWidth: true
+                            Layout.leftMargin: bloque.modelData.titulo ? Kirigami.Units.gridUnit : 0
+                            active: bloque.abierto          // lo plegado ni se construye: la ficha abre antes
+                            visible: bloque.abierto
                             readonly property var b: bloque.modelData
                             sourceComponent: ({ cabecera: cCabecera, texto: cTexto, ecuaciones: cEcuaciones, pasos: cPasos, tabla: cTabla,
                                                 lista: cLista, dos: cDos, escenarios: cEscenarios })[bloque.modelData.tipo] || null
@@ -87,7 +133,17 @@ QQC2.Control {
         ColumnLayout {
             spacing: Kirigami.Units.largeSpacing
             Kirigami.Heading { Layout.fillWidth: true; level: 1; text: b.nombre; wrapMode: Text.WordWrap }
-            QQC2.Label { Layout.fillWidth: true; text: b.datos; wrapMode: Text.WordWrap; color: Kirigami.Theme.disabledTextColor }
+            RowLayout {
+                Layout.fillWidth: true
+                QQC2.Label { Layout.fillWidth: true; text: b.datos; wrapMode: Text.WordWrap; color: Kirigami.Theme.disabledTextColor }
+                QQC2.ToolButton {
+                    objectName: "fichaTodo"
+                    visible: raiz.plegables.length > 0
+                    text: raiz.todoAbierto ? "Plegar todo" : "Desplegar todo"
+                    icon.name: raiz.todoAbierto ? "collapse-all" : "expand-all"
+                    onClicked: raiz.fijarTodos(!raiz.todoAbierto)
+                }
+            }
             Tarjeta {
                 visible: b.pregunta !== ""
                 acento: true

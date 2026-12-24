@@ -138,6 +138,9 @@ def ecuaciones(F, dibujar, citar=cita_por_id) -> list[dict]:
              "significado": _frase(e.significado), "origen": origen_ecuacion(e, citar)} for i, e in enumerate(F.ecuaciones, 1)]
 
 
+ABIERTOS = ("Fundamento", "Ecuaciones")          # los bloques de la ficha que se ven sin desplegar nada
+
+
 def bloques(modelo, fila: dict | None = None, procedencia_por_defecto: str = "", pedagogia: str = "", citar=cita_por_id,
             dibujar=lambda latex, tam: "", separar=lambda etiqueta, nombre: (etiqueta, ""), simbolo=lambda s: s) -> list[dict]:
     """La ficha como bloques para la vista (`Ficha.qml`): lo mismo que `markdown`, en el mismo orden, con su forma."""
@@ -148,10 +151,12 @@ def bloques(modelo, fila: dict | None = None, procedencia_por_defecto: str = "",
     from sim_app.servicios.indice import nombre_de_curso
     cursos = "; ".join(f"{nombre_de_curso(c['curso'])} {c['tema']}" for c in fila.get("cursos") or [])
     B = [{"tipo": "cabecera", "titulo": "", "nombre": modelo.nombre, "pregunta": F.pregunta or "",
-          "datos": " · ".join(datos) + (f"\nCursos: {cursos}" if cursos else "")}]
+          "datos": " · ".join(datos) + (f"\nCursos: {cursos}" if cursos else ""), "abierto": True, "cuenta": 0}]
 
     def agrega(tipo, titulo, **kw):
-        B.append(dict(tipo=tipo, titulo=titulo, **kw))
+        # divulgación progresiva: se abre con lo que responde «qué dice el modelo»; lo demás, plegado bajo su título
+        cuenta = len(kw.get("filas") or []) or sum(len(x["filas"]) for x in kw.get("listas") or [])
+        B.append(dict(tipo=tipo, titulo=titulo, abierto=titulo in ABIERTOS, cuenta=cuenta, **kw))
 
     fundamento = [x for x in (F.contexto, F.intuicion, f"**Autores:** {F.autores}" if F.autores else "") if x]
     if fundamento:
@@ -185,7 +190,7 @@ def bloques(modelo, fila: dict | None = None, procedencia_por_defecto: str = "",
     if esc:
         agrega("escenarios", "Experimentos", filas=esc)
     if pedagogia.strip():
-        agrega("texto", "", parrafos=[pedagogia.strip()])
+        agrega("texto", "En el aula", parrafos=[pedagogia.strip()])
     if F.evolucion:
         agrega("texto", "Lo que viene después", parrafos=[F.evolucion])
     if F.fuentes:
