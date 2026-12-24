@@ -56,8 +56,9 @@ QQC2.Control {
             }
             QQC2.Label {
                 text: raiz.m.resumenVerificacion
-                color: raiz.clave === "verificado" ? Kirigami.Theme.positiveTextColor
-                       : (raiz.clave === "diferencias" ? Kirigami.Theme.negativeTextColor : Kirigami.Theme.neutralTextColor)
+                // el estado lo dice el icono de la izquierda, con su color; la cifra va en el color del texto: el verde y el
+                // ámbar de un esquema claro no llegan a 3:1 sobre el fondo en letra pequeña (medido con Lliphi Claro: 2,9 y 2,8)
+                color: raiz.clave === "diferencias" ? Kirigami.Theme.negativeTextColor : Kirigami.Theme.textColor
                 elide: Text.ElideRight
                 Layout.maximumWidth: raiz.width * 0.4
             }
