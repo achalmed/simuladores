@@ -26,8 +26,8 @@ VentanaBase {
     property bool mostrarCatalogo: true
     property bool mostrarVerificaciones: true
     readonly property var vistas: [modelos.temporal ? "Evolución temporal" : "Simulación", "Comparación", "Sensibilidad", "Ficha", "Verificaciones", "Laboratorio", "Recorrido", "Calculadora"]
-    // el recorrido va primero en el selector: se entra por la pregunta y la predicción, no por los deslizadores
-    readonly property var ordenVistas: [6, 0, 1, 2, 3, 4, 5, 7]
+    // la calculadora no es de ningún modelo: sin catálogo, sin parámetros y con su propia cabecera
+    readonly property bool enCalculadora: vista === 7
 
     title: (modelos.hayActual ? modelos.id + " · " + modelos.titulo : "Laboratorio") + " — Simuladores Studio"
     acciones: registro
@@ -101,13 +101,13 @@ VentanaBase {
             RowLayout {
                 Layout.fillWidth: true
                 spacing: Kirigami.Units.smallSpacing
-                BotonAccion { accion: ventana.accion("ver.catalogo"); conTexto: false; flat: true }
+                BotonAccion { accion: ventana.accion("ver.catalogo"); conTexto: false; flat: true; visible: !ventana.enCalculadora }
                 Kirigami.Icon {
                     // simbólico siempre: el matraz a todo color de «applications-science» desentonaba con las acciones
-                    source: "office-chart-line"
+                    source: ventana.enCalculadora ? "office-chart-scatter" : "office-chart-line"
                     isMask: true
                     color: Kirigami.Theme.textColor
-                    opacity: modelos.hayActual ? 1 : 0.6
+                    opacity: modelos.hayActual || ventana.enCalculadora ? 1 : 0.6
                     implicitWidth: Kirigami.Units.iconSizes.medium
                     implicitHeight: implicitWidth
                 }
@@ -116,13 +116,18 @@ VentanaBase {
                     spacing: 0
                     Kirigami.Heading {
                         Layout.fillWidth: true
+                        objectName: "cabeceraTitulo"
                         level: 3
-                        text: modelos.hayActual ? modelos.id + " · " + modelos.titulo : "Laboratorio de simulación"
+                        text: ventana.enCalculadora ? "Calculadora gráfica"
+                              : modelos.hayActual ? modelos.id + " · " + modelos.titulo : "Laboratorio de simulación"
                         elide: Text.ElideRight
                     }
                     QQC2.Label {
                         Layout.fillWidth: true
-                        text: modelos.hayActual ? modelos.textoDisciplina + (modelos.seccion ? " · " + modelos.seccion : "") + (modelos.pregunta ? " · " + modelos.pregunta : "")
+                        readonly property int lineasHoja: ventana.enCalculadora ? studio.calculadora.lineas.length : 0
+                        text: ventana.enCalculadora ? (lineasHoja === 0 ? "Hoja vacía" : lineasHoja === 1 ? "1 línea en la hoja" : lineasHoja + " líneas en la hoja")
+                                                      + " · funciones, ecuaciones, puntos y deslizadores; lo de aquí no es un modelo verificado"
+                              : modelos.hayActual ? modelos.textoDisciplina + (modelos.seccion ? " · " + modelos.seccion : "") + (modelos.pregunta ? " · " + modelos.pregunta : "")
                                                 : "Elige un modelo del catálogo: su simulación, su ficha y sus verificaciones"
                         color: Kirigami.Theme.disabledTextColor
                         elide: Text.ElideRight
@@ -131,7 +136,8 @@ VentanaBase {
                 // el estado de validez (L8): EtiquetaNivel de la base (sin radios ni colores propios)
                 EtiquetaNivel {
                     id: chip
-                    visible: modelos.hayActual && modelos.cargado
+                    objectName: "validezModelo"
+                    visible: modelos.hayActual && modelos.cargado && !ventana.enCalculadora
                     nivel: validez.valido === true ? "positivo" : (validez.nivel || "neutro")
                     icono: nivel === "positivo" ? "checkmark" : (nivel === "negativo" ? "data-error" : "data-warning")
                     text: validez.valido === true ? "VÁLIDO · " + modelos.textoEstado.toLowerCase() : (validez.titulo || modelos.textoEstado || "sin corrida")
@@ -141,24 +147,38 @@ VentanaBase {
                     Accessible.name: "Validez: " + (validez.titulo || (validez.valido ? "válido" : "")) + ". " + (validez.texto || "")
                 }
                 Kirigami.Separator { Layout.fillHeight: true; Layout.margins: Kirigami.Units.smallSpacing }
-                BotonAccion { accion: ventana.accion("modelo.correr") }
-                BotonAccion { accion: ventana.accion("modelo.verificar") }
-                BotonAccion { accion: ventana.accion("ver.figura"); conTexto: false }
-                BotonAccion { accion: ventana.accion("archivo.abrir"); conTexto: false }
+                // las acciones del experimento; en la calculadora no hay modelo que correr ni verificar: van las suyas
+                RowLayout {
+                    objectName: "accionesModelo"
+                    visible: !ventana.enCalculadora
+                    spacing: Kirigami.Units.smallSpacing
+                    BotonAccion { accion: ventana.accion("modelo.correr") }
+                    BotonAccion { accion: ventana.accion("modelo.verificar") }
+                    BotonAccion { accion: ventana.accion("ver.figura"); conTexto: false }
+                    BotonAccion { accion: ventana.accion("archivo.abrir"); conTexto: false }
+                }
+                RowLayout {
+                    objectName: "accionesCalculadora"
+                    visible: ventana.enCalculadora
+                    spacing: Kirigami.Units.smallSpacing
+                    BotonAccion { accion: ventana.accion("calc.ordenes"); text: "Órdenes"; Accessible.name: "Órdenes de la calculadora" }
+                    BotonAccion { accion: ventana.accion("calc.geogebra"); conTexto: false }
+                }
                 BotonAccion { accion: ventana.accion("ventana.paleta"); conTexto: false }
             }
             // las vistas: un selector segmentado (gui-comun 4.2) en vez de pestañas de Kvantum con la elegida en gris;
             // los iconos, todos simbólicos; los fallos de las verificaciones, como contador de su opción
             SelectorSegmentado {
                 id: pestanas
+                objectName: "selectorVistas"
                 titulo: "Vistas"
-                opciones: ventana.ordenVistas.map(i => ({ t: ventana.vistas[i], i: i })).map(({ t, i }) => ({
-                    clave: String(i), texto: t,
-                    icono: ["office-chart-line", "view-split-left-right", "office-chart-line-stacked", "documentinfo", "checkmark", "utilities-terminal", "media-playlist-play", "office-chart-scatter"][i],
-                    contador: i === 4 && modelos.nFallos > 0 ? modelos.nFallos : "",
-                    color: i === 4 && modelos.nFallos > 0 ? Kirigami.Theme.negativeTextColor : "transparent",
-                    descripcion: i === 4 && modelos.nFallos > 0 ? "Verificaciones: " + modelos.nFallos + " con fallos" : "",
-                    atajo: "Ctrl+" + (i + 1)
+                // el orden, el icono y el atajo de cada vista salen de una sola lista (aplicacion.VISTAS y ORDEN_VISTAS):
+                // Ctrl+1 es la primera a la vista. La clave es el índice interno, el del StackLayout de abajo
+                opciones: studio.interfaz.vistas.map(v => ({
+                    clave: String(v.indice), texto: ventana.vistas[v.indice], icono: v.icono, atajo: v.atajo,
+                    contador: v.indice === 4 && modelos.nFallos > 0 ? modelos.nFallos : "",
+                    color: v.indice === 4 && modelos.nFallos > 0 ? Kirigami.Theme.negativeTextColor : "transparent",
+                    descripcion: v.indice === 4 && modelos.nFallos > 0 ? "Verificaciones: " + modelos.nFallos + " con fallos" : ""
                 }))
                 actual: String(ventana.vista)
                 onElegida: clave => ventana.irAVista(Number(clave))
@@ -176,7 +196,7 @@ VentanaBase {
         onResizingChanged: if (!resizing) anchos.anchoCatalogo = catalogo.width
         CatalogoModelos {
             id: catalogo
-            visible: ventana.mostrarCatalogo && ventana.vista !== 7      // la calculadora no es de ningún modelo
+            visible: ventana.mostrarCatalogo && !ventana.enCalculadora
             QQC2.SplitView.preferredWidth: anchos.anchoCatalogo || Kirigami.Units.gridUnit * 17
             QQC2.SplitView.minimumWidth: Kirigami.Units.gridUnit * 12
             QQC2.SplitView.maximumWidth: ventana.width * 0.45

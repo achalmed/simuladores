@@ -3,7 +3,7 @@ registro de acciones (menú, paleta, atajos) y carga `qml/Main.qml` (VentanaBase
 
 Toda operación existe una sola vez, aquí, en `Acciones`, con su estado (lectura, simulación, escritura, instalación).
 El experimento: F5 corre el escenario, Ctrl+T verifica, Ctrl+Mayús+R vuelve a la base y mover un parámetro recalcula
-en vivo; Ctrl+1–6 las vistas del espacio de simulación, F9 el catálogo, Ctrl+Mayús+T las verificaciones al pie,
+en vivo; Ctrl+1–8 las vistas en el orden en que se ven, F9 el catálogo, Ctrl+Mayús+T las verificaciones al pie,
 Ctrl+F buscar un modelo. Las demás operaciones del catálogo (`op.<id>`) se eligen en la vista Laboratorio y Ctrl+Intro
 las aplica tras confirmar con la orden exacta.
 Abrir el modelo y mostrarlo en Dolphin son de `escritorio` de la base. Lo que necesita un diálogo o una vista lo pide a
@@ -18,7 +18,7 @@ from pathlib import Path
 from gui_comun.acciones import Acciones, StandardKey
 from gui_comun.consola import Consola
 from gui_comun.nucleo import Aplicacion
-from gui_comun.qt import QObject, Signal, Slot
+from gui_comun.qt import Property, QObject, Signal, Slot
 from gui_comun.tareas import Tareas
 
 from sim_app import APP_NAME, APP_VERSION, ORG_NAME
@@ -44,10 +44,24 @@ DESCRIPCION = ("Un laboratorio de simulación: los modelos de cada disciplina (m
                "resultados numéricos, la ficha pedagógica y las verificaciones del motor. Un resultado solo se presenta como válido si "
                "las verificaciones del modelo pasan. La ventana no edita ningún modelo: el rigor es del motor.")
 ACENTO = "lima"
+# Las vistas del espacio de simulación. Su posición aquí es su índice (el de `StackLayout` de Main.qml, el de
+# `capturar.py --vista` y el de `pedir("vista", indice=…)`): no se reordena. Los iconos son simbólicos (de acción): el
+# selector los dibuja como máscara del color del texto, y uno de aplicación a todo color (`utilities-terminal`,
+# `accessories-calculator`) sale como un cuadrado macizo. Ninguno se repite.
 VISTAS = (("simulacion", "&Simulación", "office-chart-line"), ("comparacion", "&Comparación", "view-split-left-right"),
-          ("sensibilidad", "Se&nsibilidad", "office-chart-line-stacked"), ("ficha", "&Ficha", "text-x-generic"),
-          ("verificaciones", "&Verificaciones", "checkmark"), ("laboratorio", "&Laboratorio", "utilities-terminal"),
-          ("recorrido", "&Recorrido", "media-playlist-play"), ("calculadora", "Calcu&ladora", "accessories-calculator"))
+          ("sensibilidad", "Se&nsibilidad", "adjustlevels"), ("ficha", "&Ficha", "documentinfo"),
+          ("verificaciones", "&Verificaciones", "checkmark"), ("laboratorio", "&Laboratorio", "dialog-scripts"),
+          ("recorrido", "&Recorrido", "media-playlist-play"), ("calculadora", "Calcu&ladora", "office-chart-scatter"))
+# El orden en que se ven (selector y menú Ver) y, por eso, el de sus atajos: Ctrl+1 es la primera a la vista. El
+# recorrido va primero: se entra por la pregunta y la predicción, no por los deslizadores (decisión del 2026-11-24).
+ORDEN_VISTAS = ("recorrido", "simulacion", "comparacion", "sensibilidad", "ficha", "verificaciones", "laboratorio", "calculadora")
+
+
+def vistas_en_orden() -> list[dict]:
+    """Las vistas como se ven, cada una con su índice interno y su atajo: `[{indice, nombre, texto, icono, atajo}]`."""
+    indice = {nombre: i for i, (nombre, _t, _i) in enumerate(VISTAS)}
+    return [{"indice": indice[n], "nombre": n, "texto": VISTAS[indice[n]][1].replace("&", ""), "icono": VISTAS[indice[n]][2], "atajo": f"Ctrl+{pos}"}
+            for pos, n in enumerate(ORDEN_VISTAS, start=1)]
 
 
 def datos_lanzador() -> dict:
@@ -58,6 +72,7 @@ def datos_lanzador() -> dict:
 
 class Interfaz(QObject):
     pedir = Signal(str, "QVariantMap")
+    vistas = Property("QVariantList", lambda self: vistas_en_orden(), constant=True)     # el selector de Main.qml
 
     @Slot(str)
     def abrir(self, nombre: str) -> None:
@@ -101,8 +116,9 @@ def construir(app: Aplicacion, cache: Path | None = None, datos: Path | None = N
     acciones.registrar("ver.catalogo", "Mostrar u ocultar el &catálogo", "sidebar-expand-left", "F9", "Ver", al_disparar=pedir("catalogo"))
     acciones.registrar("ver.verificaciones", "Mostrar u ocultar las &verificaciones al pie", "checkmark", "Ctrl+Shift+T", "Ver", al_disparar=pedir("verificaciones"),
                        descripcion="Las verificaciones del modelo contra la teoría, con su fuente, bajo el gráfico y los parámetros")
-    for i, (nombre, texto, icono) in enumerate(VISTAS):
-        acciones.registrar(f"ver.vista.{nombre}", texto, icono, f"Ctrl+{i + 1}", "Ver › Vista", al_disparar=pedir("vista", indice=i))
+    textos = {nombre: texto for nombre, texto, _i in VISTAS}
+    for v in vistas_en_orden():       # el atajo es la posición a la vista, no el índice interno
+        acciones.registrar(f"ver.vista.{v['nombre']}", textos[v["nombre"]], v["icono"], v["atajo"], "Ver › Vista", al_disparar=pedir("vista", indice=v["indice"]))
     acciones.registrar("ver.disciplina", "&Todas las disciplinas", "view-list-tree", None, "Ver › Disciplina", marcable=True,
                        al_disparar=lambda *_: (espacio.fijarEstado(""), espacio.fijarDisciplina("")))
     for i, d in enumerate(disciplinas, start=1):
@@ -168,7 +184,7 @@ def construir(app: Aplicacion, cache: Path | None = None, datos: Path | None = N
     acciones.definir_menus([
         ("&Archivo", ["archivo.abrir", "archivo.carpeta", "archivo.terminal", "archivo.copiar", "|", "archivo.catalogo", "|", "app.salir"]),
         ("&Editar", ["editar.buscar"]),
-        ("&Ver", ["ver.catalogo", "ver.verificaciones", "|"] + [f"ver.vista.{n}" for n, _t, _i in VISTAS] + ["ver.salida", "|",
+        ("&Ver", ["ver.catalogo", "ver.verificaciones", "|"] + [f"ver.vista.{n}" for n in ORDEN_VISTAS] + ["ver.salida", "|",
                   ("&Disciplina", ["ver.disciplina"] + [f"ver.disciplina.{d}" for d in disciplinas]),
                   ("&Estado", ["ver.estado", "ver.estado.verificado", "ver.estado.diferencias", "ver.estado.sin_verificar"]), "|",
                   "ver.figura", "ver.releer", "|", "ventana.pantalla_completa"]),

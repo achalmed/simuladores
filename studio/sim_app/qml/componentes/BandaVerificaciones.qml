@@ -3,7 +3,7 @@
 // contra la que se verifica (la procedencia que declara el modelo o su disciplina) y Verificar (Ctrl+T); debajo, una
 // fila por verificación con su resultado en el color de estado del tema, lo que el motor devolvió (valor, esperado,
 // diferencia) y, en las citas, su propia fuente. La lista completa, con el detalle en varias líneas, es la vista
-// Verificaciones (Ctrl+5): un doble clic en una fila lleva allí. Sin colores propios: Kirigami.Theme.
+// Verificaciones (Ctrl+6): un doble clic en una fila lleva allí. Sin colores propios: Kirigami.Theme.
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls as QQC2
@@ -73,7 +73,7 @@ QQC2.Control {
             QQC2.ToolButton {
                 icon.name: "view-list-details"
                 display: QQC2.AbstractButton.IconOnly
-                text: "Todas las verificaciones (Ctrl+5)"
+                text: "Todas las verificaciones (Ctrl+6)"
                 onClicked: raiz.verDetalle()
                 QQC2.ToolTip.text: text
                 QQC2.ToolTip.visible: hovered
