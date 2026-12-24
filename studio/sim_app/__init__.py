@@ -1,4 +1,4 @@
-"""studio/sim_app/__init__.py — Simuladores Studio, la ventana del laboratorio (QML + Kirigami sobre gui-comun 2.6).
+"""studio/sim_app/__init__.py — Simuladores Studio, la ventana del laboratorio (QML + Kirigami sobre gui-comun 4.6).
 
 La ventana está desacoplada del motor: `servicios/` (sin Qt) carga las disciplinas y los modelos del repo, corre
 escenarios y verificaciones y arma las órdenes de la CLI; `controladores/` expone modelos, propiedades y `@Slot` al

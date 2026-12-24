@@ -34,9 +34,11 @@ esquema de KDE activo y sigue el cambio de claro a oscuro con la ventana abierta
 
 - **El catálogo** (izquierda; F9 lo pliega; su ancho y el del panel de parámetros se arrastran y se recuerdan): los modelos de `catalogo.json` agrupados (sección, disciplina, curso, estado o nada) y ordenados (temario, título, código o estado) a elección, numerados por su lugar en el temario («9.4»; el código u34 va debajo: es su identidad y no cambia), con su estado de
   verificación; Ctrl+F busca, los botones filtran por disciplina y el combo por estado.
-- **El espacio de simulación** (centro; Ctrl+1–6): **Simulación** —o **Evolución temporal** cuando el eje x es el
+- **El espacio de simulación** (centro; Ctrl+1–8 en el orden del selector: Recorrido, Simulación, Comparación,
+  Sensibilidad, Ficha, Verificaciones, Laboratorio y Calculadora): **Simulación** —o **Evolución temporal** cuando el eje x es el
   tiempo— con las curvas del escenario sobre las de la base punteadas, el **equilibrio** marcado en el gráfico y dicho
-  arriba con sus cifras y las de la base (cuando el modelo lo declara), y los resultados frente a la base; **Comparación**,
+  una sola vez, en la tira de indicadores de arriba (cada cifra con la de la base y su variación, las verificaciones
+  —un clic lleva a su vista— y el tiempo de cálculo; `TiraIndicadores` de gui-comun 4.6), y los resultados frente a la base; **Comparación**,
   base y escenario lado a lado con la misma escala, la lectura del escenario y las diferencias; **Sensibilidad**, el
   barrido de un parámetro sobre su rango declarado (`base.sensibilidad`) con el valor base y la derivada; **Ficha**, la
   ficha pedagógica (objetivo, fundamento, ecuaciones dibujadas con el `.venv`, variables, parámetros, supuestos,
@@ -44,8 +46,9 @@ esquema de KDE activo y sigue el cambio de claro a oscuro con la ventana abierta
   exacta, el registro de la corrida y la salida del motor (F8).
 - **Sobre el gráfico** (2026-12-23): la rueda acerca y arrastrar mueve («Vista entera» lo deshace); **Medir** da cruces, extremos, cortes, pendiente,
   elasticidad y área de las curvas, y los rehace al mover un parámetro; **Rastro** deja en gris por dónde pasó el escenario; **Tabla** copia los valores.
-  El botón ▶ de cada parámetro lo anima por su rango.
-- **La calculadora** (Ctrl+8, menú Calculadora; no necesita un modelo): se escribe `f(x) = a x^2`, `x^2 + y^2 = 4`, `z = x y` (curvas de nivel),
+  El botón ▶ de cada parámetro lo anima por su rango. Con el foco en el gráfico (Tab o un clic), `+` y `−` acercan y alejan, las flechas lo mueven
+  y `0` o Inicio vuelven a la vista entera; lo mismo en el plano y en la vista 3D de la calculadora (allí las flechas giran).
+- **La calculadora** (Ctrl+8, menú Calculadora; no necesita un modelo, y por eso su cabecera no ofrece Correr ni Verificar sino «Órdenes» y «GeoGebra…»): se escribe `f(x) = a x^2`, `x^2 + y^2 = 4`, `z = x y` (curvas de nivel),
   `y' = r y` (campo de direcciones; un clic traza la solución), `(cos(t), sin(t))`, puntos que se arrastran y construcciones; los nombres sin definir se
   vuelven deslizadores. A la derecha: medir (raíces, extremos, intersección, tangente, área), cálculo simbólico (derivada, primitiva, límites, Taylor,
   elasticidad…), tabla y **probabilidad** (quince distribuciones, directas e inversas). La hoja se guarda en un `.json` y el plano sale en PDF, SVG o PNG.
@@ -55,7 +58,8 @@ esquema de KDE activo y sigue el cambio de claro a oscuro con la ventana abierta
 
 ![La calculadora: oferta y demanda con un impuesto](../docs/figuras/simuladores-studio-calculadora.png)
 
-- **Los parámetros** (derecha): el escenario (la base, los del modelo y los propios) y un deslizador por parámetro con
+- **Los parámetros** (derecha): el escenario (la base, los del modelo y los propios) y, en dos renglones por parámetro
+  (símbolo y nombre; deslizador y valor), un deslizador con
   el rango, el paso y la unidad que el modelo declara; el valor se escribe también a mano. **Mover un deslizador
   recalcula en vivo** (150 ms tras el último cambio); si un modelo tarda más de 400 ms, su recálculo en vivo va a un
   hilo aparte (la ventana sigue atendiendo; solo el último valor pedido se pinta).
@@ -88,6 +92,7 @@ tests/run.sh                               # las pruebas del studio sobre el lab
 /usr/bin/python3 studio/capturar.py salida.png --esquema ~/Documents/lliphi/generado/esquema/LliphiOscuro.colors --modelo demo/d03 --valor s=0.35 --vista 1
 /usr/bin/python3 studio/capturar.py calculadora.png --modelo "" --vista 7 --ejemplo "Oferta" --medir interseccion:0:2 --medir area_entre:0:2:0:25
 /usr/bin/python3 studio/capturar.py claro.png --esquema …/LliphiClaro.colors --vivo …/LliphiOscuro.colors   # el cambio en vivo, aislado
+/usr/bin/python3 studio/capturar.py salida.png --crono   # dice en qué se va el tiempo (importar, controladores, QML, corrida, captura)
 ```
 
 Sin el `.venv` la ventana corre igual (correr y verificar un modelo: el motor registra un `matplotlib` vacío, como en
@@ -103,14 +108,14 @@ studio/
 └── sim_app/
     ├── aplicacion.py       construir(): controladores y Acciones (menú, paleta, atajos, estados de operación); Main.qml
     ├── servicios/          sin Qt: rutas, laboratorio (disciplinas aisladas), corridas, simulacion (gráfico, sensibilidad,
-    │                       validez), paleta (colores del modelo → roles del tema), verificaciones, fichas, formulas, operaciones,
+    │                       validez, indicadores de la cabecera), recorrido, paleta (colores del modelo → roles del tema), verificaciones, fichas, formulas, operaciones,
     │                       calculadora (la hoja), lenguaje (texto → SymPy), ordenes, numerico, figuras (cónicas y sólidos),
     │                       importar_ggb, probabilidad (distribuciones), herramientas (medir curvas)
     ├── controladores/      espacio (filtros), modelos (catálogo, modelo actual, en vivo, base, sensibilidad, validez), operaciones, ajustes,
-    │                       calculadora, medidas (medir, rastro, animar)
+    │                       calculadora, medidas (medir, rastro, animar), recorrido
     └── qml/                Main.qml sobre GuiComun.VentanaBase y componentes/ (CatalogoModelos, PanelParametros,
-                            EspacioSimulacion, BandaVerificaciones, Comparacion, Sensibilidad, Ficha, Verificaciones,
-                            Laboratorio, Operacion, Registro)
+                            EspacioSimulacion, BandaVerificaciones, Recorrido, Comparacion, Sensibilidad, Ficha, Verificaciones,
+                            Laboratorio, Operacion, Registro, Calculadora con PlanoXY, Espacio3D y HojaCeldas…)
 ```
 
 Los estados de verificación y las corridas viven en la caché del studio (`$XDG_CACHE_HOME/simuladores-studio/`); los
@@ -125,6 +130,9 @@ escenarios propios, en `$XDG_DATA_HOME/simuladores-studio/escenarios/`; nada de 
   es la de la base, como `main.py sensibilidad`. Con el recálculo en vivo, mover un parámetro vuelve a barrer.
 - **Azul, morado y cian salen del tema solo si el tema los trae** (Breeze: el enlace es azul); con un acento rojo
   (Lliphi) se derivan con la saturación y la luminosidad de los colores semánticos del tema.
+- **El capturador guarda dos cachés fuera de su carpeta de inicio temporal** (`~/.cache/simuladores-studio/captura/`:
+  la de tipografías de matplotlib y la del QML compilado; `SIMULADORES_STUDIO_CACHE_CAPTURA` la mueve): sin ellas cada
+  captura rehacía el índice de las tipografías instaladas. `--espera` (1500 ms) cuenta desde que la vista queda puesta.
 - **Una captura con esquema forzado** necesita el tema de Kvantum a juego (`capturar.py` lo escribe): con la
   `QApplication` de 3.0 los campos los pinta Kvantum con la paleta de su propio tema.
 - **El recorrido guiado** (`main.py app`) se abre en su propia ventana matplotlib; no está dentro del studio.
