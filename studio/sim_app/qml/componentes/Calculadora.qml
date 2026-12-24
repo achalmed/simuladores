@@ -175,10 +175,16 @@ QQC2.SplitView {
         QQC2.SplitView.minimumWidth: Kirigami.Units.gridUnit * 18
         spacing: 0
         Flow {
+            id: barraPlano
+            objectName: "barraPlano"
             Layout.fillWidth: true
             Layout.margins: Kirigami.Units.smallSpacing
             spacing: Kirigami.Units.smallSpacing
             visible: !raiz.enProbabilidad
+            // el grupo «Archivo» (siete órdenes) no cabe con su texto en un plano estrecho y se metía bajo el panel
+            // derecho: ahí va solo con iconos; el nombre sigue en la ayuda emergente y en el nombre accesible
+            readonly property bool corta: width < Kirigami.Units.gridUnit * 36
+            readonly property int modo: corta ? QQC2.AbstractButton.IconOnly : QQC2.AbstractButton.TextBesideIcon
             GrupoOpciones {
                 titulo: "Edición"
                 OpcionColor { text: "Deshacer"; icon.name: "edit-undo"; enabled: raiz.c.puedeDeshacer; onClicked: raiz.c.deshacer() }
@@ -188,7 +194,7 @@ QQC2.SplitView {
                 titulo: "Archivo"
                 OpcionColor {
                     id: botonEjemplos
-                    text: "Ejemplos"; icon.name: "help-hint"
+                    text: "Ejemplos"; icon.name: "help-hint"; display: barraPlano.modo
                     onClicked: menuEjemplos.open()
                     QQC2.Menu {
                         id: menuEjemplos
@@ -205,14 +211,14 @@ QQC2.SplitView {
                 OpcionColor {
                     id: botonHojas
                     visible: raiz.c.hojas.length > 0
-                    text: "Mis hojas"; icon.name: "folder-documents"
+                    text: "Mis hojas"; icon.name: "folder-documents"; display: barraPlano.modo
                     onClicked: dialogoHojas.open()
                 }
-                OpcionColor { text: "Abrir…"; icon.name: "document-open"; onClicked: abrirHoja.abrir("") }
-                OpcionColor { text: "GeoGebra…"; icon.name: "document-import"; onClicked: raiz.importar(); descripcion: "Importa un .ggb y dice cuánto coincide con lo que GeoGebra guardó" }
-                OpcionColor { text: "Guardar…"; icon.name: "document-save"; onClicked: guardarHoja.abrir("") }
-                OpcionColor { text: "Exportar…"; icon.name: "document-export"; onClicked: exportarPlano.abrir("") }
-                OpcionColor { text: "Vaciar"; icon.name: "edit-clear-all"; onClicked: raiz.c.limpiar(); descripcion: "Quita todas las líneas (se puede deshacer)" }
+                OpcionColor { display: barraPlano.modo; text: "Abrir…"; icon.name: "document-open"; onClicked: abrirHoja.abrir("") }
+                OpcionColor { display: barraPlano.modo; text: "GeoGebra…"; icon.name: "document-import"; onClicked: raiz.importar(); descripcion: "Importa un .ggb y dice cuánto coincide con lo que GeoGebra guardó" }
+                OpcionColor { display: barraPlano.modo; text: "Guardar…"; icon.name: "document-save"; onClicked: guardarHoja.abrir("") }
+                OpcionColor { display: barraPlano.modo; text: "Exportar…"; icon.name: "document-export"; onClicked: exportarPlano.abrir("") }
+                OpcionColor { display: barraPlano.modo; text: "Vaciar"; icon.name: "edit-clear-all"; onClicked: raiz.c.limpiar(); descripcion: "Quita todas las líneas (se puede deshacer)" }
             }
             GrupoOpciones {
                 titulo: "Vista"

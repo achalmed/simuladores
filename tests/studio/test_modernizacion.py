@@ -236,3 +236,12 @@ def test_los_lienzos_se_manejan_con_el_teclado():
         assert "Kirigami.Theme.focusColor" in codigo, nombre                      # el foco se ve (R13)
     recorrido = (QML / "componentes" / "Recorrido.qml").read_text(encoding="utf-8")
     assert "foco.cursorPosition !== undefined" in recorrido                       # ← → no se le quitan a un campo de texto
+
+
+def test_nada_se_corta_en_una_ventana_pequena():
+    """A 1024 × 640 el grupo «Archivo» de la calculadora se metía bajo el panel derecho y de la tabla asomaba media cabecera."""
+    calculadora = (QML / "componentes" / "Calculadora.qml").read_text(encoding="utf-8")
+    assert "readonly property bool corta: width < Kirigami.Units.gridUnit * 36" in calculadora
+    assert calculadora.count("display: barraPlano.modo") == 7                     # las siete órdenes de «Archivo», solo con icono
+    espacio = (QML / "componentes" / "EspacioSimulacion.qml").read_text(encoding="utf-8")
+    assert "visible: panelResultados.height >= Kirigami.Units.gridUnit * 5" in espacio   # la tabla, entera o nada

@@ -210,8 +210,9 @@ ColumnLayout {
             }
         }
         ColumnLayout {
+            id: panelResultados
             // la tabla con sus filas enteras (hasta seis): antes se cortaba a media fila
-            // baja: solo su cabecera (las cifras principales ya están en la tira); el divisor la abre
+            // baja: solo su título (las cifras principales ya están en la tira); el divisor la abre
             QQC2.SplitView.preferredHeight: Kirigami.Units.gridUnit * (raiz.bajo ? 2 : 3.5 + 1.75 * Math.min(6, Math.max(3, raiz.m.resultadosModelo ? raiz.m.resultadosModelo.filas : 3)))
             QQC2.SplitView.minimumHeight: Kirigami.Units.gridUnit * 2
             spacing: 0
@@ -240,8 +241,12 @@ ColumnLayout {
                 }
             }
             TablaDatos {
+                id: tablaResultados
+                objectName: "tablaResultados"
                 Layout.fillWidth: true
                 Layout.fillHeight: true
+                // sin sitio para la cabecera y una fila no se pinta: asomaba media cabecera bajo el título
+                visible: panelResultados.height >= Kirigami.Units.gridUnit * 5
                 opacity: raiz.m.hayCorrida && !raiz.valido ? 0.5 : 1
                 modelo: raiz.m.resultadosModelo
                 claveAjustes: "resultados"
@@ -251,6 +256,7 @@ ColumnLayout {
                 columnas: [{ ancho: 0, minimo: 8 }, { ancho: 6, alinear: "derecha", mono: true }, { ancho: 6, alinear: "derecha", mono: true },
                            { ancho: 6, alinear: "derecha", mono: true, semantica: true }, { ancho: 5, alinear: "derecha", secundaria: true }]
             }
+            Item { Layout.fillHeight: true; visible: !tablaResultados.visible }
         }
     }
 }
