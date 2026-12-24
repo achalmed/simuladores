@@ -37,8 +37,19 @@ HAY_MATPLOTLIB = importlib.util.find_spec("matplotlib") is not None
 requiere_binding = pytest.mark.skipif(not HAY_BINDING, reason="sin PySide6 ni PyQt6")
 
 
+MARCA_VENTANA = "ventana: abre la ventana en un proceso hijo (lenta); la pasada rápida es `tests/run.sh -m \"not ventana\"`"
+
+
+def pytest_collection_modifyitems(items):
+    """Marca solas las pruebas que abren la ventana (las de `requiere_sistema`): son las lentas de la suite."""
+    for item in items:
+        if any("Kirigami" in str(m.kwargs.get("reason", "")) for m in item.iter_markers("skipif")):
+            item.add_marker(pytest.mark.ventana)
+
+
 @pytest.hookimpl(tryfirst=True)
 def pytest_configure(config):
+    config.addinivalue_line("markers", MARCA_VENTANA)
     if config.option.basetemp:
         return
     args = [Path(a.split("::")[0]).resolve() for a in (config.args or [])]
