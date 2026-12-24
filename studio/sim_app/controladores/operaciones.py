@@ -286,7 +286,7 @@ class Operaciones(QObject):
             ok = self.modelos.verificar()
             n, fallos = self.modelos.nVerificaciones, self.modelos.nFallos
             self._escribir(o.id, False, f"# {time.strftime('%Y-%m-%d %H:%M:%S')} · verificar · {self.modelos.ref}\n{n - fallos}/{n} superadas\n")
-            self.aviso.emit(f"{self.modelos.id}: {n - fallos} de {n} verificaciones superadas." + ("" if ok else " Mira Verificaciones."), "positivo" if ok else "error")
+            self.aviso.emit(f"{self.modelos.id}: {n - fallos} de {n} verificaciones superadas.", "positivo" if ok else "error")
             self.corridaCambiada.emit()
             self.terminada.emit(o.id, False, 0 if ok else 1)
             return ok
@@ -295,7 +295,7 @@ class Operaciones(QObject):
             self._escribir(o.id, False, f"# {time.strftime('%Y-%m-%d %H:%M:%S')} · plan · {o.titulo}\n\n{texto}\n")
             for linea in texto.splitlines():
                 self.consola.escribir(linea, "info")
-            self.aviso.emit(f"Plan de «{o.titulo}» en Laboratorio › Operación: revísalo y aplica con Ctrl+Intro.", "informacion")
+            self.aviso.emit(f"Plan de «{o.titulo}» listo: Ctrl+Intro lo aplica.", "informacion")
             self.corridaCambiada.emit()
             return True
         return self._lanzar(o, o.simular(self.contexto()), aplicar=False)
@@ -359,10 +359,10 @@ class Operaciones(QObject):
         self._escribir(id_, aplicar, cabecera + cuerpo)
         if codigo == 0:
             que = "aplicada" if aplicar else ("simulada" if o and o.escribe else "ejecutada")
-            self.aviso.emit(f"{titulo} {que} en {segundos:.1f} s" + (": revisa la salida y aplica con Ctrl+Intro." if not aplicar and o and o.escribe else "."),
+            self.aviso.emit(f"{titulo} {que} en {segundos:.1f} s" + (": Ctrl+Intro lo aplica." if not aplicar and o and o.escribe else "."),
                             "positivo" if aplicar else "informacion")
         else:
-            self.aviso.emit(f"{titulo} terminó con código {codigo} ({segundos:.1f} s): revisa la salida (F8).", "error")
+            self.aviso.emit(f"{titulo} terminó con código {codigo} ({segundos:.1f} s). Salida: F8.", "error")
         if id_ == "verificar_disciplina" and disciplina:
             archivos = {self.modelos._filas[r]["id"]: self.modelos.raiz / self.modelos._filas[r]["archivo"] for r in self.modelos._filas if r.startswith(disciplina + "/")}
             estados = self.modelos.estados.desde_salida_cli(disciplina, cuerpo, archivos)

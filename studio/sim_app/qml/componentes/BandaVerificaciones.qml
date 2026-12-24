@@ -51,7 +51,8 @@ QQC2.Control {
             }
             Kirigami.Heading {
                 level: 5
-                text: "Verificaciones contra la teoría"
+                text: "Verificaciones"
+                Accessible.name: "Verificaciones contra la teoría"
             }
             QQC2.Label {
                 text: raiz.m.resumenVerificacion
@@ -62,10 +63,11 @@ QQC2.Control {
             }
             QQC2.Label {
                 Layout.fillWidth: true
-                text: raiz.m.fuenteVerificaciones ? "· fuente: " + raiz.m.fuenteVerificaciones : ""
+                text: raiz.m.fuenteVerificaciones ? "· " + raiz.m.fuenteVerificaciones : ""
                 color: Kirigami.Theme.disabledTextColor
                 elide: Text.ElideRight
-                QQC2.ToolTip.text: raiz.m.fuenteVerificaciones
+                QQC2.ToolTip.text: "Fuente: " + raiz.m.fuenteVerificaciones
+                Accessible.name: "Fuente de las verificaciones: " + raiz.m.fuenteVerificaciones
                 QQC2.ToolTip.visible: zonaFuente.hovered && truncated
                 HoverHandler { id: zonaFuente }
             }
@@ -132,7 +134,7 @@ QQC2.Control {
                 horizontalAlignment: Text.AlignHCenter
                 wrapMode: Text.WordWrap
                 color: Kirigami.Theme.disabledTextColor
-                text: "Sin verificar en este studio: Verificar (Ctrl+T) corre sus identidades y teoremas; solo un modelo verificado da resultados válidos."
+                text: "Sin verificar"
             }
         }
     }

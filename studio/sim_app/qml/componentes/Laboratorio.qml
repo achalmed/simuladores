@@ -22,8 +22,8 @@ ColumnLayout {
                 id: pestanas
                 titulo: "Laboratorio"
                 opciones: [{ clave: "0", texto: "Operación", icono: "system-run" },
-                           { clave: "1", texto: "Registro de la corrida", icono: "view-history" },
-                           { clave: "2", texto: "Salida del motor", icono: "utilities-terminal" }]
+                           { clave: "1", texto: "Registro", icono: "view-history" },
+                           { clave: "2", texto: "Salida", icono: "utilities-terminal" }]
                 actual: String(raiz.pestana)
                 onElegida: clave => raiz.pestana = Number(clave)
             }

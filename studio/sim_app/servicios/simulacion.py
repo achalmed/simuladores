@@ -330,12 +330,12 @@ def indicadores(grafico_: dict, base: dict, escenario: str, filas: list, validez
             salida.append({"clave": "magnitud_" + f["magnitud"], "valor": f["escenario"], "rotulo": f["magnitud"], "detalle": detalle, "detalleCorto": corto, "nivel": "",
                            "interactiva": False, "ayuda": ""})
     if verificadas:
-        texto = "todas pasan" if fallos == 0 and estado == "verificado" else (f"{fallos} no pasan" if fallos else "el modelo cambió: vuelve a verificar")
+        texto = "todas pasan" if fallos == 0 and estado == "verificado" else (f"{fallos} no pasan" if fallos else "el modelo cambió")
         nivel = "positivo" if fallos == 0 and estado == "verificado" else ("negativo" if fallos else "neutro")
-        salida.append({"clave": "verificaciones", "valor": f"{verificadas - fallos} de {verificadas}", "rotulo": "Verificaciones contra la teoría", "detalle": texto,
+        salida.append({"clave": "verificaciones", "valor": f"{verificadas - fallos} de {verificadas}", "rotulo": "Verificaciones", "detalle": texto,
                        "detalleCorto": texto, "nivel": nivel, "interactiva": True, "ayuda": (validez_ or {}).get("texto", "") or "Ver cada verificación"})
     else:
-        salida.append({"clave": "verificaciones", "valor": "—", "rotulo": "Verificaciones contra la teoría", "detalle": "sin verificar (Ctrl+T)", "detalleCorto": "sin verificar", "nivel": "neutro",
+        salida.append({"clave": "verificaciones", "valor": "—", "rotulo": "Verificaciones", "detalle": "sin verificar", "detalleCorto": "sin verificar", "nivel": "neutro",
                        "interactiva": True, "ayuda": "El resultado no se da por válido hasta verificar el modelo"})
     if ms is not None:
         salida.append({"clave": "tiempo", "valor": f"{ms:,.0f} ms".replace(",", " "), "rotulo": "Tiempo de cálculo", "detalle": "", "detalleCorto": "", "nivel": "",

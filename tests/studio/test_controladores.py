@@ -59,7 +59,7 @@ def test_espacio_filtros_y_navegacion(piezas):
 @requiere_binding
 def test_modelos_tabla_y_actual(piezas):
     m = piezas["modelos"]
-    assert m.total == 3 and m.resumen == "3 modelos · 1 disciplina · 0 verificados · 0 con diferencias · 3 sin verificar"
+    assert m.total == 3 and m.resumen == "3 modelos · 3 sin verificar"
     assert [f["texto"] for f in m.filasDisciplinas] == ["Todas", "Demostración"] and m.filasEstados[2]["contador"] == 3
     assert not m.hayActual
     assert m.irA("demo/d01") and m.hayActual and m.cargado and m.id == "d01" and m.textoDisciplina == "Demostración"
@@ -96,7 +96,7 @@ def test_modelos_escenario_corrida_y_verificacion(piezas):
     fila = m.resultadosModelo.fila(0)
     assert fila["magnitud"] == "Q* (cantidad)" and fila["nivel"] == "" and fila["signo"] == "↑"     # subir no es «bien»: sin color de estado
     assert m.verificar() and m.nVerificaciones == 3 and m.nFallos == 0 and m.estado == "verificado"
-    assert m.resumenVerificacion.startswith("3 de 3 verificaciones superadas")
+    assert m.resumenVerificacion.startswith("3 de 3 superadas · ")
     assert m.contadores["verificado"] == 1 and m.filasEstados[0]["contador"] == 1
     m.irA("demo/d02")
     assert not m.verificar() and m.nFallos == 1 and m.estado == "diferencias"

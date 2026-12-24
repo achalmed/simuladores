@@ -20,16 +20,16 @@ DialogoAjustes {
             function guardar() { dialogo.a.figuraAcademica = figura.checked; dialogo.a.terminal = terminal.text }
             FormCard.FormHeader { title: "Resultados" }
             FormCard.FormCard {
-                FormCard.FormCheckDelegate { id: figura; text: "Mostrar la figura académica (matplotlib) en vez del gráfico en vivo"; checked: dialogo.a.figuraAcademica; enabled: studio.modelos.hayMatplotlib; description: studio.modelos.hayMatplotlib ? "La figura de graficos.figura: fondo blanco, la paleta del laboratorio, las etiquetas anti-solape; la misma que se exporta." : "Necesita matplotlib: el .venv del repo." }
+                FormCard.FormCheckDelegate { id: figura; text: "Figura académica en vez del gráfico en vivo"; checked: dialogo.a.figuraAcademica; enabled: studio.modelos.hayMatplotlib; description: studio.modelos.hayMatplotlib ? "" : "Necesita el .venv del repo" }
             }
             FormCard.FormHeader { title: "El laboratorio" }
             FormCard.FormCard {
                 FormCard.FormTextDelegate { text: "Raíz: " + dialogo.a.raiz }
-                FormCard.FormTextDelegate { text: "Las CLI corren con " + dialogo.a.interprete + (dialogo.a.hayVenv ? " (el .venv del repo)." : ". No existe el .venv del repo: Herramientas › El entorno del studio… dice cómo crearlo.") }
+                FormCard.FormTextDelegate { text: "Intérprete: " + dialogo.a.interprete + (dialogo.a.hayVenv ? "" : " (falta el .venv del repo)") }
             }
             FormCard.FormHeader { title: "Sistema" }
             FormCard.FormCard {
-                FormCard.FormTextFieldDelegate { id: terminal; label: "Terminal para «Abrir terminal»"; text: dialogo.a.terminal; placeholderText: "konsole" }
+                FormCard.FormTextFieldDelegate { id: terminal; label: "Terminal"; text: dialogo.a.terminal; placeholderText: "konsole" }
             }
         }
     }

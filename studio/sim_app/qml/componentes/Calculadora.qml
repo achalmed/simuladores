@@ -24,7 +24,7 @@ QQC2.SplitView {
 
     PaletaCategorica { id: paleta }
     GuardarComo { id: guardarHoja; titulo: "Guardar la hoja"; onElegido: r => { const e = raiz.c.guardar(r); if (e) raiz.c.aviso(e, "error") } }
-    GuardarComo { id: exportarPlano; titulo: "Exportar el plano (PDF, SVG o PNG)"; onElegido: r => { const e = raiz.c.exportar(r); if (e) raiz.c.aviso(e, "error") } }
+    GuardarComo { id: exportarPlano; titulo: "Exportar el plano"; onElegido: r => { const e = raiz.c.exportar(r); if (e) raiz.c.aviso(e, "error") } }
     ElegirArchivos { id: abrirGgb; titulo: "Importar un archivo de GeoGebra"; filtros: [{ nombre: "GeoGebra", patrones: ["*.ggb"] }]; onElegido: r => raiz.c.importarGgb(r) }
     ElegirArchivos { id: abrirHoja; titulo: "Abrir una hoja"; filtros: [{ nombre: "Hojas de la calculadora", patrones: ["*.json"] }]; onElegido: r => raiz.c.abrir(r) }
 
@@ -38,7 +38,7 @@ QQC2.SplitView {
             objectName: "entradaCalculadora"
             Layout.fillWidth: true
             Layout.margins: Kirigami.Units.smallSpacing
-            placeholderText: "f(x) = a x^2 + 1   ·   x^2 + y^2 = 4   ·   A = (1, 2)"
+            placeholderText: "f(x) = a x^2 + 1"
             font.family: Kirigami.Theme.fixedWidthFont.family
             onAccepted: if (raiz.c.agregar(text)) clear()
             Accessible.name: "Escribe una función, una ecuación o un punto"
@@ -149,7 +149,7 @@ QQC2.SplitView {
                         Layout.fillWidth: true
                         Layout.leftMargin: Kirigami.Units.gridUnit * 2
                         text: fila.modelData.si
-                        placeholderText: "se ve si… (a > 2)"
+                        placeholderText: "a > 2"
                         font: Kirigami.Theme.smallFont
                         onEditingFinished: if (text !== fila.modelData.si) raiz.c.fijarCondicion(fila.modelData.i, text)
                         Accessible.name: "Condición para mostrar la línea"
@@ -162,9 +162,7 @@ QQC2.SplitView {
                     width: parent.width - Kirigami.Units.gridUnit * 2
                     visible: lista.count === 0
                     icon.name: "accessories-calculator"
-                    text: "Una hoja en blanco"
-                    explanation: "Funciones: a x^2, si(x < 2, x, 4), f'(x). Ecuaciones: x^2 + y^2 = 4. Curvas de nivel: z = x y. Campo: y' = x - y. Paramétricas: (cos(t), sin(t)). "
-                                 + "Construcciones: Segmento, Recta, Circunferencia, Poligono, Tangente, Taylor."
+                    text: "Hoja vacía"
                     helpfulAction: Kirigami.Action { text: "Ver un ejemplo"; icon.name: "office-chart-line"; onTriggered: raiz.c.ejemplo(raiz.c.ejemplos[0]) }
                 }
             }
@@ -257,15 +255,6 @@ QQC2.SplitView {
             onPuntoSoltado: raiz.c.soltarParametro()
             onPulsado: (x, y) => raiz.c.solucionPor(x, y)
         }
-        QQC2.Label {
-            Layout.fillWidth: true
-            Layout.margins: Kirigami.Units.smallSpacing
-            text: raiz.enProbabilidad ? "" : (raiz.c.hayCampo ? "Clic en el plano: la solución que pasa por ese punto · " : "") + "Arrastra para mover, rueda para acercar (Mayús: solo x; Ctrl: solo y)"
-            visible: text !== ""
-            elide: Text.ElideRight
-            color: Kirigami.Theme.disabledTextColor
-            font: Kirigami.Theme.smallFont
-        }
     }
 
     // ------------------------------------------------------------------ medir · simbólico · tabla · probabilidad
@@ -314,7 +303,7 @@ QQC2.SplitView {
                 }
                 QQC2.Button { Layout.fillWidth: true; text: "Medir"; icon.name: "measure"; enabled: f1.linea >= 0; onClicked: raiz.c.medir(herramienta.currentValue, f1.linea, f2.linea, la.text, lb.text) }
                 ListaMedidas { Layout.fillWidth: true; Layout.fillHeight: true; medidas: raiz.c.medidas; onQuitar: k => raiz.c.quitarMedida(k)
-                               vacio: "Raíces, extremos, cruces, tangente y área: se marcan en el plano y se rehacen al mover un deslizador." }
+                               vacio: "" }
             }
             ColumnLayout {
                 Funcion { id: fs; Accessible.name: "Función" }
@@ -329,7 +318,6 @@ QQC2.SplitView {
                     QQC2.Button { text: "A la hoja"; icon.name: "list-add"; visible: raiz.c.simbolico.funcion === true; onClicked: raiz.c.agregar(raiz.c.simbolico.texto) }
                     QQC2.Button { text: "Copiar LaTeX"; icon.name: "edit-copy"; onClicked: studio.espacio.copiar(raiz.c.simbolico.latex) }
                 }
-                QQC2.Label { Layout.fillWidth: true; text: "Exacto y con los parámetros como letras."; color: Kirigami.Theme.disabledTextColor; font: Kirigami.Theme.smallFont; wrapMode: Text.WordWrap }
                 Item { Layout.fillHeight: true }
             }
             ColumnLayout {
@@ -385,7 +373,7 @@ QQC2.SplitView {
                 Kirigami.Heading { Layout.fillWidth: true; level: 3; text: pr.p.texto || ""; wrapMode: Text.WordWrap }
                 QQC2.Label { text: pr.p.fuera || ""; color: Kirigami.Theme.disabledTextColor }
                 Kirigami.Separator { Layout.fillWidth: true }
-                QQC2.Label { text: "Al revés: el valor que encierra" }
+                QQC2.Label { text: "Inversa" }
                 RowLayout {
                     QQC2.TextField { id: pp; Layout.fillWidth: true; text: "0,95"; Accessible.name: "Probabilidad" }
                     QQC2.ComboBox { id: lado; model: ["izquierda", "centro", "derecha"]; Accessible.name: "Lado" }
@@ -395,7 +383,7 @@ QQC2.SplitView {
             }
             HojaCeldas { objectName: "celdasCalculadora" }
             ColumnLayout {
-                QQC2.TextField { id: busca; Layout.fillWidth: true; placeholderText: "Buscar una orden, en español o en inglés…"; Accessible.name: "Buscar una orden" }
+                QQC2.TextField { id: busca; Layout.fillWidth: true; placeholderText: "Buscar una orden"; Accessible.name: "Buscar una orden" }
                 QQC2.ScrollView {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
@@ -411,7 +399,6 @@ QQC2.SplitView {
                         }
                     }
                 }
-                QQC2.Label { Layout.fillWidth: true; text: "Clic: el ejemplo pasa a la línea de entrada."; color: Kirigami.Theme.disabledTextColor; font: Kirigami.Theme.smallFont; wrapMode: Text.WordWrap }
             }
         }
     }

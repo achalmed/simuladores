@@ -248,8 +248,10 @@ class Modelos(QObject):
     def resumen(self) -> str:
         c = self.contadores
         d = self._catalogo.get("disciplinas", [])
-        return (f"{len(self._filas)} modelos · {len(d)} disciplina{'s' if len(d) != 1 else ''} · {c.get('verificado', 0)} verificados · "
-                f"{c.get('diferencias', 0)} con diferencias · {c.get('sin_verificar', 0)} sin verificar")
+        n = len(self._filas)          # solo lo que hay: una cuenta en cero no informa
+        partes = [f"{n} modelo{'s' if n != 1 else ''}"] + ([f"{len(d)} disciplinas"] if len(d) > 1 else [])
+        partes += [f"{c[k]} {texto}{'s' if k == 'verificado' and c[k] != 1 else ''}" for k, texto in (("verificado", "verificado"), ("diferencias", "con diferencias"), ("sin_verificar", "sin verificar")) if c.get(k)]
+        return " · ".join(partes)
 
     @Property("QVariantList", notify=cambiado)
     def filasDisciplinas(self) -> list:
@@ -713,7 +715,7 @@ class Modelos(QObject):
         if self._ms > TOPE_VIVO_MS and not self._lento:
             self._lento = True
             self.vivoCambiado.emit()
-            self.aviso.emit(f"{self.id} tarda {self._ms:.0f} ms por cálculo: el recálculo en vivo sigue, en un hilo aparte (la ventana no se detiene).", "pista")
+            self.aviso.emit(f"{self.id} tarda {self._ms:.0f} ms por cálculo: el recálculo en vivo va en un hilo aparte.", "pista")
         self._corrida = corrida
         self._corrida["base"] = base.get("resultados", [])
         self._grafico = self._armar_grafico()
@@ -1040,10 +1042,10 @@ class Modelos(QObject):
     def resumenVerificacion(self) -> str:
         r = self.estados.registro(self._actual) if self._actual else {}
         if not r:
-            return "Sin verificar en este studio"
+            return "Sin verificar"
         estado = self.estado
-        texto = f"{r.get('bien', 0)} de {r.get('total', 0)} verificaciones superadas el {r.get('fecha', '')}"
-        return texto + (" · el archivo del modelo cambió después: vuelve a verificar" if estado == "sin_verificar" else "")
+        texto = f"{r.get('bien', 0)} de {r.get('total', 0)} superadas · {r.get('fecha', '')}"
+        return texto + (" · el modelo cambió después" if estado == "sin_verificar" else "")
 
     # ------------------------------------------------------------------ paleta
     def entradas_paleta(self, _texto: str) -> list[dict]:

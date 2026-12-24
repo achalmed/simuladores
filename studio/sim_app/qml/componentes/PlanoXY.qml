@@ -19,7 +19,7 @@ Item {
     signal puntoSoltado()
     signal pulsado(real x, real y)
     Accessible.name: nombreAccesible
-    Accessible.description: "Con el foco: las flechas mueven la vista, más y menos acercan y alejan"
+    Accessible.description: "Arrastrar mueve y la rueda acerca (Mayús: solo x; Ctrl: solo y); con el foco, las flechas mueven y más y menos acercan. Con un campo de direcciones, un clic traza la solución por ese punto"
     clip: true
     // el teclado: lo mismo que el arrastre y la rueda
     activeFocusOnTab: true

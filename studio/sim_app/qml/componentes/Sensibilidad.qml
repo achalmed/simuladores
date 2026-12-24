@@ -73,7 +73,7 @@ ColumnLayout {
         invalido: raiz.m.hayCorrida && raiz.v.valido !== true ? (raiz.v.titulo || "") : ""
         nivelInvalido: raiz.v.nivel || "negativo"
         motivoInvalido: raiz.v.texto || ""
-        mensajeVacio: !raiz.m.hayActual ? "Elige un modelo del catálogo" : (raiz.nombres.length ? "Elige un parámetro y una magnitud" : "Este modelo no declara parámetros")
+        mensajeVacio: !raiz.m.hayActual ? "Elige un modelo" : (raiz.nombres.length ? "Elige un parámetro y una magnitud" : "Este modelo no declara parámetros")
         nombreAccesible: "Sensibilidad de " + (raiz.s.magnitud || "") + " a " + (raiz.s.etiqueta || "")
     }
     Kirigami.Separator { Layout.fillWidth: true }

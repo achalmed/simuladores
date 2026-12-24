@@ -248,12 +248,8 @@ def construir(app: Aplicacion, cache: Path | None = None, datos: Path | None = N
 
     def barra_estado():
         espacio.fijarResumen(modelos.resumen)
-        partes = []
-        if modelos.hayActual:
-            partes.append(f"{modelos.id} · {modelos.textoEstado}" + (f" · escenario {modelos.escenario}" if modelos.cargado else ""))
-        if operaciones.hayOperacion:
-            partes.append(operaciones.titulo)
-        espacio.fijarContexto(" · ".join(partes))
+        # el modelo, su estado y su escenario ya están en la cabecera y en el panel: aquí solo la operación que escribe
+        espacio.fijarContexto(operaciones.titulo if operaciones.hayOperacion and operaciones.escribe else "")
 
     def figura_si_toca():
         if ajustes.figuraAcademica and modelos.hayActual and modelos.hayMatplotlib:

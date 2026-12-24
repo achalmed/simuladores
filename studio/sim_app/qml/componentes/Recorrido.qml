@@ -218,7 +218,7 @@ ColumnLayout {
                     Layout.leftMargin: Kirigami.Units.largeSpacing
                     Layout.rightMargin: Kirigami.Units.largeSpacing
                     visible: raiz.experimento && !raiz.r.observado
-                    placeholderText: "¿Por qué lo crees? (opcional, para ti)"
+                    placeholderText: "¿Por qué?"
                     text: raiz.r.porque
                     onTextEdited: raiz.r.escribirPorque(text)
                     Accessible.name: "Razón de la predicción"
@@ -263,7 +263,7 @@ ColumnLayout {
                     Layout.leftMargin: Kirigami.Units.largeSpacing
                     visible: raiz.experimento && raiz.r.observado
                     QQC2.Button { text: "Predecir otra vez"; icon.name: "edit-undo"; onClicked: raiz.r.repetir() }
-                    QQC2.Button { text: "Explorarlo en Simulación"; icon.name: "office-chart-line"; onClicked: { raiz.r.explorar(); raiz.explorar() } }
+                    QQC2.Button { text: "Explorar"; Accessible.name: "Explorarlo en Simulación"; icon.name: "office-chart-line"; onClicked: { raiz.r.explorar(); raiz.explorar() } }
                 }
                 Item { Layout.preferredHeight: Kirigami.Units.largeSpacing }
               }

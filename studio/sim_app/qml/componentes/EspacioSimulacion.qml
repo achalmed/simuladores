@@ -87,7 +87,7 @@ ColumnLayout {
                 Layout.leftMargin: Kirigami.Units.largeSpacing
                 Layout.rightMargin: Kirigami.Units.largeSpacing
                 visible: raiz.figura
-                text: "Figura académica (matplotlib) del escenario «" + raiz.m.escenario + "»: Ctrl+G vuelve al gráfico en vivo"
+                text: "Figura académica · " + raiz.m.escenario
                 font: Kirigami.Theme.smallFont
                 color: Kirigami.Theme.disabledTextColor
                 elide: Text.ElideRight
@@ -193,7 +193,7 @@ ColumnLayout {
                 invalido: raiz.m.hayCorrida && !raiz.valido ? (raiz.v.titulo || "") : ""
                 nivelInvalido: raiz.v.nivel || "negativo"
                 motivoInvalido: raiz.v.texto || ""
-                mensajeVacio: !raiz.m.hayActual ? "Elige un modelo del catálogo"
+                mensajeVacio: !raiz.m.hayActual ? "Elige un modelo"
                               : (!raiz.m.cargado ? "No se pudo importar el modelo: " + raiz.m.motivoNoCargado : "Sin corrida: córrelo (F5)")
                 nombreAccesible: "Gráfico de " + (raiz.m.id || "ningún modelo")
             }
@@ -231,8 +231,7 @@ ColumnLayout {
                     Layout.fillWidth: true
                     level: 5
                     type: Kirigami.Heading.Type.Primary
-                    text: !raiz.m.hayCorrida ? "Resultados" : (raiz.valido ? "Resultados frente a la base · verificados"
-                                                                          : "Resultados " + (raiz.v.titulo || "").toLowerCase() + ": no se dan por buenos")
+                    text: !raiz.m.hayCorrida || raiz.valido ? "Resultados" : "Resultados · " + (raiz.v.titulo || "").toLowerCase()
                     elide: Text.ElideRight
                 }
                 QQC2.Label {

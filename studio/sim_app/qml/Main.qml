@@ -125,12 +125,16 @@ VentanaBase {
                     QQC2.Label {
                         Layout.fillWidth: true
                         readonly property int lineasHoja: ventana.enCalculadora ? studio.calculadora.lineas.length : 0
-                        text: ventana.enCalculadora ? (lineasHoja === 0 ? "Hoja vacía" : lineasHoja === 1 ? "1 línea en la hoja" : lineasHoja + " líneas en la hoja")
-                                                      + " · funciones, ecuaciones, puntos y deslizadores; lo de aquí no es un modelo verificado"
-                              : modelos.hayActual ? modelos.textoDisciplina + (modelos.seccion ? " · " + modelos.seccion : "") + (modelos.pregunta ? " · " + modelos.pregunta : "")
-                                                : "Elige un modelo del catálogo: su simulación, su ficha y sus verificaciones"
+                        // una línea: dónde está el modelo en el temario; su pregunta abre el Recorrido y la Ficha (aquí, en la ayuda)
+                        text: ventana.enCalculadora ? (lineasHoja === 0 ? "Hoja vacía" : lineasHoja === 1 ? "1 línea" : lineasHoja + " líneas")
+                              : modelos.hayActual ? modelos.textoDisciplina + (modelos.seccion ? " · " + modelos.seccion : "") : ""
+                        visible: text !== ""
                         color: Kirigami.Theme.disabledTextColor
                         elide: Text.ElideRight
+                        QQC2.ToolTip.text: modelos.hayActual && !ventana.enCalculadora ? modelos.pregunta : ""
+                        QQC2.ToolTip.visible: zonaSubtitulo.hovered && QQC2.ToolTip.text !== ""
+                        QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
+                        HoverHandler { id: zonaSubtitulo }
                     }
                 }
                 // el estado de validez (L8): EtiquetaNivel de la base (sin radios ni colores propios)
@@ -237,8 +241,7 @@ VentanaBase {
                         width: parent.width - Kirigami.Units.gridUnit * 6
                         visible: !modelos.hayActual && ventana.vista !== 5 && ventana.vista !== 7
                         icon.name: "office-chart-line"
-                        text: "Elige un modelo del catálogo"
-                        explanation: modelos.resumen + "\n\nSus curvas se mueven al arrastrar los parámetros; un resultado solo se da por válido si sus verificaciones contra la teoría pasan."
+                        text: "Elige un modelo"
                     }
                 }
                 PanelParametros {
@@ -263,7 +266,7 @@ VentanaBase {
     }
 
     footer: BarraEstado {
-        resumen: espacio.resumen
+        resumen: ventana.enCalculadora ? "" : espacio.resumen          // la cuenta de modelos no es de la calculadora
         contexto: espacio.contexto                // la pista de Mensajes lo tapa mientras dura
         tareas: studio.tareas
         onProgresoPulsado: { irAVista(5); laboratorio.pestana = 2 }
@@ -285,9 +288,9 @@ VentanaBase {
     Kirigami.PromptDialog {
         id: dialogoVenv
         title: "El entorno del studio"
-        subtitle: (studio.ajustes.hayVenv ? "Las CLI del laboratorio, la figura académica y las fórmulas corren con " + studio.ajustes.interprete + " (el .venv del repo: matplotlib)."
-                                           : "No existe el .venv del repo: sin matplotlib no hay figura académica, fórmulas dibujadas, reportes ni CLI del laboratorio (correr y verificar un modelo sí funcionan).")
-                  + "\n\nPara crearlo (sin sudo ni apt):\n" + studio.ajustes.ordenVenv
+        subtitle: (studio.ajustes.hayVenv ? "Intérprete: " + studio.ajustes.interprete
+                                           : "Falta el .venv del repo: sin él no hay figura académica, fórmulas ni CLI.")
+                  + "\n\n" + studio.ajustes.ordenVenv
         standardButtons: Kirigami.Dialog.Close
         showCloseButton: false     // los botones ya están al pie (la × de la cabecera es roja en algunos temas de iconos)
         // «Cerrar» sin el círculo rojo de «dialog-close» (Colloid, Papirus): solo su texto

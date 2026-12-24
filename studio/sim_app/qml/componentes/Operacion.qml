@@ -67,9 +67,9 @@ QQC2.ScrollView {
             }
         }
         Kirigami.Separator { Layout.fillWidth: true; visible: pagina.o.plan !== "" || pagina.o.registro !== "" }
-        Kirigami.Heading { visible: pagina.o.plan !== ""; level: 5; type: Kirigami.Heading.Type.Primary; text: pagina.o.escribe ? "Plan (la última simulación)" : "La última corrida" }
+        Kirigami.Heading { visible: pagina.o.plan !== ""; level: 5; type: Kirigami.Heading.Type.Primary; text: pagina.o.escribe ? "Plan" : "Última corrida" }
         QQC2.Label { visible: pagina.o.plan !== ""; Layout.fillWidth: true; text: pagina.o.plan; font: Kirigami.Theme.fixedWidthFont; wrapMode: Text.WrapAnywhere; textFormat: Text.PlainText }
-        Kirigami.Heading { visible: pagina.o.registro !== ""; level: 5; type: Kirigami.Heading.Type.Primary; text: "Registro (la última aplicación)" }
+        Kirigami.Heading { visible: pagina.o.registro !== ""; level: 5; type: Kirigami.Heading.Type.Primary; text: "Registro" }
         QQC2.Label { visible: pagina.o.registro !== ""; Layout.fillWidth: true; text: pagina.o.registro; font: Kirigami.Theme.fixedWidthFont; wrapMode: Text.WrapAnywhere; textFormat: Text.PlainText }
         Item { Layout.preferredHeight: Kirigami.Units.largeSpacing }
     }

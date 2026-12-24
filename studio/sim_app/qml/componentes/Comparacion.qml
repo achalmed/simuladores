@@ -40,7 +40,7 @@ ColumnLayout {
                 invalido: raiz.marca
                 nivelInvalido: raiz.v.nivel || "negativo"
                 motivoInvalido: raiz.v.texto || ""
-                mensajeVacio: raiz.m.hayActual ? "Sin corrida" : "Elige un modelo del catálogo"
+                mensajeVacio: raiz.m.hayActual ? "Sin corrida" : "Elige un modelo"
                 nombreAccesible: "Gráfico de la base"
             }
             NotaGrafico { datos: raiz.m.graficoBase }
@@ -57,7 +57,7 @@ ColumnLayout {
                 invalido: raiz.marca
                 nivelInvalido: raiz.v.nivel || "negativo"
                 motivoInvalido: raiz.v.texto || ""
-                mensajeVacio: raiz.m.hayActual ? "Sin corrida" : "Elige un modelo del catálogo"
+                mensajeVacio: raiz.m.hayActual ? "Sin corrida" : "Elige un modelo"
                 nombreAccesible: "Gráfico del escenario"
             }
             NotaGrafico { datos: raiz.m.grafico }
@@ -74,7 +74,7 @@ ColumnLayout {
             Layout.preferredWidth: 2
             texto: raiz.m.lecturaEscenario + (raiz.visible && raiz.m.politicas !== "" ? "\n\n" + raiz.m.politicas : "")
             markdown: true
-            mensajeVacio: "La base no cambia nada: elige un escenario o mueve un parámetro"
+            mensajeVacio: "Es la base: sin diferencias"
             iconoVacio: "view-split-left-right"
             nombreAccesible: "Lectura del escenario"
         }

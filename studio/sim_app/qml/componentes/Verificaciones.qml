@@ -34,7 +34,7 @@ ColumnLayout {
         Layout.fillWidth: true
         Layout.fillHeight: true
         modelo: pagina.m.verificacionesModelo
-        mensajeVacio: !pagina.m.hayActual ? "Ningún modelo" : "Sin verificar en este studio: Verificar el modelo (F5) corre sus identidades y teoremas"
+        mensajeVacio: !pagina.m.hayActual ? "Ningún modelo" : "Sin verificar"
         iconoVacio: "checkmark"
         nombreAccesible: "Verificaciones de " + (pagina.m.id || "ningún modelo")
         onActivada: fila => studio.acciones.accion("archivo.abrir").disparar()
