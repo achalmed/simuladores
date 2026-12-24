@@ -26,14 +26,60 @@ QQC2.Control {
             Layout.fillWidth: true
             Layout.margins: Kirigami.Units.smallSpacing
             spacing: Kirigami.Units.smallSpacing
-            Kirigami.SearchField {
-                id: campo
+            RowLayout {
                 Layout.fillWidth: true
-                placeholderText: "Buscar un modelo (Ctrl+F)"
-                onTextChanged: raiz.m.buscar(text)
-                Keys.onEscapePressed: text = ""
-                Keys.onDownPressed: lista.forceActiveFocus()
-                Accessible.name: "Buscar un modelo"
+                spacing: Kirigami.Units.smallSpacing
+                Kirigami.SearchField {
+                    id: campo
+                    Layout.fillWidth: true
+                    placeholderText: "Buscar (Ctrl+F)"
+                    onTextChanged: raiz.m.buscar(text)
+                    Keys.onEscapePressed: text = ""
+                    Keys.onDownPressed: lista.forceActiveFocus()
+                    Accessible.name: "Buscar un modelo"
+                }
+                // agrupar y ordenar: dos elecciones que se tocan poco, en un menú y no en dos listas siempre a la vista
+                QQC2.ToolButton {
+                    id: botonOrden
+                    objectName: "ordenCatalogo"
+                    icon.name: "view-sort"
+                    display: QQC2.AbstractButton.IconOnly
+                    text: "Agrupar y ordenar"
+                    checked: menuOrden.visible
+                    onClicked: menuOrden.visible ? menuOrden.close() : menuOrden.popup(botonOrden, 0, botonOrden.height)
+                    QQC2.ToolTip.text: text
+                    QQC2.ToolTip.visible: hovered && !menuOrden.visible
+                    QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
+                    Accessible.name: text
+                    QQC2.Menu {
+                        id: menuOrden
+                        QQC2.MenuItem { text: "Agrupar"; enabled: false }
+                        Repeater {
+                            model: raiz.e.agrupaciones
+                            delegate: QQC2.MenuItem {
+                                required property var modelData
+                                text: modelData.texto
+                                checkable: true
+                                autoExclusive: true
+                                checked: raiz.e.agrupar === modelData.clave
+                                onTriggered: raiz.e.fijarAgrupar(modelData.clave)
+                            }
+                        }
+                        QQC2.MenuSeparator {}
+                        QQC2.MenuItem { text: "Ordenar"; enabled: false }
+                        Repeater {
+                            model: raiz.e.ordenes
+                            delegate: QQC2.MenuItem {
+                                required property var modelData
+                                text: modelData.texto
+                                checkable: true
+                                autoExclusive: true
+                                checked: raiz.e.orden === modelData.clave
+                                onTriggered: raiz.e.fijarOrden(modelData.clave)
+                            }
+                        }
+                    }
+                }
             }
             // las disciplinas: un selector segmentado (gui-comun 4.2), «Todas» primero; el acento sale del tema
             QQC2.ComboBox {
@@ -69,26 +115,6 @@ QQC2.Control {
                 currentIndex: Math.max(0, claves.indexOf(raiz.e.estado))
                 onActivated: index => raiz.e.fijarEstado(claves[index])
                 Accessible.name: "Estado de verificación"
-            }
-            RowLayout {
-                Layout.fillWidth: true
-                spacing: Kirigami.Units.smallSpacing
-                QQC2.ComboBox {
-                    Layout.fillWidth: true
-                    Layout.preferredWidth: 1
-                    model: raiz.e.agrupaciones.map(o => o.texto)
-                    currentIndex: raiz.e.agrupaciones.findIndex(o => o.clave === raiz.e.agrupar)
-                    onActivated: i => raiz.e.fijarAgrupar(raiz.e.agrupaciones[i].clave)
-                    Accessible.name: "Agrupar los modelos"
-                }
-                QQC2.ComboBox {
-                    Layout.fillWidth: true
-                    Layout.preferredWidth: 1
-                    model: raiz.e.ordenes.map(o => o.texto)
-                    currentIndex: raiz.e.ordenes.findIndex(o => o.clave === raiz.e.orden)
-                    onActivated: i => raiz.e.fijarOrden(raiz.e.ordenes[i].clave)
-                    Accessible.name: "Ordenar los modelos"
-                }
             }
         }
         Kirigami.Separator { Layout.fillWidth: true }
@@ -179,16 +205,19 @@ QQC2.Control {
                     width: parent.width - Kirigami.Units.gridUnit * 2
                     visible: lista.count === 0
                     icon.name: "office-chart-line"
-                    text: raiz.m.total === 0 ? "Ningún modelo" : "Ningún modelo cumple la búsqueda"
-                    explanation: raiz.m.total === 0 ? "Falta catalogo.json en la raíz del laboratorio (python3 main.py catalogo --aplicar)" : ""
+                    text: raiz.m.total === 0 ? "Falta catalogo.json" : "Sin resultados"
+                    explanation: raiz.m.total === 0 ? "main.py catalogo --aplicar" : ""
                 }
             }
         }
-        Kirigami.Separator { Layout.fillWidth: true }
+        // la cuenta solo cuando un filtro esconde algo: el total ya está en la barra de estado
+        Kirigami.Separator { Layout.fillWidth: true; visible: cuenta.visible }
         QQC2.Label {
+            id: cuenta
             Layout.fillWidth: true
             Layout.margins: Kirigami.Units.smallSpacing
-            text: raiz.m.visibles + " de " + raiz.m.totalDisciplina + " modelos"
+            visible: raiz.m.visibles !== raiz.m.total
+            text: raiz.m.visibles + " de " + raiz.m.total
             font: Kirigami.Theme.smallFont
             color: Kirigami.Theme.disabledTextColor
         }
