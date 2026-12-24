@@ -32,7 +32,7 @@ esquema de KDE activo y sigue el cambio de claro a oscuro con la ventana abierta
 
 ![Simuladores Studio: el escenario sobre la base](../docs/figuras/simuladores-studio-claro.png)
 
-- **El catálogo** (izquierda; F9 lo pliega; su ancho y el del panel de parámetros se arrastran y se recuerdan): los modelos de `catalogo.json` agrupados (sección, disciplina, curso, estado o nada) y ordenados (temario, título, código o estado) a elección, numerados por su lugar en el temario («9.4»; el código u34 va debajo: es su identidad y no cambia), con su estado de
+- **El catálogo** (izquierda; F9 lo pliega; su ancho y el del panel de parámetros se arrastran y se recuerdan): los modelos de `catalogo.json` agrupados (sección, disciplina, curso, estado o nada) y ordenados (temario, título, código o estado) desde el menú del botón junto a la búsqueda, numerados por su lugar en el temario («9.4»; el código u34 va debajo: es su identidad y no cambia), con su estado de
   verificación; Ctrl+F busca, los botones filtran por disciplina y el combo por estado.
 - **El espacio de simulación** (centro; Ctrl+1–8 en el orden del selector: Recorrido, Simulación, Comparación,
   Sensibilidad, Ficha, Verificaciones, Laboratorio y Calculadora): **Simulación** —o **Evolución temporal** cuando el eje x es el
@@ -42,7 +42,8 @@ esquema de KDE activo y sigue el cambio de claro a oscuro con la ventana abierta
   base y escenario lado a lado con la misma escala, la lectura del escenario y las diferencias; **Sensibilidad**, el
   barrido de un parámetro sobre su rango declarado (`base.sensibilidad`) con el valor base y la derivada; **Ficha**, la
   ficha pedagógica (objetivo, fundamento, ecuaciones dibujadas con el `.venv`, variables, parámetros, supuestos,
-  limitaciones, interpretación, referencias); **Verificaciones**; y **Laboratorio**, las demás operaciones con su orden
+  limitaciones, interpretación, referencias), que se abre con la pregunta, el fundamento y las ecuaciones y lleva lo demás
+  plegado bajo su título («Desplegar todo» lo abre); **Verificaciones**; y **Laboratorio**, las demás operaciones con su orden
   exacta, el registro de la corrida y la salida del motor (F8).
 - **Sobre el gráfico** (2026-12-23): la rueda acerca y arrastrar mueve («Vista entera» lo deshace); **Medir** da cruces, extremos, cortes, pendiente,
   elasticidad y área de las curvas, y los rehace al mover un parámetro; **Rastro** deja en gris por dónde pasó el escenario; **Tabla** copia los valores.
@@ -88,10 +89,10 @@ cd ~/Documents/simuladores
 /usr/bin/python3 -m venv --system-site-packages .venv && .venv/bin/pip install -r requirements.txt   # una vez: matplotlib
 /usr/bin/python3 studio/main.py            # (se relanza con .venv/bin/python si existe)
 ./install.sh                               # el acceso directo del menú (-n simula)
-tests/run.sh                               # las pruebas del studio sobre el laboratorio de muestra
+tests/run.sh                               # las pruebas del studio sobre el laboratorio de muestra (-m "not ventana": la pasada rápida)
 /usr/bin/python3 studio/capturar.py salida.png --esquema ~/Documents/lliphi/generado/esquema/LliphiOscuro.colors --modelo demo/d03 --valor s=0.35 --vista 1
 /usr/bin/python3 studio/capturar.py calculadora.png --modelo "" --vista 7 --ejemplo "Oferta" --medir interseccion:0:2 --medir area_entre:0:2:0:25
-/usr/bin/python3 studio/capturar.py claro.png --esquema …/LliphiClaro.colors --vivo …/LliphiOscuro.colors   # el cambio en vivo, aislado
+/usr/bin/python3 studio/capturar.py claro.png --esquema …/LliphiClaro.colors --vivo …/LliphiOscuro.colors   # el cambio en vivo, aislado (termina en 3 si el esquema no llega a la ventana)
 /usr/bin/python3 studio/capturar.py salida.png --crono   # dice en qué se va el tiempo (importar, controladores, QML, corrida, captura)
 ```
 
@@ -130,6 +131,8 @@ escenarios propios, en `$XDG_DATA_HOME/simuladores-studio/escenarios/`; nada de 
   es la de la base, como `main.py sensibilidad`. Con el recálculo en vivo, mover un parámetro vuelve a barrer.
 - **Azul, morado y cian salen del tema solo si el tema los trae** (Breeze: el enlace es azul); con un acento rojo
   (Lliphi) se derivan con la saturación y la luminosidad de los colores semánticos del tema.
+- **Las capturas se parecen a la sesión real con `QT_QPA_PLATFORMTHEME=kde`** (la tipografía y los controles del escritorio); por omisión
+  el capturador usa «generic», salvo con `--vivo`, que necesita el de KDE para oír el cambio de esquema.
 - **El capturador guarda dos cachés fuera de su carpeta de inicio temporal** (`~/.cache/simuladores-studio/captura/`:
   la de tipografías de matplotlib y la del QML compilado; `SIMULADORES_STUDIO_CACHE_CAPTURA` la mueve): sin ellas cada
   captura rehacía el índice de las tipografías instaladas. `--espera` (1500 ms) cuenta desde que la vista queda puesta.
