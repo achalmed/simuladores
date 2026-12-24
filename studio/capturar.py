@@ -26,25 +26,31 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 from pathlib import Path
 
 AQUI = Path(__file__).resolve().parent
 sys.path.insert(0, str(AQUI))
 
 
-def _detener_servicios_del_bus(carpeta: str) -> None:
-    """Los servicios que el bus propio activó (el portal, ksecretd) sobreviven a `dbus-run-session`: se detienen por su
-    PID, solo los que llevan en su entorno la carpeta temporal de ESTA captura (nunca por nombre ni por patrón)."""
-    import signal
-    marca = f"SIMULADORES_STUDIO_CAPTURA={carpeta}".encode()
-    for proc in Path("/proc").iterdir():
-        if not proc.name.isdigit() or int(proc.name) == os.getpid():
-            continue
-        try:
-            if marca in (proc / "environ").read_bytes().split(b"\0"):
-                os.kill(int(proc.name), signal.SIGTERM)
-        except (OSError, ValueError):
-            continue
+CRONO = time.monotonic()
+
+
+def _marca(nombre: str) -> None:
+    """Con `--crono`: cuánto lleva la captura al llegar a cada fase (a la salida de error, para medir sin tocar nada)."""
+    if os.environ.get("SIMULADORES_STUDIO_CRONO"):
+        print(f"CRONO {time.monotonic() - float(os.environ['SIMULADORES_STUDIO_CRONO']):6.1f} s · {nombre}", file=sys.stderr, flush=True)
+
+
+def caches_estables() -> dict:
+    """Las dos cachés que una captura rehacía entera cada vez porque su carpeta de inicio es temporal, y que no son
+    datos de nadie: el índice de tipografías de matplotlib (con miles de tipografías instaladas, unos 15 s de CPU) y el
+    QML ya compilado de Qt. Van a la caché real del usuario (`~/.cache/simuladores-studio/captura/`); las preferencias,
+    los datos y el resto de la caché siguen siendo temporales. `SIMULADORES_STUDIO_CACHE_CAPTURA` la cambia (pruebas)."""
+    base = Path(os.environ.get("SIMULADORES_STUDIO_CACHE_CAPTURA") or Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "simuladores-studio" / "captura")
+    for sub in ("matplotlib", "qml"):
+        (base / sub).mkdir(parents=True, exist_ok=True)
+    return {"MPLCONFIGDIR": str(base / "matplotlib"), "QML_DISK_CACHE_PATH": str(base / "qml")}
 
 
 def main() -> int:
@@ -68,7 +74,8 @@ def main() -> int:
     parser.add_argument("--sin-correr", action="store_true", help="no corre ni verifica antes de capturar")
     parser.add_argument("--paleta", default=None, help="abre la paleta de órdenes con este texto")
     parser.add_argument("--vivo", default=None, help="otro .colors: tras capturar, el cambio en vivo a ese esquema (aislado) y una segunda captura")
-    parser.add_argument("--espera", type=int, default=2400, help="milisegundos antes de capturar (más, con la máquina cargada)")
+    parser.add_argument("--espera", type=int, default=1500, help="milisegundos entre que la vista queda puesta y la captura (más, si un lienzo sale sin pintar)")
+    parser.add_argument("--crono", action="store_true", help="dice cuánto tarda cada fase (a la salida de error)")
     parser.add_argument("--ancho", type=int, default=1400)
     parser.add_argument("--alto", type=int, default=860)
     args = parser.parse_args()
@@ -76,52 +83,45 @@ def main() -> int:
     if "SIMULADORES_STUDIO_CAPTURA" not in os.environ:      # primera pasada: la muestra, el entorno temporal (y esquema), y relanzar
         from sim_app import aplicacion
         aplicacion.relanzar_con_venv(sys.argv[1:], guion=Path(__file__))   # con el .venv hay fórmulas y figura académica
-        from gui_comun.galeria.esquema import entorno_con_esquema
+        from gui_comun.galeria import vivo
+        from gui_comun.galeria.captura import entorno_de_captura
         import muestra
         carpeta = Path(tempfile.mkdtemp(prefix="simuladores-studio-captura-", dir="/tmp"))   # fuera de la carpeta de inicio
         m = muestra.crear(carpeta / "muestra")
-        hogar = Path(m.entorno["HOME"])
-        config_usuario = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config")
-        for nombre in ("kdeglobals", "kcminputrc", "Kvantum", "fontconfig"):
-            origen = config_usuario / nombre
-            if origen.is_dir():
-                shutil.copytree(origen, hogar / ".config" / nombre, dirs_exist_ok=True)
-            elif origen.is_file():
-                shutil.copy2(origen, hogar / ".config" / nombre)
-        env = entorno_con_esquema(Path(args.esquema).expanduser(), hogar / ".config") if args.esquema else dict(os.environ, XDG_CONFIG_HOME=str(hogar / ".config"))
-        if args.esquema:
-            # con QApplication (gui-comun 3.0) los campos los pinta el QStyle (Kvantum) con la paleta de su tema: el tema
-            # de Kvantum va a juego con el esquema forzado (LliphiOscuro.colors → LliphiOscuro), o salen claros (Git Studio)
-            tema, kv = Path(args.esquema).stem, hogar / ".config" / "Kvantum"
-            if (kv / tema).is_dir():
-                (kv / "kvantum.kvconfig").write_text(f"[General]\ntheme={tema}\n", encoding="utf-8")
-        env.update(m.entorno)
-        env.update({"XDG_DATA_HOME": str(Path.home() / ".local" / "share"), "SIMULADORES_STUDIO_CAPTURA": str(carpeta), "QT_QPA_PLATFORM": "offscreen"})
+        # el entorno común de la familia (gui-comun 4.6): preferencias, caché y datos temporales; iconos, esquemas y
+        # tipografías del usuario solo a la vista; el esquema pedido con Kvantum a juego; sin pantalla y con `rhi`
+        env = entorno_de_captura(carpeta / "entorno", args.esquema, graficos=True)
+        env.update({k: v for k, v in m.entorno.items() if not k.startswith("XDG_")})      # la raíz de muestra y la casa temporal
+        env.update(caches_estables())
+        env.update({"SIMULADORES_STUDIO_CAPTURA": str(carpeta), "GUI_COMUN_TRANSLUCIDA": "0"})
         env["QT_QPA_PLATFORMTHEME"] = os.environ.get("QT_QPA_PLATFORMTHEME") or "generic"    # con «kde» el offscreen se cae desde Qt 6.10 al pintar un gráfico (2026-11-23)
-        env.setdefault("QT_QUICK_BACKEND", "rhi")
+        if args.crono:
+            env["SIMULADORES_STUDIO_CRONO"] = str(CRONO)
         orden = [sys.executable, str(AQUI / "capturar.py")] + [a for a in sys.argv[1:] if not a.startswith("--esquema") and a != args.esquema]
-        if args.vivo:
-            if not shutil.which("dbus-run-session"):
-                print("--vivo necesita dbus-run-session (el bus propio): no se prueba en el bus de la sesión", file=sys.stderr)
-                return 2
-            orden = [a if a != args.vivo else str(Path(args.vivo).expanduser().resolve()) for a in orden]
-            env["SIMULADORES_STUDIO_BUS_SESION"] = os.environ.get("DBUS_SESSION_BUS_ADDRESS", "")
-            orden = ["dbus-run-session", "--"] + orden
-        codigo = subprocess.run(orden, env=env).returncode
-        if args.vivo:
-            _detener_servicios_del_bus(str(carpeta))
-        shutil.rmtree(carpeta, ignore_errors=True)
-        return codigo
+        try:
+            if args.vivo:
+                if not vivo.hay_bus_propio():
+                    print("--vivo necesita dbus-run-session (el bus propio): no se prueba en el bus de la sesión", file=sys.stderr)
+                    return 2
+                orden = [a if a != args.vivo else str(Path(args.vivo).expanduser().resolve()) for a in orden]
+                # el bus propio y, al acabar, sus servicios huérfanos (el portal, ksecretd), por PID: `gui_comun.galeria.vivo`
+                return vivo.correr_en_bus_propio(orden, env, carpeta)
+            return subprocess.run(orden, env=env).returncode
+        finally:
+            shutil.rmtree(carpeta, ignore_errors=True)
 
     from sim_app import aplicacion
     from gui_comun.nucleo import Aplicacion
     from gui_comun.qt import QTimer
 
+    _marca("importado el studio")
     app = Aplicacion(aplicacion.APP_ID, aplicacion.NOMBRE, version=aplicacion.APP_VERSION, organizacion=aplicacion.ORG_NAME, nombre_ajustes=aplicacion.APP_NAME)
     piezas = aplicacion.construir(app)
     modelos, operaciones, interfaz = (piezas[k] for k in ("modelos", "operaciones", "interfaz"))
+    _marca("controladores construidos")
     if not app.cargar(aplicacion.QML_DIR / "Main.qml"):
         return 1
+    _marca("QML cargado")
     raiz = app.motor.rootObjects()[0]
     raiz.setProperty("width", args.ancho)
     raiz.setProperty("height", args.alto)
@@ -169,10 +169,15 @@ def main() -> int:
             QTimer.singleShot(900, ir_al_paso)
         if args.paleta is not None:
             QTimer.singleShot(900, lambda: interfaz.pedir.emit("paleta", {"texto": args.paleta}))
-        if args.vivo:
-            QTimer.singleShot(3200, lambda: capturar_y_cambiar())
-            return
-        app.capturar(args.salida, espera_ms=args.espera)
+        # la espera se cuenta desde que la vista quedó puesta, no desde el arranque: crear la calculadora (SymPy) o
+        # cambiar de vista con la máquina cargada bloquea el hilo, y una espera fija capturaba el lienzo sin pintar
+        def vista_puesta():
+            _marca("modelo corrido y vista puesta")
+            if args.vivo:
+                QTimer.singleShot(max(args.espera, 2200), capturar_y_cambiar)
+            else:
+                app.capturar(args.salida, espera_ms=args.espera)
+        QTimer.singleShot(1000, vista_puesta)
 
     def ir_al_paso():
         r = piezas["recorrido"]
@@ -187,18 +192,11 @@ def main() -> int:
         """El cambio de esquema en vivo, solo en el bus propio de dbus-run-session (nunca en el de la sesión)."""
         raiz.grabWindow().save(args.salida)
         print("CAPTURA", args.salida, "· texto", modelos._color_texto)
-        bus = os.environ.get("DBUS_SESSION_BUS_ADDRESS", "")
-        if not bus or bus == os.environ.get("SIMULADORES_STUDIO_BUS_SESION", ""):
-            print("el bus es el de la sesión: no se emite notifyChange", file=sys.stderr)
+        from gui_comun.galeria import vivo
+        if not vivo.aplicar_esquema_en_vivo(Path(args.vivo)):        # falso, sin tocar nada, si el bus es el de la sesión
+            print("el bus es el de la sesión (o la configuración es la real): no se emite notifyChange", file=sys.stderr)
             app.app.exit(2)
             return
-        from gui_comun.galeria.esquema import kdeglobals_con_esquema
-        config = Path(os.environ["XDG_CONFIG_HOME"])
-        vivo = Path(args.vivo)
-        kdeglobals_con_esquema(vivo, config / "kdeglobals", kdeglobals=config / "kdeglobals")
-        if (config / "Kvantum" / vivo.stem).is_dir():
-            (config / "Kvantum" / "kvantum.kvconfig").write_text(f"[General]\ntheme={vivo.stem}\n", encoding="utf-8")
-        subprocess.run(["dbus-send", "--session", "--type=signal", "/KGlobalSettings", "org.kde.KGlobalSettings.notifyChange", "int32:0", "int32:0"], check=False)
         segunda = str(Path(args.salida).with_name(Path(args.salida).stem + "-vivo.png"))
 
         def segunda_captura():
@@ -209,6 +207,7 @@ def main() -> int:
 
     QTimer.singleShot(400, listo)
     codigo = app.app.exec()
+    _marca("capturado")
     app.cerrar()
     print("CAPTURA", args.salida)
     return codigo
