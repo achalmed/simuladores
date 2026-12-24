@@ -130,7 +130,8 @@ def test_el_controlador_da_los_indicadores_del_modelo(modelos):
 
 def test_la_cifra_de_equilibrio_se_dice_una_vez_en_la_simulacion():
     espacio = (QML / "componentes" / "EspacioSimulacion.qml").read_text(encoding="utf-8")
-    assert "TiraIndicadores {" in espacio and "indicadores: raiz.m.indicadores" in espacio
+    assert "TiraIndicadores {" in espacio and "raiz.m.indicadores" in espacio
+    assert "Binding on indicadores" not in espacio                                # al ensancharse dejaba la tira vacía
     assert '"Equilibrio E: "' not in espacio                                      # la línea en negrita que la repetía
     assert "notaRepiteEquilibrio" in espacio                                      # ni la nota bajo el gráfico, si solo dice eso
     panel = (QML / "componentes" / "PanelParametros.qml").read_text(encoding="utf-8")
@@ -167,6 +168,9 @@ m.irA("demo/d01"); m.aplicarEscenarioPorIndice(1); m.verificar(); m.correr(); pa
 d = {"ok": ok}
 tira = hijo("tiraModelo")
 d["tira"] = bool(tira and tira.property("visible")); d["cuantos"] = tira.property("cuantos") if tira else -1
+# la ventana se estrecha y se vuelve a ensanchar: la tira pierde el tiempo y lo recupera, nunca se queda vacía
+raiz.setProperty("width", 760); pasar(250); d["cuantosEstrecha"] = tira.property("cuantos")
+raiz.setProperty("width", 1400); pasar(250); d["cuantosDeVuelta"] = tira.property("cuantos"); d["tiraDeVuelta"] = bool(tira.property("visible"))
 d["modelo"] = {"titulo": hijo("cabeceraTitulo").property("text"), "acciones": ve("accionesModelo"), "calc": ve("accionesCalculadora"), "validez": ve("validezModelo")}
 # los parámetros compactos: la fila de cada uno y lo que mide
 def visuales(item):   # lo que crea un Repeater cuelga del árbol visual, no del de objetos
@@ -211,6 +215,7 @@ def test_la_ventana_modernizada(tmp_path, muestra):
     assert not graves, "\n".join(graves)
     # la cabecera del modelo y su tira: equilibrio (x, y), verificaciones y, si la corrida se midió (no vino de la caché), el tiempo
     assert d["tira"] is True and d["cuantos"] in (3, 4)
+    assert d["cuantosEstrecha"] == 3 and d["cuantosDeVuelta"] == d["cuantos"] and d["tiraDeVuelta"] is True, d
     assert d["modelo"] == {"titulo": "d01 · Mercado lineal", "acciones": True, "calc": False, "validez": True}
     # la calculadora no es de ningún modelo: cabecera propia, sin Correr, Verificar ni validez
     assert d["calculadora"] == {"titulo": "Calculadora gráfica", "acciones": False, "calc": True, "validez": False}

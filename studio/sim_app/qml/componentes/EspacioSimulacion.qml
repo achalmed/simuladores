@@ -73,12 +73,11 @@ ColumnLayout {
                 Layout.rightMargin: Diseno.separacion
                 Layout.topMargin: Diseno.ajustado
                 visible: raiz.m.hayCorrida && cuantos > 0
-                indicadores: raiz.m.indicadores
-                // estrecha: sin el tiempo y con el detalle corto (solo la variación), para que quepa en un renglón
-                Binding on indicadores {
-                    when: raiz.estrecho
-                    value: raiz.m.indicadores.filter(i => i.clave !== "tiempo").map(i => Object.assign({}, i, { detalle: i.detalleCorto }))
-                }
+                // estrecha: sin el tiempo y con el detalle corto (solo la variación), para que quepa en un renglón. En una
+                // sola expresión: un `Binding` condicional, al ensancharse una vista que nació estrecha, devolvía la lista
+                // vacía del arranque en vez del enlace, y la tira desaparecía (se vio con el tema de plataforma de KDE)
+                indicadores: raiz.estrecho ? raiz.m.indicadores.filter(i => i.clave !== "tiempo").map(i => Object.assign({}, i, { detalle: i.detalleCorto }))
+                                           : raiz.m.indicadores
                 anchoMinimo: Kirigami.Units.gridUnit * (raiz.estrecho ? 6 : 9)
                 onPulsado: clave => { if (clave === "verificaciones") raiz.verVerificaciones() }
             }

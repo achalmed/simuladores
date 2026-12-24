@@ -51,7 +51,7 @@ def test_la_forma_del_laboratorio():
     assert "EtiquetaNivel {" in main                                              # la validez, con la etiqueta de la base
     espacio = (QML / "componentes" / "EspacioSimulacion.qml").read_text(encoding="utf-8")
     # el equilibrio con sus cifras, una vez: en la tira de indicadores (gui-comun 4.6), no en una línea aparte (2026-12-24)
-    assert "TiraIndicadores {" in espacio and "indicadores: raiz.m.indicadores" in espacio
+    assert "TiraIndicadores {" in espacio and "raiz.m.indicadores" in espacio
     banda = (QML / "componentes" / "BandaVerificaciones.qml").read_text(encoding="utf-8")
     assert "fuenteVerificaciones" in banda and "verificacionesModelo" in banda
 
