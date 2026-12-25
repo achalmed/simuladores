@@ -6,7 +6,7 @@ estado: activo
 <!-- suite:inicio -->
 **Suite `simuladores_studio`** · objetivo *publicacion* · estado *activo* · python · interfaz gui
 
-Laboratorio de simulación (QML + Kirigami sobre gui-comun 4.6, VentanaBase): el catálogo de modelos por disciplina, el espacio de simulación con el gráfico que se redibuja al mover los parámetros (deslizadores con el rango del modelo), el escenario frente a la base lado a lado, la evolución temporal, la sensibilidad de un parámetro, los resultados numéricos, la ficha pedagógica y, al pie, las verificaciones contra la teoría con su fuente; el equilibrio marcado; los colores del tema de KDE y los avisos en sus notificaciones; un resultado solo se presenta como válido si las verificaciones del modelo pasan. F5 corre, Ctrl+T verifica, Ctrl+Intro exporta, guarda un escenario o regenera el catálogo tras confirmar.
+Laboratorio de simulación (QML + Kirigami sobre gui-comun 4.6, VentanaBase): el catálogo de modelos por disciplina, el espacio de simulación con el gráfico que se redibuja al mover los parámetros (deslizadores con el rango del modelo), el escenario frente a la base lado a lado, la evolución temporal, la sensibilidad de un parámetro, los resultados numéricos, la ficha pedagógica y, al pie, las verificaciones contra la teoría con su fuente; el equilibrio marcado; medir, acercar, dejar rastro y animar sobre las curvas; una calculadora gráfica, simbólica y de probabilidad; los colores del tema de KDE y los avisos en sus notificaciones; un resultado solo se presenta como válido si las verificaciones del modelo pasan. F5 corre, Ctrl+T verifica, Ctrl+Intro exporta, guarda un escenario o regenera el catálogo tras confirmar.
 
 - Escribe en: archivos · simula por defecto: sí
 - Depende de: /usr/bin/python3 con PySide6 del sistema (python3-pyside6.*) y Kirigami (qml6-module-org-kde-kirigami), gui-comun 4.6 o posterior (módulo QML GuiComun: VentanaBase, TiraIndicadores, escritorio, estados de operación), .venv del repo con matplotlib para la figura académica, las fórmulas, los reportes y las CLI (requirements.txt; opcional), el motor del repo (base.py, navegador.py) y los modelos de cada disciplina, sin copiarlos
@@ -20,7 +20,7 @@ main.py --smoke
 ../install.sh
 ```
 
-<sub>Bloque generado desde `suite.yml` por `core/suites.py generar` (2026-11-18); no se edita a mano.</sub>
+<sub>Bloque generado desde `suite.yml` por `core/suites.py generar` (2026-12-25); no se edita a mano.</sub>
 <!-- suite:fin -->
 
 ## Qué es
